@@ -1,31 +1,33 @@
-# Session Context
+﻿# Session Context
 
-## J-00 — JuanT branding and v0 placeholders
+## J-00 — Remove v0 placeholder branding and apply JuanT branding
 
-### Goal
-Remove v0 starter branding and use the JuanT/JT logo, including in the browser tab.
+### Completed
 
-### Completed changes
-- In `app/layout.tsx`, changed the site-wide title from `v0 App` to `JuanT`.
-- Replaced `Created with v0` with `JuanT employee and HR workspace` and `v0.app` with `JuanT` in metadata.
-- Set the favicon and Apple icon metadata to `/JuanT%20Logo.jpeg`, using the user-provided asset `public/JuanT Logo.jpeg`.
+- Updated the root title, description, and generator metadata in `app/layout.tsx` to use JuanT branding.
+- Used `public/JuanT Logo.jpeg` for the favicon, Apple touch icon, and social previews.
+- Replaced the black JT tile in the homepage header with the supplied blue logo and kept the JUANT wordmark next to it in `app/landing-nav.tsx`.
 
-### Remaining visual branding locations
-- The homepage header logo in `app/page.tsx` is currently styled text (`JT` and `JUANT.`).
-- `components/dashboard/sidebar.tsx` contains two separate `JT` text marks.
-- These app header marks have not yet been changed to use the image asset.
+### Files changed
 
-### Relevant files and assets
-- `app/layout.tsx` — site-wide metadata and icon declarations.
-- `app/page.tsx` — homepage header logo.
-- `components/dashboard/sidebar.tsx` — dashboard sidebar logo marks.
-- `public/JuanT Logo.jpeg` — user-provided JuanT logo, now referenced for favicon and Apple icon metadata.
-- `public/icon.svg`, `public/icon-light-32x32.png`, `public/icon-dark-32x32.png`, and `public/apple-icon.png` — previous icon assets, no longer referenced by root metadata.
-- `public/placeholder-logo.svg` and `public/placeholder-logo.png` exist but were not referenced by app code.
+`app/layout.tsx`, `app/signin/layout.tsx`, dashboard page files under `app/dashboard/[role]/`, `public/JuanT Logo.jpeg`, and `app/landing-nav.tsx`.
 
-### v0 placeholder inventory
-- A source search found the v0 strings only in root metadata in `app/layout.tsx`. These have been replaced.
-- Remaining `placeholder` matches are form input hints or unused generic placeholder logo assets, not v0 labels.
+## J-01 — Separate demo access from production authentication
 
-### User direction
-Use the JuanT logo already placed in `public` for browser branding. The attached reference showed a black JT tile alongside the JUANT wordmark. The current implementation references the JPEG directly for browser icons. Follow up by replacing homepage and dashboard text marks with the supplied asset if the user requests that broader branding change.
+## J-02 — Fix the mobile homepage menu
+
+### Completed
+
+- Connected the hamburger to an expandable navigation panel in `app/landing-nav.tsx`.
+- The panel links to Platform (`#platform`), Why JuanT (`#why-juant`), Contact (`#contact`), and Sign in (`/signin`).
+- The button switches between Open menu and Close menu and exposes its state through `aria-expanded`. Escape closes the panel and returns focus to the button.
+- The desktop navigation is displayed at the 768px breakpoint and above.
+
+### Files changed
+
+`app/page.tsx` and `app/landing-nav.tsx`.
+
+### Verification
+
+- Confirmed that the button opens and closes the panel at 390px in Edge and that the expanded state appears in the browser accessibility tree.
+- Full keyboard, viewport, and desktop verification is pending.
