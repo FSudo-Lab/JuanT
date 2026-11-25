@@ -1,4 +1,7 @@
 import { Download } from 'lucide-react'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: 'Payroll' }
 import { PageIntro, Panel, StatGrid } from '@/components/dashboard/primitives'
 import { latestPayslip, payslips, peso } from '@/lib/employee-data'
 import { requireEmployee } from '@/lib/roles'

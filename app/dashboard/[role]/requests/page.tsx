@@ -1,4 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: 'Requests' }
 import { PageIntro, Panel, StatGrid, StatusBadge, statusTone } from '@/components/dashboard/primitives'
 import { myRequests } from '@/lib/employee-data'
 import { requireEmployee } from '@/lib/roles'

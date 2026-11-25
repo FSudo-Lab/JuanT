@@ -1,4 +1,7 @@
 import Link from 'next/link'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: 'Performance' }
 import { ArrowRight } from 'lucide-react'
 import { PageIntro, Panel, ProgressBar, StatGrid, StatusBadge } from '@/components/dashboard/primitives'
 import { PeerFeedbackSummary } from '@/components/employee/peer-feedback-summary'

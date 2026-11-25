@@ -4,7 +4,7 @@ import { PeerEvaluationForm } from '@/components/employee/peer-evaluation-form'
 import { demoAccountByRole } from '@/lib/access'
 import { requireEmployee } from '@/lib/roles'
 
-export const metadata: Metadata = { title: 'Peer evaluation · JuanT' }
+export const metadata: Metadata = { title: 'Peer evaluation' }
 
 export default async function PeerEvaluationPage({ params }: { params: Promise<{ role: string }> }) {
   await requireEmployee(params)

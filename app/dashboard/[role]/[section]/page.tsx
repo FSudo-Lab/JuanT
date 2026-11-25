@@ -38,10 +38,29 @@ export function generateStaticParams() {
   ]
 }
 
+const shortSectionTitles: Record<string, string> = {
+  'approval-center': 'Approvals',
+  'employee-management': 'Employees',
+  'organization-structure': 'Org chart',
+  '201-files': '201 files',
+  'company-documents': 'Documents',
+  'attendance-management': 'Attendance',
+  'schedules-shifts': 'Schedules',
+  'leave-management': 'Leave',
+  overtime: 'Overtime',
+  'loans-reimbursements': 'Loans & claims',
+  'government-contributions': 'Tax & benefits',
+  offboarding: 'Offboarding',
+  'reports-analytics': 'Reports',
+  'sample-new-account': 'Sample account',
+}
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { section } = await params
+  const { role, section } = await params
   const hrModule = getHrModule(section)
-  return { title: hrModule ? `${hrModule.label} · JuanT HR` : 'JuanT workspace' }
+  const sectionTitle = hrModule?.label ?? systemAdminSections[section as keyof typeof systemAdminSections]?.title
+  const roleLabel = role === 'system-admin' ? 'Admin' : 'HR'
+  return { title: shortSectionTitles[section] ?? sectionTitle ?? roleLabel }
 }
 
 export default async function HrSectionPage({ params }: { params: Params }) {

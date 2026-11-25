@@ -1,4 +1,7 @@
 import { Bell, CalendarDays, CheckCircle2, FileText, Wallet } from 'lucide-react'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: 'Notifications' }
 import { PageIntro, Panel } from '@/components/dashboard/primitives'
 import { requireEmployee } from '@/lib/roles'
 

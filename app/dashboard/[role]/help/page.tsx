@@ -1,4 +1,7 @@
 import { LifeBuoy, Mail, Phone } from 'lucide-react'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: 'Help' }
 import { PageIntro, Panel, StatusBadge, statusTone } from '@/components/dashboard/primitives'
 import { FaqList } from '@/components/employee/faq-list'
 import { requireEmployee } from '@/lib/roles'

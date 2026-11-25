@@ -1,4 +1,7 @@
 import { PageIntro, Panel } from '@/components/dashboard/primitives'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: 'Settings' }
 import { SettingsForm } from '@/components/employee/settings-form'
 import { resolveRole } from '@/lib/roles'
 

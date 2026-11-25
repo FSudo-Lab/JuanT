@@ -1,4 +1,7 @@
 import { PageIntro, Panel, StatGrid, StatusBadge } from '@/components/dashboard/primitives'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: 'Schedule' }
 import { requireEmployee } from '@/lib/roles'
 
 const week = [

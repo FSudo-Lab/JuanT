@@ -1,4 +1,7 @@
 import { PageIntro } from '@/components/dashboard/primitives'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: 'Ask Juan' }
 import { AskJuanChat } from '@/components/employee/ask-juan-chat'
 import { requireAnyRole } from '@/lib/roles'
 

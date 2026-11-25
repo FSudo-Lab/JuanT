@@ -1,4 +1,7 @@
 import { EmployeeAvatar, PageIntro, Panel } from '@/components/dashboard/primitives'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: 'Profile' }
 import { notFound } from 'next/navigation'
 import { requireAnyRole } from '@/lib/roles'
 import { DEMO_HR_ACCOUNT } from '@/lib/systems'

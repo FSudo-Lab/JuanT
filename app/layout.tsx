@@ -3,25 +3,29 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'v0 App',
-  description: 'Created with v0',
-  generator: 'v0.app',
+  title: {
+    default: 'JuanT',
+    template: '%s | JuanT',
+  },
+  description: 'JuanT employee and HR workspace',
+  generator: 'JuanT',
+  metadataBase: new URL('https://juant-xi.vercel.app'),
+  openGraph: {
+    type: 'website',
+    siteName: 'JuanT',
+    title: 'JuanT',
+    description: 'JuanT employee and HR workspace',
+    images: [{ url: '/JuanT%20Logo.jpeg', alt: 'JuanT logo' }],
+  },
+  twitter: {
+    card: 'summary',
+    title: 'JuanT',
+    description: 'JuanT employee and HR workspace',
+    images: [{ url: '/JuanT%20Logo.jpeg', alt: 'JuanT logo' }],
+  },
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+    icon: '/JuanT%20Logo.jpeg',
+    apple: '/JuanT%20Logo.jpeg',
   },
 }
 

@@ -1,4 +1,7 @@
 import { Download, FileText } from 'lucide-react'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: 'Documents' }
 import { PageIntro, Panel, StatusBadge } from '@/components/dashboard/primitives'
 import { requireEmployee } from '@/lib/roles'
 

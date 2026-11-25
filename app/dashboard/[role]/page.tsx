@@ -3,6 +3,13 @@ import { ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Users } from 'lucide-
 import { DashboardInsightsChart } from '@/components/employee/dashboard-insights-chart'
 import { CardViewDashboard } from '@/components/dashboard/card-view-dashboard'
 import { resolveRole } from '@/lib/roles'
+import type { Metadata } from 'next'
+
+export async function generateMetadata({ params }: { params: Promise<{ role: string }> }): Promise<Metadata> {
+  const { role } = await params
+  const title = role === 'system-admin' ? 'Admin' : role === 'hr' ? 'HR' : 'Dashboard'
+  return { title }
+}
 
 const dashboardData = {
   employee: {

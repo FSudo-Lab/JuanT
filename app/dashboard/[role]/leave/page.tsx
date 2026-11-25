@@ -1,4 +1,7 @@
 import { Plus } from 'lucide-react'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: 'Leave' }
 import { PageIntro, Panel, PrimaryButton, ProgressBar, StatusBadge, statusTone } from '@/components/dashboard/primitives'
 import { leaveBalances, leaveHistory } from '@/lib/employee-data'
 import { requireEmployee } from '@/lib/roles'
