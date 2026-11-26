@@ -91,7 +91,7 @@ export const weekdays: DayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri']
 const standard = makeSchedule(weekdays, '08:30', '17:30')
 
 export const teamRoster: TeamMember[] = [
-  { id: 'm1', name: 'Jordan Velasco', empNo: 'JT-0021', email: 'jordan.velasco@juant.demo', department: 'Engineering', position: 'Engineering Manager', role: 'Manager', status: 'Active', schedule: standard },
+  { id: 'm1', name: 'Jordan Velasco', empNo: 'JT-0021', email: 'jordan.velasco@juant.demo', department: 'Engineering', position: 'Engineering Manager', role: 'Employee', status: 'Active', schedule: standard },
   { id: 'hr1', name: 'Taylor Morgan', empNo: 'JT-0034', email: 'taylor.morgan@juant.demo', department: 'People & Culture', position: 'HR Administrator', role: 'HR', status: 'Active', schedule: standard },
   { id: 'e6', name: 'Faye Tan', empNo: 'JT-0065', email: 'faye.tan@juant.demo', department: 'People & Culture', position: 'HR Generalist', role: 'HR', status: 'Inactive', schedule: standard },
   { id: 'e1', name: 'Alex Cruz', empNo: 'JT-0142', email: 'alex.cruz@juant.demo', department: 'Engineering', position: 'Frontend Engineer', role: 'Employee', status: 'Active', schedule: standard },
