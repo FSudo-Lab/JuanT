@@ -76,10 +76,18 @@ These accounts are for the prototype only. They do not create real user accounts
 ## Project Structure
 
 ```text
-app/          Next.js routes and role-based pages
-components/   Reusable dashboard, HR, employee, and system-admin components
-lib/          Navigation, access, demo data, system configuration, and utilities
-public/       Static assets
+docs/               Product documentation, scope, and ticket context
+public/             Static assets
+src/
+  app/              Next.js App Router pages, layouts, and global styles
+  components/       Shared UI primitives (ui/) and dashboard shell (dashboard/)
+  features/         Feature modules (auth, employee, hr, marketing, system-admin, workspace)
+  hooks/            Shared React hooks
+  lib/
+    config/         Navigation, access, roles, and system configuration
+    demo/           Prototype/demo datasets
+    supabase/       Supabase client, server helpers, and workspace access
+    utils.ts        Shared utilities
 ```
 
 ## Environment Variables
