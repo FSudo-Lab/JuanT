@@ -44,7 +44,7 @@ const views = {
       ['On-time rate', '88%'],
       ['vs. target', '+3%'],
     ],
-    href: '/dashboard/employee/attendance',
+    href: '/demo/dashboard/employee/attendance',
     action: 'Full attendance',
   },
   performance: {
@@ -55,7 +55,7 @@ const views = {
       ['Goals met', '86%'],
       ['Since May', '+22 pts'],
     ],
-    href: '/dashboard/employee/performance',
+    href: '/demo/dashboard/employee/performance',
     action: 'Full evaluation',
   },
 } as const

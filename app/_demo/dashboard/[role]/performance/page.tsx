@@ -29,7 +29,7 @@ export default async function PerformancePage({ params }: { params: Promise<{ ro
     <>
       <PageIntro eyebrow="My Employment / My Performance" title="My performance" description="Goals for the H2 2026 review cycle, progress to date, and recent feedback."
         action={
-          <Link href={`/dashboard/${role}/peer-evaluation`} className="inline-flex items-center gap-2 bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2447d9]">
+          <Link href={`/demo/dashboard/${role}/peer-evaluation`} className="inline-flex items-center gap-2 bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2447d9]">
             Go to peer evaluation
             <ArrowRight aria-hidden className="size-4" />
           </Link>
@@ -42,7 +42,7 @@ export default async function PerformancePage({ params }: { params: Promise<{ ro
           { label: 'Next review', value: 'Dec 15', hint: 'Self-assessment opens Dec 1' },
         ]}
       />
-      <PeerFeedbackSummary employeeId={demoAccountByRole.employee ?? ''} peerEvaluationHref={`/dashboard/${role}/peer-evaluation`} />
+      <PeerFeedbackSummary employeeId={demoAccountByRole.employee ?? ''} peerEvaluationHref={`/demo/dashboard/${role}/peer-evaluation`} />
       <ReceivedPeerRatings employeeId={demoAccountByRole.employee ?? ''} />
       <Panel title="Recent feedback">
         <ul className="grid gap-px bg-[#111111]/15 sm:grid-cols-2">

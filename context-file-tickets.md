@@ -14,6 +14,23 @@
 
 ## J-01 — Separate demo access from production authentication
 
+### Completed
+
+- Separated demo sign-in and dashboards from `/signin`. The demo code lives in `app/_demo`, which has no accessible route. A future System Admin entry point is planned for J-26.
+- Connected `/signin` to Supabase Auth. A provisioned test account signed in successfully. Account creation is tracked in J-22.
+- Added server-side role checks for Employee, HR, and System Admin. Employee and HR access is scoped to the user's active organization membership. System Admin access uses an active platform assignment.
+- Added role-specific dashboards and section routes that reuse the demo's layout and navigation. Modules awaiting live data show unavailable states.
+
+### Files changed
+
+`app/_demo/`, `app/signin/`, `app/account/`, `components/dashboard/`, `lib/navigation.ts`, `lib/supabase/server.ts`, `lib/supabase/workspaces.ts`, and `supabase/setup/j01-role-testing.sql`.
+
+### Verification
+
+- TypeScript passed. Real sign-in rejected all three demo credentials. Local checks confirmed that 46 dashboard and section URLs redirect signed-out users to `/signin` and that the old demo URLs return 404.
+- Pending verification includes landing on the correct page for all three test roles, denial of wrong-role and cross-company requests for pages, data, and files, sign-out, session expiry, and demo data separation as live modules are connected.
+- Account recovery still needs implementation and testing. Developer review is pending. Manager approval of the role permission matrix and company boundaries was deferred.
+
 ## J-02 — Fix the mobile homepage menu
 
 ### Completed
@@ -31,3 +48,37 @@
 
 - Confirmed that the button opens and closes the panel at 390px in Edge and that the expanded state appears in the browser accessibility tree.
 - Full keyboard, viewport, and desktop verification is pending.
+
+## J-17 — Developmental Supabase Database Integration
+
+### Completed
+
+- Added the Supabase SDK dependencies and a shared browser client in `lib/supabase/client.ts`.
+- Configured JUANT-DEV locally using the project URL and publishable key in `.env.local`. Git ignores this file.
+- Fixed the demo Engineering Manager roster entry to use the supported `Employee` workspace role while keeping the job title.
+
+### Files changed
+
+`package.json`, `pnpm-lock.yaml`, `lib/supabase/client.ts`, and `lib/team-roster.ts`. Commit `7b229da` also added `AGENTS.md` and the initial database handoff, and renamed this ticket context file.
+
+### Verification
+
+- TypeScript passed. The read-only Supabase settings request returned HTTP 200.
+- An SDK read against `departments` reached the Data API and returned HTTP 401 with PostgreSQL code `42501` (insufficient privilege). This confirmed connectivity. A successful authorized business-data read, CRUD, and persistence still need verification.
+- The ZIP comparison later confirmed the live foundation's five tables match the exported column definitions and constraints, with RLS enabled. Live indexes, triggers, policies, grants, and migration history reconciliation were outside that comparison.
+
+## J-20 — Add Back button to Sign in page
+
+### Completed
+
+- Added a **Back to home** link centered below the sign-in form. It opens the landing page and uses JuanT's existing blue and typography.
+- Added a visible keyboard focus outline, a 44 px touch target, and a text label with a decorative arrow.
+
+### Files changed
+
+`app/signin/page.tsx`.
+
+### Verification
+
+- TypeScript passed. Local HTTP checks confirmed the link renders below the form, targets `/`, and the landing page still links to `/signin`.
+- Desktop and mobile browser click-through and keyboard testing are pending.

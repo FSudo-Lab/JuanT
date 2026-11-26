@@ -31,7 +31,7 @@ export function AttendanceToggle() {
       <div className="border-t border-[#111111]/15">
         <AttendanceLog days={attendanceThisWeek} />
         <div className="border-t border-[#111111]/15 px-5 py-4 sm:px-6">
-          <Link href="/dashboard/employee/attendance" className="inline-flex items-center gap-2 text-sm font-semibold text-[#3159ff]">
+          <Link href="/demo/dashboard/employee/attendance" className="inline-flex items-center gap-2 text-sm font-semibold text-[#3159ff]">
             View full attendance <ArrowUpRight aria-hidden="true" className="size-4" />
           </Link>
         </div>

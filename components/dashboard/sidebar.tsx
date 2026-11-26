@@ -32,7 +32,7 @@ function portalLabel(role: Role) {
 function CardViewNavigation({ role }: { role: Role }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const dashboardHref = `/dashboard/${role}`
+  const dashboardHref = `/demo/dashboard/${role}`
 
   if (pathname !== dashboardHref || searchParams.get('view') === 'overview') {
     return (
@@ -64,7 +64,7 @@ function CardViewHome({ role, dashboardHref }: { role: Role; dashboardHref: stri
 
   async function handleCardLogout() {
     const ok = await confirm({ title: 'Would you really like to logout?', description: 'You will need to sign in again to return to your workspace.', confirmLabel: 'Yes, logout', tone: 'danger' })
-    if (ok) router.replace('/signin')
+    if (ok) router.replace('/demo')
   }
 
   function openDashboard() {
@@ -158,11 +158,12 @@ export function Sidebar({ role }: { role: Role }) {
   const [access, setAccess] = useState<Record<string, boolean>>({})
   const [powerNav, setPowerNav] = useState<NavGroup[]>([])
   const [systems, setSystems] = useState<SystemConfig>(defaultSystemConfig)
-  const [mobileOpen, setMobileOpen] = useState(false)
   const baseNavigation = role === 'hr' ? hrNavigation : role === 'system-admin' ? systemAdminNavigation : employeeNavigation
-  const navigation = [...baseNavigation, ...powerNav]
-  const workspaceLabel = role === 'hr' ? 'HR Dashboard' : role === 'system-admin' ? 'System Admin' : 'Employee Portal'
-  const isSampleAccount = pathname === '/dashboard/system-admin/sample-new-account'
+  const navigation = [...baseNavigation, ...powerNav].map((group) => {
+    const groupRole = group.heading.startsWith('Power · ') ? 'hr' : role
+    return { ...group, items: group.items.filter(({ href }) => access[navKey(href)] !== false && isSectionEnabled(groupRole, navKey(href), systems)) }
+  })
+  const isSampleAccount = pathname === '/demo/dashboard/system-admin/sample-new-account'
 
   useEffect(() => {
     const accountId = demoAccountByRole[role]
@@ -186,10 +187,45 @@ export function Sidebar({ role }: { role: Role }) {
 
   async function handleLogout() {
     const ok = await confirm({ title: 'Would you really like to logout?', description: 'You will need to sign in again to return to your workspace.', confirmLabel: 'Yes, logout', tone: 'danger' })
-    if (ok) router.replace('/signin')
+    if (ok) router.replace('/demo')
   }
 
   if (isSampleAccount) return null
+
+  const accountLabel = role === 'hr' ? 'HR Admin' : role === 'system-admin' ? 'System Admin' : 'Alex'
+  return <WorkspaceSidebar role={role} navigation={navigation} accountLabel={accountLabel} onLogout={handleLogout} />
+}
+
+export function AccountDashboardSidebar({ role, dashboardHref, accountLabel, canSwitch, logoutAction }: {
+  role: Role
+  dashboardHref: string
+  accountLabel: string
+  canSwitch: boolean
+  logoutAction: () => Promise<void>
+}) {
+  const baseNavigation = role === 'hr' ? hrNavigation : role === 'system-admin' ? systemAdminNavigation : employeeNavigation
+  const navigation = baseNavigation.map((group) => ({
+    ...group,
+    items: group.items.map((item) => ({
+      ...item,
+      href: item.href.replace(`/demo/dashboard/${role}`, dashboardHref),
+      badge: undefined,
+    })),
+  }))
+  if (canSwitch) navigation.push({ heading: 'Account', items: [{ label: 'Switch workspace', href: '/account', icon: UserRound, badge: undefined }] })
+  return <WorkspaceSidebar role={role} navigation={navigation} accountLabel={accountLabel} logoutAction={logoutAction} />
+}
+
+function WorkspaceSidebar({ role, navigation, accountLabel, onLogout, logoutAction }: {
+  role: Role
+  navigation: { heading: string; items: (Omit<NavGroup['items'][number], 'href'> & { href: string | null })[] }[]
+  accountLabel: string
+  onLogout?: () => Promise<void>
+  logoutAction?: () => Promise<void>
+}) {
+  const pathname = usePathname()
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const workspaceLabel = role === 'hr' ? 'HR Dashboard' : role === 'system-admin' ? 'System Admin' : 'Employee Portal'
 
   return (
     <>
@@ -215,14 +251,17 @@ export function Sidebar({ role }: { role: Role }) {
           </Link>
         <nav id="dashboard-sidebar-navigation" className="scrollbar-hidden min-w-0 flex-1 flex-wrap gap-x-8 gap-y-6 overflow-y-auto lg:flex lg:overflow-y-auto" aria-label={`${role} navigation`}>
           {navigation.map((group) => {
-            const isPowerGroup = group.heading.startsWith('Power · ')
-            const visibleItems = group.items.filter(({ href }) => access[navKey(href)] !== false && isSectionEnabled(isPowerGroup ? 'hr' : role, navKey(href), systems))
-            if (visibleItems.length === 0) return null
+            if (group.items.length === 0) return null
 
             return <div key={group.heading} className="min-w-[180px] lg:mb-7">
               <p className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-white/40">{group.heading}</p>
               <ul className="flex flex-col gap-1">
-                {visibleItems.map(({ label, href, icon: Icon, badge }) => {
+                {group.items.map(({ label, href, icon: Icon, badge }) => {
+                  if (href === null) return (
+                    <li key={label} className="flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-white/50" aria-disabled="true">
+                      <Icon aria-hidden="true" className="size-4" /> {label}<span className="sr-only"> (unavailable)</span>
+                    </li>
+                  )
                   const isActive = href !== '#' && pathname === href
                   return (
                     <li key={label}>
@@ -246,11 +285,12 @@ export function Sidebar({ role }: { role: Role }) {
           })}
         </nav>
         <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/15 pt-5">
-          <p className="min-w-0 truncate text-sm font-semibold text-white">{role === 'hr' ? 'HR Admin' : role === 'system-admin' ? 'System Admin' : 'Alex'}</p>
-          <button type="button" onClick={handleLogout} className="inline-flex shrink-0 items-center gap-2 text-left text-sm font-semibold text-white/60 hover:text-white">
-            <LogOut aria-hidden="true" className="size-4" />
-            Logout
-          </button>
+          <p className="min-w-0 truncate text-sm font-semibold text-white" title={accountLabel}>{accountLabel}</p>
+          <form action={logoutAction} className="shrink-0">
+            <button type={logoutAction ? 'submit' : 'button'} onClick={onLogout} className="inline-flex items-center gap-2 text-left text-sm font-semibold text-white/60 hover:text-white">
+              <LogOut aria-hidden="true" className="size-4" /> Logout
+            </button>
+          </form>
         </div>
       </div>
     </aside>

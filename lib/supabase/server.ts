@@ -1,0 +1,25 @@
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
+
+export async function createClient(writable = false) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+
+  if (!url || !key?.startsWith('sb_publishable_')) {
+    throw new Error('Supabase is not configured.')
+  }
+
+  const cookieStore = await cookies()
+  return createServerClient(url, key, {
+    cookies: {
+      getAll: () => cookieStore.getAll(),
+      setAll: (updates) => {
+        if (writable) {
+          for (const { name, value, options } of updates) {
+            cookieStore.set(name, value, options)
+          }
+        }
+      },
+    },
+  })
+}

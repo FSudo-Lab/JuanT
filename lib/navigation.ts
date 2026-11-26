@@ -58,7 +58,7 @@ export const hrAccessItems: { key: HrAccessKey; label: string }[] = [
   { key: 'hr-settings', label: 'HR Settings' },
 ]
 
-const employeeBase = '/dashboard/employee'
+const employeeBase = '/demo/dashboard/employee'
 
 export const employeeNavigation: NavGroup[] = [
   {
@@ -92,7 +92,7 @@ export const employeeNavigation: NavGroup[] = [
   },
 ]
 
-const hrBase = '/dashboard/hr'
+const hrBase = '/demo/dashboard/hr'
 const hrItem = (label: string, slug: string, icon: LucideIcon, badge?: string): NavItem => ({ label, href: `${hrBase}/${slug}`, icon, badge })
 
 export const hrNavigation: NavGroup[] = [
@@ -147,7 +147,7 @@ export const hrNavigation: NavGroup[] = [
   },
 ]
 
-const systemAdminBase = '/dashboard/system-admin'
+const systemAdminBase = '/demo/dashboard/system-admin'
 
 export const systemAdminNavigation: NavGroup[] = [
   {
