@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { PageIntro, Panel, StatGrid } from '@/components/dashboard/primitives'
-import { getHrModule } from '@/lib/demo/hr-modules'
-import { employeeNavigation, hrNavigation, systemAdminNavigation, type Role } from '@/lib/config/navigation'
+import { getWorkspaceSection } from '@/features/workspace/lib/workspace-section'
+import type { Role } from '@/lib/config/navigation'
 
 const employeePanels: Record<string, readonly string[]> = {
   attendance: ['Time clock', 'Daily time records', 'Manual requests'],
@@ -35,30 +35,15 @@ const rolePanels: Partial<Record<Role, Record<string, readonly string[]>>> = {
   },
 }
 
-const navigationByRole = { employee: employeeNavigation, hr: hrNavigation, 'system-admin': systemAdminNavigation }
-const directSections: Partial<Record<Role, Record<string, { title: string; group: string }>>> = {
-  hr: { profile: { title: 'My Profile', group: 'Workspace' }, settings: { title: 'Settings', group: 'Support' } },
-  'system-admin': {
-    attendance: { title: 'Time In', group: 'Workspace' },
-    'ask-juan': { title: 'Ask Juan', group: 'Support' },
-  },
-}
-
 export function WorkspaceSection({ role, section, email }: { role: Role; section: string; email?: string }) {
-  const path = `/demo/dashboard/${role}/${section}`
-  const group = navigationByRole[role].find((item) => item.items.some(({ href }) => href === path))
-  const navItem = group?.items.find(({ href }) => href === path)
-  const hrModule = role === 'hr' ? getHrModule(section) : undefined
-  const directSection = directSections[role]?.[section]
-  if (!navItem && !hrModule && !directSection) notFound()
-
-  const title = hrModule?.title ?? navItem?.label ?? directSection?.title ?? section
-  const area = hrModule?.group ?? group?.heading ?? directSection?.group ?? 'Workspace'
+  const details = getWorkspaceSection(role, section)
+  if (!details) notFound()
+  const { title, area, navLabel, hrModule } = details
   const panelTitles = rolePanels[role]?.[section] ?? employeePanels[section] ?? [title]
 
   return (
     <>
-      <PageIntro eyebrow={`${area} / ${navItem?.label ?? title}`} title={title} description={hrModule?.description ?? ''} />
+      <PageIntro eyebrow={`${area} / ${navLabel}`} title={title} description={hrModule?.description ?? ''} />
       {hrModule && (
         <>
           {hrModule.stats.length > 0 && <StatGrid label={`${title} summary`} stats={hrModule.stats.map(({ label }) => ({ label, value: 'Unavailable' }))} />}

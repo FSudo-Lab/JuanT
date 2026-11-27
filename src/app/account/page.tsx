@@ -1,7 +1,10 @@
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getAccountAccess } from '@/lib/supabase/workspaces'
 import { signOut } from '@/features/auth/actions'
+
+export const metadata: Metadata = { title: 'Your Account' }
 
 export default async function AccountPage() {
   const { user, memberships, platformAdmin, unavailable } = await getAccountAccess()
