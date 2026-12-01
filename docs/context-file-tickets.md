@@ -49,6 +49,69 @@
 - Confirmed that the button opens and closes the panel at 390px in Edge and that the expanded state appears in the browser accessibility tree.
 - Full keyboard, viewport, and desktop verification is pending.
 
+## J-06 — Give module and walkthrough links meaningful destinations
+
+- Branch `bug/J-06` from `origin/development` at `d7d374b`.
+- Trello reported that all three Explore module links and the walkthrough link landed in the email-only contact section.
+
+### Completed
+
+- Added distinct `#people-details`, `#work-details`, and `#pay-details` destinations. Each explains a use case and benefit for its module.
+- Added `#walkthrough` with a three-step example covering onboarding, leave review, and payslip review.
+- Used descriptive link names, focusable destination headings, and visible keyboard focus. The preview copy explains which workflows are planned and identifies payroll calculation and statutory filing as separate implementation work.
+
+### Files changed
+
+- `src/app/page.tsx` renders the marketing sections, links to the walkthrough, and updates related landing copy to reflect current availability.
+- `src/features/marketing/components/landing-product-overview.tsx` defines the module cards, module-specific destinations, and product walkthrough.
+- `docs/context-file-tickets.md` records J-06 scope, decisions, and verification.
+
+### Verification
+
+- Headless Edge desktop (1440 x 900) passed Tab and Enter activation for all four links, visible keyboard focus, focus on destination headings, and direct loads of all four fragments. Edge's accessibility tree contained the expected unique link names and matching headings.
+- Headless Edge mobile emulation (390 x 844) passed all four touch activations, visible destinations, 44 px minimum link heights, and no horizontal page overflow.
+- Verified distinct module copy, the ordered example walkthrough, planned workflow wording, and the existing contact email link.
+- `corepack.cmd pnpm exec tsc --noEmit --incremental false` and `git diff --check` passed. Next.js production build passed with process-only loopback Supabase settings after retrying the existing Next.js advisory.
+
+### Pending
+
+- The manager should review the public-facing copy. Verification used Edge's accessibility tree and device emulation. A dedicated screen-reader session and a physical mobile device were outside this verification.
+- Database migrations, API changes, and new dependencies were unnecessary for this ticket.
+
+## J-08 — Replace the audit-log placeholder with a real event viewer
+
+- Branch `task/J-08` from `origin/development` at `d7d374b`.
+- Trello requests a trustworthy event viewer with explicit platform versus company scope, safe event fields, authorized filtering, persistence, and reviewed retention and integrity requirements.
+
+### Completed
+
+- Replaced the System Admin audit placeholder with a server-rendered, read-only viewer. It filters by event action and inclusive UTC date range, pages through results, and shows empty, invalid-date, missing-storage, and generic error states.
+- Proposed initial events for successful grants and revocations of platform administrator access. The review-only SQL draft writes the event in the assignment transaction, derives the actor from `auth.uid()`, records the affected account, outcome, timestamp and platform scope, and excludes raw payloads and credentials. A missing app identity displays as Database system, which includes direct database operations.
+- The existing active platform-admin route check is backed by an RLS read policy in the draft. App roles cannot insert, update, or delete audit rows and do not have direct execute permission on the trigger function.
+- Updated the public homepage claims to describe previews and role-based workspaces. Company HR audit activity is outside the platform viewer's scope.
+
+### Files changed
+
+- `src/app/account/system-admin/[section]/page.tsx` wires the viewer into the authorized route.
+- `src/features/workspace/components/workspace-section.tsx` removes the obsolete audit placeholder.
+- `src/features/system-admin/components/platform-audit-log.tsx` implements filters, paging, the event table, and status messages.
+- `src/lib/supabase/platform-audit-events.ts` queries a fixed set of fields on the server and validates filters and results.
+- `src/app/page.tsx` updates the public claims about audit and payroll.
+- `docs/j-08-platform-audit-events-draft.sql` holds the schema, triggers, grants, and RLS for review outside any automatic migration path.
+- `docs/context-file-tickets.md` records scope, verification, and pending review.
+
+### Verification
+
+- Local PostgreSQL via PGlite verified grant and revocation events, actor attribution, no-op and rollback behavior, fixed event fields, active-admin reads, anonymous and unauthorized denial, write restrictions, and persistence after reopening the database.
+- Next.js HTTP checks against a loopback API backed by the local database verified the platform admin table, signed-out redirect, HR denial before audit queries, action and UTC date filters, pagination, persistence on a fresh request, setup and error states, and the homepage copy.
+- `corepack.cmd pnpm exec tsc --noEmit --incremental false` passed. The Next.js production build passed with process-only loopback settings after retrying the existing Next.js advisory.
+
+### Pending developer and manager review
+
+- Approve the event scope and confirm how privileged operations without a Supabase user identity should be attributed. The draft records assignment changes that commit. Failed attempts and company HR events need separately approved sources.
+- Agree on the retention period, owner and process for scheduled deletion and legal holds, backups and restore verification, and any tamper-evident export requirements. Append-only app privileges protect against direct app-role edits. The database owner remains trusted.
+- Validate the migration against the actual Supabase policies and role grants in an approved test environment, then verify a controlled event there. The draft has only been applied to a local synthetic database.
+
 ## J-12 — Replace generic browser titles
 
 - Branch `task/J-12` from `origin/development` at `9aca7b6`.
