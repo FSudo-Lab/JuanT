@@ -49,6 +49,32 @@
 - Confirmed that the button opens and closes the panel at 390px in Edge and that the expanded state appears in the browser accessibility tree.
 - Full keyboard, viewport, and desktop verification is pending.
 
+## J-12 — Replace generic browser titles
+
+- Branch `task/J-12` from `origin/development` at `9aca7b6`.
+- Trello asks for approved JuanT homepage metadata, recognizable feature and brand titles, removal of `v0 App` titles, and correct titles on direct load, navigation, and reload. Browser and share metadata must exclude private employee details.
+
+### Completed
+
+- Retained the J-00 homepage title `JuanT` and description `JuanT employee and HR workspace`, including the existing social previews. Verified that sign-in already renders `Sign in | JuanT`.
+- Added `Your Account | JuanT` for the account picker and role-specific titles for the Employee, HR, and System Admin dashboards. Workspace sections use their existing headings with the JuanT suffix.
+- Shared role labels and section lookup with dashboard rendering. Metadata uses known labels and does not read employee records or display URL identifiers.
+
+### Files changed
+
+- `src/app/account/page.tsx` adds the account picker title.
+- `src/app/account/workspaces/[organizationId]/[role]/page.tsx` and its `[section]/page.tsx` add workspace dashboard and section metadata.
+- `src/app/account/system-admin/page.tsx` and its `[section]/page.tsx` add platform dashboard and section metadata.
+- `src/features/workspace/lib/workspace-section.ts` and `src/features/workspace/components/workspace-section.tsx` share the existing section lookup between metadata and rendered pages.
+- `src/lib/config/roles.ts` and `src/features/workspace/components/role-dashboard.tsx` share role labels.
+- `docs/context-file-tickets.md` records the scope, implementation, and verification.
+
+### Verification
+
+- Headless Edge with a loopback-only synthetic Supabase service passed direct load and reload for the homepage, sign-in, account picker, all three dashboards, and 40 dashboard sections. Also passed public sign-in navigation, client-side dashboard-to-section navigation, the unknown-section 404 check, and checks for one title and no `v0 App` or synthetic employee identifiers in reviewed metadata.
+- `corepack.cmd pnpm exec tsc --noEmit --incremental false` passed. The Next.js production build passed with loopback-only synthetic settings after the first-run security advisory for the existing Next.js pin.
+- Shared JUANT-DEV authentication remains unverified because approved local settings and test credentials were unavailable. The test service used synthetic records. No migrations, API changes, or new dependencies were needed.
+
 ## J-17 — Developmental Supabase Database Integration
 
 ### Completed

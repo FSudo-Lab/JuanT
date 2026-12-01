@@ -4,13 +4,13 @@ import { DashboardHeading } from '@/components/dashboard/dashboard-heading'
 import { DashboardCards, DashboardMetrics } from '@/components/dashboard/dashboard-overview'
 import { AccountDashboardSidebar } from '@/components/dashboard/sidebar'
 import { signOut } from '@/features/auth/actions'
+import { workspaceRoleLabels } from '@/lib/config/roles'
 import type { ReactNode } from 'react'
 
 const pending = 'Live data is not available yet.'
 
 const roleDetails = {
   employee: {
-    label: 'Employee',
     title: 'Welcome back.',
     description: 'Your workday at a glance. Keep momentum without the busywork.',
     metrics: ['Today', 'Leave balance', 'Open tasks'],
@@ -20,7 +20,6 @@ const roleDetails = {
     ],
   },
   hr: {
-    label: 'HR',
     title: 'People, moving forward.',
     description: 'A clear view of your team, their time, and what needs attention.',
     metrics: ['Team members', 'Pending requests', 'This month'],
@@ -30,7 +29,6 @@ const roleDetails = {
     ],
   },
   'system-admin': {
-    label: 'System Admin',
     title: 'The system, clearly governed.',
     description: 'Manage access, permissions, and the controls that keep every JuanT workspace dependable.',
     metrics: ['Active users', 'HR users', 'Open audit items'],
@@ -45,7 +43,8 @@ export function RoleDashboard({ role, email, organizationId, canSwitch, children
   canSwitch: boolean
   children?: ReactNode
 }) {
-  const { label, title, description, metrics, cards } = roleDetails[role]
+  const { title, description, metrics, cards } = roleDetails[role]
+  const label = workspaceRoleLabels[role]
   const dashboardHref = role === 'system-admin' ? '/account/system-admin' : `/account/workspaces/${organizationId}/${role}`
 
   return (

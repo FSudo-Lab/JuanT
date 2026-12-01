@@ -1,9 +1,21 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getAccountAccess } from '@/lib/supabase/workspaces'
 import { RoleDashboard } from '@/features/workspace/components/role-dashboard'
 import { WorkspaceSection } from '@/features/workspace/components/workspace-section'
+import { getWorkspaceSection } from '@/features/workspace/lib/workspace-section'
+import { isOrganizationWorkspaceRole } from '@/lib/config/roles'
 
-export default async function WorkspaceSectionPage({ params }: { params: Promise<{ organizationId: string; role: string; section: string }> }) {
+type WorkspaceSectionPageProps = { params: Promise<{ organizationId: string; role: string; section: string }> }
+
+export async function generateMetadata({ params }: WorkspaceSectionPageProps): Promise<Metadata> {
+  const { role, section } = await params
+  if (!isOrganizationWorkspaceRole(role)) return {}
+  const details = getWorkspaceSection(role, section)
+  return details ? { title: details.title } : {}
+}
+
+export default async function WorkspaceSectionPage({ params }: WorkspaceSectionPageProps) {
   const { organizationId, role, section } = await params
   const { user, memberships, platformAdmin } = await getAccountAccess()
   const membership = memberships.find((item) => item.organizationId === organizationId && item.role === role)
