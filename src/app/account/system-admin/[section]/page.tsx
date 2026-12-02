@@ -19,7 +19,7 @@ export default async function PlatformSectionPage({ params }: PlatformSectionPag
   if (!platformAdmin) notFound()
 
   return (
-    <RoleDashboard role="system-admin" email={user.email} canSwitch={memberships.length > 0}>
+    <RoleDashboard role="system-admin" accountId={user.id} email={user.email} canSwitch={memberships.length > 0}>
       <WorkspaceSection role="system-admin" section={section} />
     </RoleDashboard>
   )

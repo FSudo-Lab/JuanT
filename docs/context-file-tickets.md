@@ -138,6 +138,28 @@
 - `corepack.cmd pnpm exec tsc --noEmit --incremental false` passed. The Next.js production build passed with loopback-only synthetic settings after the first-run security advisory for the existing Next.js pin.
 - Shared JUANT-DEV authentication remains unverified because approved local settings and test credentials were unavailable. The test service used synthetic records. No migrations, API changes, or new dependencies were needed.
 
+## J-15 — Implement an interactive UI guide for users
+
+- Branch `feature/J-15` from `origin/development` at `6404cca`. Includes the role-based workspace guide described in the J-15 Trello ticket.
+- The guide opens on the first visit to an Employee, HR, or System Admin portal, including direct visits to sections. Employee has 14 steps and HR has 19 steps, with a step for every standard sidebar destination. System Admin has three steps covering navigation and two platform features.
+- Use Next and Back to move between steps. Finish, Skip guide, the close button, and Escape dismiss the guide. Workspace guide in the sidebar reopens it from the beginning.
+- The browser records dismissal by authenticated account and role. A different browser profile or cleared site data starts the guide again. If browser storage is blocked, dismissal lasts until the page is reloaded.
+
+### Files changed
+
+- `src/components/dashboard/workspace-guide.tsx` defines the role steps, dialog controls, and dismissal.
+- `src/components/dashboard/sidebar.tsx` connects the guide to the existing navigation, highlights targets, and keeps highlighted links visible on mobile.
+- `src/features/workspace/components/role-dashboard.tsx` passes the authenticated account ID to the shared sidebar.
+- The dashboard and section pages under `src/app/account/system-admin/` and `src/app/account/workspaces/[organizationId]/[role]/` supply the account ID after the existing access checks.
+
+### Verification
+
+- Headless Edge with synthetic accounts confirmed automatic opening and role-specific highlights for all three portals, direct section entry, Next and Back, Finish, skip, close, Escape, dismissal across reloads, and manual replay.
+- All 14 Employee steps and their highlights passed in Edge at desktop size and at 390 × 844 with touch emulation.
+- All 19 HR steps and their highlights passed in Edge at desktop size and with mobile touch emulation, including resizing at the Government Contributions & Tax step.
+- Desktop and mobile checks covered dialog accessibility, keyboard focus, touch, and visible highlights at 1440 × 900, 1280 × 720, 390 × 844, 667 × 375, and 320 × 568. Physical devices and shared JUANT-DEV authentication were outside this verification.
+- The standalone TypeScript check and Next.js production build passed.
+
 ## J-17 — Developmental Supabase Database Integration
 
 ### Completed

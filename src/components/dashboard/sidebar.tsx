@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Bot, ChevronDown, LayoutDashboard, LogOut, Menu, Settings, UserRound, X } from 'lucide-react'
 import { useConfirm } from '@/components/dashboard/confirm-dialog'
 import { AskJuanChat } from '@/features/employee/components/ask-juan-chat'
@@ -10,6 +10,7 @@ import { ACCESS_EVENT, CARD_VIEW_EVENT, demoAccountByRole, navKey, powerAccessId
 import { DEMO_HR_ACCOUNT, SYSTEMS_EVENT, defaultSystemConfig, isSectionEnabled, systemConfigFor, type SystemConfig } from '@/lib/config/systems'
 import { employeeNavigation, hrNavigation, systemAdminNavigation, type NavGroup, type Role } from '@/lib/config/navigation'
 import { teamRoster } from '@/lib/demo/team-roster'
+import { getWorkspaceGuideSteps, WorkspaceGuide, type GuideStep } from './workspace-guide'
 
 export function DashboardNavigation({ role }: { role: Role }) {
   const [cardView, setCardView] = useState(false)
@@ -196,9 +197,10 @@ export function Sidebar({ role }: { role: Role }) {
   return <WorkspaceSidebar role={role} navigation={navigation} accountLabel={accountLabel} onLogout={handleLogout} />
 }
 
-export function AccountDashboardSidebar({ role, dashboardHref, accountLabel, canSwitch, logoutAction }: {
+export function AccountDashboardSidebar({ role, dashboardHref, accountId, accountLabel, canSwitch, logoutAction }: {
   role: Role
   dashboardHref: string
+  accountId: string
   accountLabel: string
   canSwitch: boolean
   logoutAction: () => Promise<void>
@@ -213,19 +215,54 @@ export function AccountDashboardSidebar({ role, dashboardHref, accountLabel, can
     })),
   }))
   if (canSwitch) navigation.push({ heading: 'Account', items: [{ label: 'Switch workspace', href: '/account', icon: UserRound, badge: undefined }] })
-  return <WorkspaceSidebar role={role} navigation={navigation} accountLabel={accountLabel} logoutAction={logoutAction} />
+  const steps = getWorkspaceGuideSteps(role, dashboardHref, navigation.flatMap(({ items }) => items))
+  return (
+    <WorkspaceSidebar
+      key={`${accountId}:${role}`}
+      role={role}
+      navigation={navigation}
+      accountLabel={accountLabel}
+      logoutAction={logoutAction}
+      guide={{ accountId, steps }}
+    />
+  )
 }
 
-function WorkspaceSidebar({ role, navigation, accountLabel, onLogout, logoutAction }: {
+const guideHighlight = 'outline-2 -outline-offset-2 outline-[#facc15]'
+
+function WorkspaceSidebar({ role, navigation, accountLabel, onLogout, logoutAction, guide }: {
   role: Role
   navigation: { heading: string; items: (Omit<NavGroup['items'][number], 'href'> & { href: string | null })[] }[]
   accountLabel: string
   onLogout?: () => Promise<void>
   logoutAction?: () => Promise<void>
+  guide?: { accountId: string; steps: GuideStep[] }
 }) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [guideStepIndex, setGuideStepIndex] = useState<number | null>(null)
+  const navigationRef = useRef<HTMLElement>(null)
+  const guideTarget = guideStepIndex === null ? undefined : guide?.steps[guideStepIndex]?.href
+  const guideShowsSidebar = Boolean(guideTarget && guideStepIndex !== 0)
   const workspaceLabel = role === 'hr' ? 'HR Dashboard' : role === 'system-admin' ? 'System Admin' : 'Employee Portal'
+
+  useEffect(() => {
+    if (!guideTarget) return
+    const nav = navigationRef.current
+    const target = nav?.querySelector('[data-guide-highlight]')
+    if (!nav || !target) return
+
+    const revealTarget = () => {
+      const { top, bottom } = nav.getBoundingClientRect()
+      const targetBounds = target.getBoundingClientRect()
+      if (targetBounds.top < top) nav.scrollTop += targetBounds.top - top
+      else if (targetBounds.bottom > bottom) nav.scrollTop += targetBounds.bottom - bottom
+    }
+    revealTarget()
+    const observer = new ResizeObserver(revealTarget)
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [guideTarget])
 
   return (
     <>
@@ -235,21 +272,21 @@ function WorkspaceSidebar({ role, navigation, accountLabel, onLogout, logoutActi
         aria-controls="dashboard-sidebar-navigation"
         aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
         onClick={() => setMobileOpen((open) => !open)}
-        className="fixed right-5 top-5 z-50 inline-flex size-11 items-center justify-center border border-[#111111]/15 bg-[#111111] text-[#f6f6f3] shadow-lg transition-colors hover:bg-[#3159ff] lg:hidden"
+        className={`fixed right-5 top-5 z-50 inline-flex size-11 items-center justify-center border border-[#111111]/15 bg-[#111111] text-[#f6f6f3] shadow-lg transition-colors hover:bg-[#3159ff] lg:hidden ${guideStepIndex === 0 ? guideHighlight : ''} ${guideShowsSidebar ? 'max-lg:invisible' : ''}`}
       >
         {mobileOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
       </button>
       {mobileOpen && <button type="button" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-[#111111]/35 lg:hidden" />}
-      <aside className={`fixed inset-y-0 right-0 z-40 flex w-[min(21rem,calc(100vw-1.5rem))] flex-col bg-[#111111] text-[#f6f6f3] shadow-2xl transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:w-72 lg:shrink-0 lg:translate-x-0 lg:shadow-none ${mobileOpen ? 'translate-x-0' : 'translate-x-full'} lg:border-r lg:border-[#111111]/15`}>
-        <div className="flex min-h-0 flex-1 flex-col p-5 sm:p-7">
-          <Link href="/" className="mb-8 flex items-center gap-3 border-b border-white/15 pb-6">
+      <aside className={`fixed inset-y-0 right-0 z-40 flex w-[min(21rem,calc(100vw-1.5rem))] flex-col bg-[#111111] text-[#f6f6f3] shadow-2xl transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:w-72 lg:shrink-0 lg:translate-x-0 lg:shadow-none ${mobileOpen || guideShowsSidebar ? 'translate-x-0' : 'translate-x-full max-lg:invisible'} ${guideShowsSidebar ? 'max-lg:bottom-[50dvh]' : ''} lg:border-r lg:border-[#111111]/15`}>
+        <div className={`flex min-h-0 flex-1 flex-col p-5 sm:p-7 ${guideShowsSidebar ? 'max-lg:p-3' : ''}`}>
+          <Link href="/" className={`mb-8 flex items-center gap-3 border-b border-white/15 pb-6 ${guideShowsSidebar ? 'max-lg:hidden' : ''}`}>
             <span className="flex size-9 items-center justify-center bg-[#3159ff] font-mono text-sm font-bold text-white">JT</span>
             <span>
               <strong className="block text-lg tracking-[-0.04em]">JuanT</strong>
               <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/50">{workspaceLabel}</span>
             </span>
           </Link>
-        <nav id="dashboard-sidebar-navigation" className="scrollbar-hidden min-w-0 flex-1 flex-wrap gap-x-8 gap-y-6 overflow-y-auto lg:flex lg:overflow-y-auto" aria-label={`${role} navigation`}>
+        <nav ref={navigationRef} id="dashboard-sidebar-navigation" className="scrollbar-hidden min-w-0 flex-1 flex-wrap gap-x-8 gap-y-6 overflow-y-auto lg:flex lg:overflow-y-auto" aria-label={`${role} navigation`}>
           {navigation.map((group) => {
             if (group.items.length === 0) return null
 
@@ -269,7 +306,8 @@ function WorkspaceSidebar({ role, navigation, accountLabel, onLogout, logoutActi
                         href={href}
                         onClick={() => setMobileOpen(false)}
                         aria-current={isActive ? 'page' : undefined}
-                        className={`flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium transition-colors hover:bg-white/10 hover:text-white ${isActive ? 'bg-[#3159ff] text-white hover:bg-[#3159ff]' : 'text-white/65'}`}
+                        data-guide-highlight={href === guideTarget ? '' : undefined}
+                        className={`flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium transition-colors hover:bg-white/10 hover:text-white ${isActive ? 'bg-[#3159ff] text-white hover:bg-[#3159ff]' : 'text-white/65'} ${href === guideTarget ? guideHighlight : ''}`}
                       >
                         <span className="flex items-center gap-2.5">
                           <Icon aria-hidden="true" className="size-4" />
@@ -284,7 +322,10 @@ function WorkspaceSidebar({ role, navigation, accountLabel, onLogout, logoutActi
             </div>
           })}
         </nav>
-        <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/15 pt-5">
+        {guide && (
+          <WorkspaceGuide accountId={guide.accountId} role={role} steps={guide.steps} stepIndex={guideStepIndex} setStepIndex={setGuideStepIndex} />
+        )}
+        <div className={`flex items-center justify-between gap-3 border-t border-white/15 pt-5 ${guide ? 'mt-2' : 'mt-6'} ${guideShowsSidebar ? 'max-lg:hidden' : ''}`}>
           <p className="min-w-0 truncate text-sm font-semibold text-white" title={accountLabel}>{accountLabel}</p>
           <form action={logoutAction} className="shrink-0">
             <button type={logoutAction ? 'submit' : 'button'} onClick={onLogout} className="inline-flex items-center gap-2 text-left text-sm font-semibold text-white/60 hover:text-white">
