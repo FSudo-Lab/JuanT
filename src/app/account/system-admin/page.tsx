@@ -11,6 +11,6 @@ export default async function SystemAdminPage() {
   if (!platformAdmin) notFound()
 
   return (
-    <RoleDashboard role="system-admin" email={user.email} canSwitch={memberships.length > 0} />
+    <RoleDashboard role="system-admin" accountId={user.id} email={user.email} canSwitch={memberships.length > 0} />
   )
 }

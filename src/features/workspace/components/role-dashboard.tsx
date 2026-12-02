@@ -36,8 +36,9 @@ const roleDetails = {
   },
 }
 
-export function RoleDashboard({ role, email, organizationId, canSwitch, children }: {
+export function RoleDashboard({ role, accountId, email, organizationId, canSwitch, children }: {
   role: keyof typeof roleDetails
+  accountId: string
   email?: string
   organizationId?: string
   canSwitch: boolean
@@ -49,7 +50,7 @@ export function RoleDashboard({ role, email, organizationId, canSwitch, children
 
   return (
     <DashboardFrame navigation={
-      <AccountDashboardSidebar role={role} dashboardHref={dashboardHref} accountLabel={email ?? label} canSwitch={canSwitch} logoutAction={signOut} />
+      <AccountDashboardSidebar role={role} dashboardHref={dashboardHref} accountId={accountId} accountLabel={email ?? label} canSwitch={canSwitch} logoutAction={signOut} />
     }>
       {children ?? <>
         <DashboardHeading eyebrow={`Dashboard / ${label}`} title={title} description={description} />

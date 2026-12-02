@@ -22,7 +22,7 @@ export default async function WorkspaceSectionPage({ params }: WorkspaceSectionP
   if (!membership) notFound()
 
   return (
-    <RoleDashboard role={membership.role} email={user.email} organizationId={membership.organizationId} canSwitch={platformAdmin || memberships.length > 1}>
+    <RoleDashboard role={membership.role} accountId={user.id} email={user.email} organizationId={membership.organizationId} canSwitch={platformAdmin || memberships.length > 1}>
       <WorkspaceSection role={membership.role} section={section} email={user.email} />
     </RoleDashboard>
   )
