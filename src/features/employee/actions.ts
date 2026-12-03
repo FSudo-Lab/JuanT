@@ -1,0 +1,38 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { createClient } from '@/lib/supabase/server'
+import { isRequestType, uuidPattern, validateRequest, type RequestState } from './lib/request-contract'
+
+export async function submitRequest(organizationId: string, type: string, _previous: RequestState, form: FormData): Promise<RequestState> {
+  if (!uuidPattern.test(organizationId) || !isRequestType(type)) return { message: 'Invalid request.' }
+  const { details, errors } = validateRequest(type, form)
+  if (Object.keys(errors).length) return { message: 'Check the highlighted fields.', errors }
+  const submissionId = String(form.get('submission_id') ?? '')
+  if (!uuidPattern.test(submissionId)) return { message: 'Close and reopen the form, then try again.' }
+  let id: string
+  try {
+    const supabase = await createClient(true)
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) return { message: 'Your session has expired. Sign in again before submitting.' }
+    const { data: membership, error: membershipError } = await supabase.from('organization_memberships')
+      .select('organization_id').eq('organization_id', organizationId).eq('user_id', user.id)
+      .eq('workspace_role', 'Employee').eq('state', 'Active').maybeSingle()
+    if (membershipError) return { message: 'We could not verify your access. Please try again.' }
+    if (!membership) return { message: 'An active Employee membership is required.' }
+    const { data, error } = await supabase.rpc('submit_employee_request', {
+      p_organization_id: organizationId, p_request_type: type, p_details: details, p_submission_id: submissionId,
+    })
+    if (error) {
+      if (error.code === '42501') return { message: 'We could not authorize this request. Refresh the page and check that you are in your Employee workspace.' }
+      if (error.code === '22023' || error.code?.startsWith('22')) return { message: 'The request details could not be accepted. Check the dates, times and amount.' }
+      return { message: 'We could not confirm submission. Retry this form to safely check or complete the same request.' }
+    }
+    if (typeof data !== 'string' || !uuidPattern.test(data)) return { message: 'We could not confirm submission. Please retry this form.' }
+    id = data
+  } catch {
+    return { message: 'The request service is unavailable. Retry this form to safely check or complete the same request.' }
+  }
+  revalidatePath(`/account/workspaces/${organizationId}/employee/requests`)
+  return { message: 'Request submitted. Status: Pending. HR — awaiting assignment.', id }
+}

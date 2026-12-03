@@ -138,6 +138,44 @@
 - `corepack.cmd pnpm exec tsc --noEmit --incremental false` passed. The Next.js production build passed with loopback-only synthetic settings after the first-run security advisory for the existing Next.js pin.
 - Shared JUANT-DEV authentication remains unverified because approved local settings and test credentials were unavailable. The test service used synthetic records. No migrations, API changes, or new dependencies were needed.
 
+## J-14 — Enable New Request Options and Request Submission
+
+### Implementation prepared; verification pending
+
+- Restored My requests in the authenticated Employee workspace with six request forms, real summary/history queries, reporting-period filters and pagination capped at five requests per page. Previous/Next preserve the selected period; summary counts cover the whole period. Demo routes and records remain isolated.
+- Forms cover Leave, Overtime, Attendance correction, Schedule change, Certificate of Employment and Reimbursement. Required fields validate in the browser, Server Action and proposed database RPC. Overnight timestamps include dates and an explicit UTC offset.
+- Submission checks authentication and active organization-scoped Employee membership. The RPC sets identity, filing timestamp, Pending status and an unassigned approver itself. Employee links are optional and retained when available; a missing HR employee record does not block an active Employee member.
+- An unassigned approver displays as HR awaiting assignment. HR queue access, assignment and approval operations are outside this employee filing change. J-13 should reuse Leave records and add policy-based leave-day calculations; no calculation is claimed here.
+- Last 30 days is the default rolling period for cards and history, per the user's updated requirement; All time is available. The label, URL parameter and database cutoff all use 30 days. History displays Request ID, Request Type, Request Details, Date Filed, Approver and Status, with explicit loading, empty and error states.
+- Submission errors retain controlled form values. A per-form submission UUID and database uniqueness/advisory lock protect retries and concurrent duplicate submissions.
+- Request history follows the supplied compact row reference: short display ID and type, a request summary, filed date and approver, and a right-aligned status. A downward chevron expands the full ID and details; native disclosure supports keyboard activation and rotates the chevron when open. TypeScript and diff checks passed; rendered desktop/mobile verification remains pending.
+- Date and date/time fields have explicit calendar buttons that open native pickers. Leave type, COE purpose, expense category and currency use fixed dropdowns in the existing form definitions, with server-side option validation. No separate configuration file or settings tables were added. The fixed choices are temporary UI options, not definitions of company benefits or leave eligibility. Future work may make these choices editable per organization; mention this limitation in the PR. Database RPC validation still accepts general text for these fields, so the dropdown catalog is an application constraint rather than a database policy.
+- Shift and attendance timestamps now show separate Date and Time inputs grouped under each start/end heading, with calendar and clock buttons on both entries. The editable UTC offset was replaced with a Philippine time (UTC+8) label and a hidden explicit offset. End dates cannot precede entered start dates; server validation still checks the complete timestamp order. Optional corrections can be left empty. TypeScript, all 22 application tests and diff checks passed; rendered picker verification remains pending.
+
+### Files changed
+
+- `src/app/account/workspaces/[organizationId]/[role]/[section]/page.tsx`: authenticated route integration and loading boundary.
+- `src/features/employee/actions.ts`, `components/new-request.tsx`, `components/requests-page.tsx`, `lib/request-contract.ts`: forms, validation and submission flow.
+- `src/lib/supabase/employee-requests.ts`: organization/user-scoped history and period counts.
+- Feature contract/action test files and this ticket context.
+
+### Database changes
+
+- A reviewed SQL draft and synthetic PostgreSQL fixture/tests are kept outside the repository, per user instruction. No SQL is included in this branch.
+- The SQL creates one shared `employee_requests` table, own-history RLS, minimal grants and an authenticated submission RPC. The user installed the original draft on JUANT-DEV. Submission exposed an unnecessary linked-employee prerequisite because the live `employees` table is empty. Following the user's fix request, a locally tested correction was applied to JUANT-DEV: `employee_id` is nullable and the RPC no longer requires that optional association. Active Employee membership, RLS, validation and retry protection remain enforced. No employee records or test requests were created remotely.
+- Inspected existing keys, constraints, grants, policies, indexes, functions and triggers. Existing employee/membership relationships are reused; the earlier four-table leave draft is not reused.
+
+### Verification
+
+- `node --test src/features/employee/actions.test.mjs src/features/employee/lib/request-contract.test.mjs`: 22 passing tests, including validation, fixed dropdown choices, authentication/membership denials, submission failures and RPC contract. Action dependencies are mocked; these are not remote integration tests.
+- External SQL tests: 48 checks passed on synthetic PostgreSQL 17 for both fresh installation and correction of the original schema. These include all six submissions for linked and unlinked active Employees, Pending defaults, employee/organization isolation, inactive/HR/anonymous denial, direct write denial, invalid payloads and concurrent retry deduplication. Read-only verification on JUANT-DEV confirmed the optional employee link, removed link gate, retained membership gate and enabled RLS.
+- TypeScript passed independently. `pnpm build` passed on retry; the installed Next.js version reported a known security vulnerability. Dependency upgrade is separate from J-14.
+- Browser check on the existing development server confirmed signed-out Requests redirects to sign-in.
+- Latest acceptance review reran all 22 application tests, TypeScript and diff checks successfully. A read-only aggregate query on JUANT-DEV confirmed one saved request for each of the six types, all Pending. This confirms live persistence across all types, but does not by itself verify browser reload behavior, field rendering or mobile interactions.
+- Push-readiness review after the final form changes: all 22 application tests, independent TypeScript and diff checks passed; production build passed on retry after the existing Next.js security advisory. The user reported that manual testing looked fine for most of the flow; no specific desktop/mobile acceptance checklist was supplied, so unreported checks remain pending. Source is ready to commit/push for review, not a claim that all QA or merge requirements are complete.
+- Full authenticated desktop/mobile form interaction checks are pending: automatic approval review rejected launching the isolated browser fixture app server with “blocked by policy,” without further detail. No claim of rendered form verification is made.
+- Remaining acceptance verification: authenticated history display and persistence after reload, desktop/mobile layout, keyboard focus, picker/dropdown interactions, pagination and failure/retry behavior. All six request types have live persisted Pending records. Final UI acceptance remains pending; do not mark the ticket fully verified or ready to merge yet.
+
 ## J-15 — Implement an interactive UI guide for users
 
 - Branch `feature/J-15` from `origin/development` at `6404cca`. Includes the role-based workspace guide described in the J-15 Trello ticket.

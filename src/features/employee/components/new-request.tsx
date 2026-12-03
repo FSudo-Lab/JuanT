@@ -1,0 +1,136 @@
+'use client'
+
+import { useActionState, useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, CalendarDays, ChevronDown, Clock3, X } from 'lucide-react'
+import { Panel } from '@/components/dashboard/primitives'
+import { submitRequest } from '@/features/employee/actions'
+import { requestForms, type RequestField, type RequestState, type RequestType } from '../lib/request-contract'
+
+export function NewRequest({ organizationId }: { organizationId: string }) {
+  const [selected, setSelected] = useState<{ type: RequestType; submissionId: string } | null>(null)
+  const trigger = useRef<HTMLButtonElement | null>(null)
+  function close() { setSelected(null); trigger.current?.focus() }
+  return <>
+    <Panel title="New request" description="Choose what you want to file">
+      <ul className="grid gap-px bg-[#111111]/15 sm:grid-cols-2 lg:grid-cols-3">
+        {(Object.keys(requestForms) as RequestType[]).map(type => <li key={type} className="bg-[#f6f6f3]">
+          <button type="button" onClick={event => { trigger.current = event.currentTarget; setSelected({ type, submissionId: crypto.randomUUID() }) }} className="flex min-h-16 w-full items-center justify-between gap-3 p-5 text-left text-sm font-semibold transition-colors hover:bg-[#3159ff] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#3159ff]">
+            {requestForms[type].label}<ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+          </button>
+        </li>)}
+      </ul>
+    </Panel>
+    {selected && <RequestForm key={selected.submissionId} {...selected} organizationId={organizationId} close={close} />}
+  </>
+}
+
+function RequestForm({ type, submissionId, organizationId, close }: { type: RequestType; submissionId: string; organizationId: string; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const feedback = useRef<HTMLDivElement>(null)
+  const [state, action, pending] = useActionState(submitRequest.bind(null, organizationId, type), { message: '' } as RequestState)
+  const [values, setValues] = useState<Record<string, string>>({ currency: 'PHP' })
+  const fields: readonly RequestField[] = requestForms[type].fields
+  useEffect(() => { dialog.current?.showModal() }, [])
+  useEffect(() => { if (state.message) feedback.current?.focus() }, [state])
+  const controlClass = 'mt-2 min-h-11 w-full border border-[#111111]/40 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[#3159ff]'
+  return <dialog ref={dialog} aria-labelledby="request-form-title" aria-describedby="request-form-help" onCancel={event => { event.preventDefault(); if (!pending) close() }} className="m-auto max-h-[90dvh] w-[min(94vw,40rem)] overflow-y-auto border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] backdrop:bg-[#111111]/50">
+    <div className="flex items-center justify-between gap-4 border-b border-[#111111]/15 p-5">
+      <h2 id="request-form-title" className="text-2xl font-semibold">{requestForms[type].label}</h2>
+      <button type="button" aria-label="Close request form" disabled={pending} onClick={close} className="flex size-11 items-center justify-center border border-[#111111]/30 disabled:opacity-50"><X aria-hidden="true" className="size-5" /></button>
+    </div>
+    <p id="request-form-help" className="px-5 pt-5 text-sm">Required fields are marked *. Requests are sent to HR for review.</p>
+    {state.message && <div ref={feedback} tabIndex={-1} role={state.id ? 'status' : 'alert'} className="m-5 border border-[#111111]/30 p-4 text-sm focus:outline-2 focus:outline-[#3159ff]">
+      <p>{state.message}</p>
+      {state.errors && <ul className="mt-2 list-inside list-disc">{Object.entries(state.errors).map(([field, error]) => <li key={field}><a className="underline" href={`#${field}`} onClick={event => { event.preventDefault(); document.getElementById(field)?.focus() }}>{error}</a></li>)}</ul>}
+      {state.id && <p className="mt-2 break-all">Request ID: {state.id}</p>}
+    </div>}
+    {state.id ? <div className="p-5"><button type="button" onClick={close} className="min-h-11 bg-[#3159ff] px-5 py-3 font-semibold text-white">Done</button></div> :
+      <form action={action} className="p-5">
+        <input type="hidden" name="submission_id" value={submissionId} />
+        <fieldset disabled={pending} className="grid gap-5 sm:grid-cols-2 disabled:opacity-60">
+          <legend className="sr-only">Request details</legend>
+          {fields.map(field => field.type === 'datetime-local' ? <DateTimeField key={field.name} field={field} value={values[field.name] ?? ''}
+            onChange={value => setValues(previous => ({ ...previous, [field.name]: value }))}
+            minDate={field.name === 'ends_at' ? values.starts_at?.split('T')[0] : field.name === 'corrected_time_out' ? values.corrected_time_in?.split('T')[0] : undefined}
+            error={state.errors?.[field.name]} controlClass={controlClass} /> : <div key={field.name} className={field.type === 'text' ? 'sm:col-span-2' : ''}>
+            <label htmlFor={field.name} className="text-sm font-semibold">{field.label}{field.optional ? ' (optional)' : ' *'}</label>
+            {field.type === 'select' ? <div className="relative">
+              <select id={field.name} name={field.name} required={!field.optional} value={values[field.name] ?? ''}
+                onChange={event => setValues(previous => ({ ...previous, [field.name]: event.target.value }))}
+                aria-invalid={Boolean(state.errors?.[field.name])} aria-describedby={state.errors?.[field.name] ? `${field.name}-error` : undefined}
+                className={`${controlClass} appearance-none pr-11`}>
+                <option value="" disabled>Select {field.label.toLowerCase()}</option>
+                {field.options?.map(option => <option key={option} value={option}>{option}</option>)}
+              </select>
+              <ChevronDown aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 size-5 text-[#111111]/65" />
+            </div> : <div className="relative">
+            <input id={field.name} name={field.name} type={field.type} required={!field.optional} maxLength={2000}
+              value={values[field.name] ?? ''} onChange={event => setValues(previous => ({ ...previous, [field.name]: event.target.value }))}
+              min={field.type === 'number' ? '0.01' : field.name === 'end_date' ? values.start_date : undefined} max={field.type === 'number' ? '9999999999.99' : undefined}
+              step={field.type === 'number' ? '0.01' : undefined}
+              aria-invalid={Boolean(state.errors?.[field.name])} aria-describedby={state.errors?.[field.name] ? `${field.name}-error` : undefined}
+              className={`${controlClass} ${field.type === 'date' ? 'pr-12 [&::-webkit-calendar-picker-indicator]:hidden' : ''}`} />
+              {field.type === 'date' && <button type="button" aria-label={`Open calendar for ${field.label.toLowerCase()}`} className="absolute bottom-0 right-0 flex size-11 items-center justify-center text-[#3159ff] hover:bg-[#3159ff]/10 focus-visible:outline-2 focus-visible:outline-[#3159ff]"
+                onClick={() => openNativePicker(field.name)}><CalendarDays aria-hidden="true" className="size-5" /></button>}
+            </div>}
+            {state.errors?.[field.name] && <p id={`${field.name}-error`} className="mt-2 text-sm text-[#9a3412]">{state.errors[field.name]}</p>}
+          </div>)}
+          {fields.some(field => field.type === 'datetime-local') && <div id="utc_offset" tabIndex={-1} className="sm:col-span-2">
+            <input type="hidden" name="utc_offset" value="+08:00" />
+            <p className="flex items-center gap-2 text-sm font-semibold"><Clock3 aria-hidden="true" className="size-4 shrink-0" />Philippine time (UTC+8)</p>
+            <p className="mt-2 text-sm text-[#111111]/65">For an overnight shift, choose the following day as the end date.</p>
+            {state.errors?.utc_offset && <p className="mt-2 text-sm text-[#9a3412]">{state.errors.utc_offset}</p>}
+          </div>}
+          {type === 'attendance_correction' && <p className="text-sm sm:col-span-2">Provide at least one corrected time. Include its actual date for overnight attendance.</p>}
+        </fieldset>
+        <div className="mt-6 flex flex-wrap justify-end gap-3">
+          <button type="button" disabled={pending} onClick={close} className="min-h-11 border border-[#111111]/30 px-5 py-3 text-sm font-semibold disabled:opacity-50">Cancel</button>
+          <button type="submit" disabled={pending} className="min-h-11 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white hover:bg-[#2447d6] disabled:opacity-50">{pending ? 'Submitting…' : 'Submit request'}</button>
+        </div>
+      </form>}
+  </dialog>
+}
+
+function openNativePicker(id: string) {
+  const input = document.getElementById(id)
+  if (input instanceof HTMLInputElement) {
+    input.focus()
+    try { input.showPicker?.() } catch { /* Native keyboard input remains available. */ }
+  }
+}
+
+function DateTimeField({ field, value, onChange, minDate, error, controlClass }: {
+  field: RequestField; value: string; onChange: (value: string) => void; minDate?: string; error?: string; controlClass: string
+}) {
+  const [date = '', time = ''] = value.split('T')
+  const label = field.label.replace(' date and time', '')
+  return <fieldset className="min-w-0 border border-[#111111]/20 p-4 sm:col-span-2">
+    <legend className="px-1 text-sm font-semibold">{label}{field.optional ? ' (optional)' : ' *'}</legend>
+    <input type="hidden" name={field.name} value={date || time ? value : ''} />
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="min-w-0">
+        <label htmlFor={field.name} className="text-sm">Date</label>
+        <div className="relative">
+          <input id={field.name} type="date" value={date} min={minDate} required={!field.optional || Boolean(time)}
+            onChange={event => onChange(`${event.target.value}T${time}`)}
+            aria-invalid={Boolean(error)} aria-describedby={error ? `${field.name}-error` : undefined}
+            className={`${controlClass} min-w-0 pr-12 [&::-webkit-calendar-picker-indicator]:hidden`} />
+          <button type="button" aria-label={`Open calendar for ${label.toLowerCase()}`} onClick={() => openNativePicker(field.name)}
+            className="absolute bottom-0 right-0 flex size-11 items-center justify-center text-[#3159ff] hover:bg-[#3159ff]/10 focus-visible:outline-2 focus-visible:outline-[#3159ff]"><CalendarDays aria-hidden="true" className="size-5" /></button>
+        </div>
+      </div>
+      <div className="min-w-0">
+        <label htmlFor={`${field.name}-time`} className="text-sm">Time</label>
+        <div className="relative">
+          <input id={`${field.name}-time`} type="time" value={time} required={!field.optional || Boolean(date)}
+            onChange={event => onChange(`${date}T${event.target.value}`)}
+            aria-invalid={Boolean(error)} aria-describedby={error ? `${field.name}-error` : undefined}
+            className={`${controlClass} min-w-0 pr-12 [&::-webkit-calendar-picker-indicator]:hidden`} />
+          <button type="button" aria-label={`Open clock for ${label.toLowerCase()}`} onClick={() => openNativePicker(`${field.name}-time`)}
+            className="absolute bottom-0 right-0 flex size-11 items-center justify-center text-[#3159ff] hover:bg-[#3159ff]/10 focus-visible:outline-2 focus-visible:outline-[#3159ff]"><Clock3 aria-hidden="true" className="size-5" /></button>
+        </div>
+      </div>
+    </div>
+    {error && <p id={`${field.name}-error`} className="mt-2 text-sm text-[#9a3412]">{error}</p>}
+  </fieldset>
+}

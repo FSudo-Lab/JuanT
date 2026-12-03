@@ -5,8 +5,10 @@ import { RoleDashboard } from '@/features/workspace/components/role-dashboard'
 import { WorkspaceSection } from '@/features/workspace/components/workspace-section'
 import { getWorkspaceSection } from '@/features/workspace/lib/workspace-section'
 import { isOrganizationWorkspaceRole } from '@/lib/config/roles'
+import { Suspense } from 'react'
+import { RequestsPage } from '@/features/employee/components/requests-page'
 
-type WorkspaceSectionPageProps = { params: Promise<{ organizationId: string; role: string; section: string }> }
+type WorkspaceSectionPageProps = { params: Promise<{ organizationId: string; role: string; section: string }>; searchParams: Promise<{ period?: string; page?: string }> }
 
 export async function generateMetadata({ params }: WorkspaceSectionPageProps): Promise<Metadata> {
   const { role, section } = await params
@@ -15,15 +17,21 @@ export async function generateMetadata({ params }: WorkspaceSectionPageProps): P
   return details ? { title: details.title } : {}
 }
 
-export default async function WorkspaceSectionPage({ params }: WorkspaceSectionPageProps) {
+export default async function WorkspaceSectionPage({ params, searchParams }: WorkspaceSectionPageProps) {
   const { organizationId, role, section } = await params
   const { user, memberships, platformAdmin } = await getAccountAccess()
   const membership = memberships.find((item) => item.organizationId === organizationId && item.role === role)
   if (!membership) notFound()
+  const query = await searchParams
+  const page = /^\d{1,5}$/.test(query.page ?? '') ? Math.max(1, Number(query.page)) : 1
 
   return (
     <RoleDashboard role={membership.role} accountId={user.id} email={user.email} organizationId={membership.organizationId} canSwitch={platformAdmin || memberships.length > 1}>
-      <WorkspaceSection role={membership.role} section={section} email={user.email} />
+      {membership.role === 'employee' && section === 'requests' ? (
+        <Suspense key={`${query.period}-${page}`} fallback={<p role="status" className="p-5">Loading requests…</p>}>
+          <RequestsPage organizationId={organizationId} userId={user.id} period={query.period === 'all' ? 'all' : '30'} page={page} />
+        </Suspense>
+      ) : <WorkspaceSection role={membership.role} section={section} email={user.email} />}
     </RoleDashboard>
   )
 }
