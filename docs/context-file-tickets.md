@@ -1,4 +1,4 @@
-﻿# Session Context
+# Session Context
 
 ## J-00 — Remove v0 placeholder branding and apply JuanT branding
 
@@ -141,7 +141,7 @@
 ## J-15 — Implement an interactive UI guide for users
 
 - Branch `feature/J-15` from `origin/development` at `6404cca`. Includes the role-based workspace guide described in the J-15 Trello ticket.
-- The guide opens on the first visit to an Employee, HR, or System Admin portal, including direct visits to sections. Employee has 14 steps and HR has 19 steps, with a step for every standard sidebar destination. System Admin has three steps covering navigation and two platform features.
+- The guide opens on the first visit to an Employee, HR, or System Admin portal, including direct visits to sections. Employee has 14 steps and HR has 19 steps, with a step for every standard sidebar destination. System Admin now has four steps covering navigation, User access, Audit log, and System settings.
 - Use Next and Back to move between steps. Finish, Skip guide, the close button, and Escape dismiss the guide. Workspace guide in the sidebar reopens it from the beginning.
 - The browser records dismissal by authenticated account and role. A different browser profile or cleared site data starts the guide again. If browser storage is blocked, dismissal lasts until the page is reloaded.
 
@@ -159,6 +159,31 @@
 - All 19 HR steps and their highlights passed in Edge at desktop size and with mobile touch emulation, including resizing at the Government Contributions & Tax step.
 - Desktop and mobile checks covered dialog accessibility, keyboard focus, touch, and visible highlights at 1440 × 900, 1280 × 720, 390 × 844, 667 × 375, and 320 × 568. Physical devices and shared JUANT-DEV authentication were outside this verification.
 - The standalone TypeScript check and Next.js production build passed.
+
+### Responsive dashboard and guide revisions
+
+- Follow-up work on local branch `feature/J-15`, starting at `d857936` after the original J-15 PR #5 merge.
+- The revision request covered dashboard content cut off on phones, guide placement inside each role's actual sidebar, and easier Audit log date selection.
+- The mobile guide opens the signed-in role's existing navigation. Step cards sit directly below the highlighted menu button or sidebar link. The overlay leaves dashboard position and document height stable. Short landscape screens scroll within the drawer so the full card and controls remain reachable.
+- Dashboard headings, metrics, cards, account text, and workspace tables adapt to narrower widths. The System Admin Audit log displays events as cards on narrow screens and retains the table on wide screens.
+- System Admin's Audit log route renders the existing J-08 viewer. From (UTC) and Through (UTC) use buttons that open the browser's date picker. The existing date filter names and UTC behavior are preserved. This revision requires no changes to database schema, policies, authentication, or dependencies.
+
+#### Revision files
+
+| Files | Purpose |
+| --- | --- |
+| `src/components/dashboard/sidebar.tsx`, `src/components/dashboard/workspace-guide.tsx` | Use the actual role sidebar, anchor the guide card, add the System Admin Audit log step, and keep drawer controls reachable. |
+| `src/components/dashboard/dashboard-frame.tsx`, `src/components/dashboard/dashboard-heading.tsx`, `src/components/dashboard/dashboard-overview.tsx`, `src/components/dashboard/primitives.tsx` | Adjust dashboard spacing, text, headings, and card layouts for narrow screens. |
+| `src/app/account/page.tsx`, `src/features/workspace/components/workspace-section.tsx` | Wrap long account text and keep wide HR tables within a scrollable region. Remove the unused Audit log placeholder. |
+| `src/app/account/system-admin/[section]/page.tsx`, `src/features/system-admin/components/platform-audit-log.tsx`, `src/features/system-admin/components/audit-date-field.tsx` | Render the J-08 Audit log viewer, adapt its event layout, and open the native calendars for both date filters. |
+| `docs/context-file-tickets.md` | Record the revision and verification. |
+
+#### Revision verification
+
+- TypeScript passed with `corepack.cmd pnpm exec tsc --noEmit --incremental false`.
+- Headless Edge with synthetic accounts confirmed the actual role-specific sidebars, cards under each target, stable dashboard position, and the drawer close button. Tested System Admin at 320 × 568, 390 × 844, 667 × 375, and 768 × 1024, Employee at 390 × 844, and HR at 667 × 375.
+- Both calendar buttons opened the native picker at 320 × 568 with touch emulation and at 1440 × 900 with mouse input. Submitted dates persisted in the filter fields and the Audit log rendered synthetic events.
+- The revision checks used a local synthetic Supabase service. Physical devices, shared Supabase data, and a new production build were outside this verification.
 
 ## J-17 — Developmental Supabase Database Integration
 
