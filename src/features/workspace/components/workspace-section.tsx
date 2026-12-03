@@ -30,7 +30,6 @@ const rolePanels: Partial<Record<Role, Record<string, readonly string[]>>> = {
   'system-admin': {
     users: ['HR users', 'User access'],
     'sample-new-account': ['Company workspace', 'HR invitation', 'First employees'],
-    'audit-log': ['Workspace controls', 'Audit events'],
     settings: ['JuanT platform controls'],
   },
 }
@@ -49,7 +48,7 @@ export function WorkspaceSection({ role, section, email }: { role: Role; section
           {hrModule.stats.length > 0 && <StatGrid label={`${title} summary`} stats={hrModule.stats.map(({ label }) => ({ label, value: 'Unavailable' }))} />}
           {hrModule.chart && <Panel title={hrModule.chart.title}><Unavailable /></Panel>}
           <Panel title={hrModule.table.title} description={hrModule.table.description}>
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3159ff]" role="region" aria-label={hrModule.table.title} tabIndex={0}>
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-[#111111]/15">
                   <tr>{hrModule.table.columns.map(({ key, label }) => <th key={key} scope="col" className="whitespace-nowrap px-5 py-3">{label}</th>)}</tr>

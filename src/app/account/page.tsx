@@ -15,7 +15,7 @@ export default async function AccountPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-5 px-5 py-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center gap-5 px-5 py-8 [overflow-wrap:anywhere]">
       <h1 className="text-4xl font-semibold">Your account</h1>
       <p>Signed in as {user.email}</p>
       {unavailable && <p>Workspace access could not be verified.</p>}

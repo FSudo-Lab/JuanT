@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 
 export function PageIntro({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
   return (
-    <section className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-      <div>
+    <section className="flex min-w-0 flex-col gap-6 @xl:flex-row @xl:items-end @xl:justify-between">
+      <div className="min-w-0 [overflow-wrap:anywhere]">
         <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#3159ff]">{eyebrow}</p>
-        <h1 className="mt-5 text-balance text-5xl font-semibold leading-[0.95] tracking-[-0.06em] sm:text-6xl">{title}</h1>
+        <h1 className="mt-4 text-balance text-3xl font-semibold leading-[0.98] tracking-[-0.06em] @md:mt-5 @md:text-5xl @3xl:text-6xl">{title}</h1>
       </div>
       {action}
     </section>
@@ -18,9 +18,9 @@ export function EmployeeAvatar({ className = 'size-9 text-sm' }: { className?: s
 
 export function StatGrid({ stats, label }: { stats: { label: string; value: string; hint?: string }[]; label: string }) {
   return (
-    <section className="grid border-l border-t border-[#111111]/15 sm:grid-cols-2 lg:grid-cols-4" aria-label={label}>
+    <section className="grid min-w-0 border-l border-t border-[#111111]/15 @md:grid-cols-2 @3xl:grid-cols-4" aria-label={label}>
       {stats.map((stat) => (
-        <div key={stat.label} className="border-b border-r border-[#111111]/15 p-5 sm:p-6">
+        <div key={stat.label} className="min-w-0 border-b border-r border-[#111111]/15 p-4 [overflow-wrap:anywhere] @md:p-6">
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#111111]/50">{stat.label}</p>
           <p className="mt-4 text-3xl font-semibold tracking-[-0.05em]">{stat.value}</p>
           {stat.hint && <p className="mt-1 text-xs text-[#111111]/50">{stat.hint}</p>}
@@ -32,9 +32,9 @@ export function StatGrid({ stats, label }: { stats: { label: string; value: stri
 
 export function Panel({ title, description, action, children }: { title: string; description?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="border border-[#111111]/15 bg-[#f6f6f3]">
-      <div className="flex flex-col gap-3 border-b border-[#111111]/15 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div>
+    <section className="min-w-0 border border-[#111111]/15 bg-[#f6f6f3]">
+      <div className="flex min-w-0 flex-col gap-3 border-b border-[#111111]/15 p-4 @xl:flex-row @xl:items-center @xl:justify-between @xl:p-6">
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <h2 className="text-xl font-semibold tracking-[-0.04em]">{title}</h2>
           {description && <p className="mt-1 text-sm text-[#111111]/60">{description}</p>}
         </div>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bot, ChevronDown, LayoutDashboard, LogOut, Menu, Settings, UserRound, X } from 'lucide-react'
 import { useConfirm } from '@/components/dashboard/confirm-dialog'
 import { AskJuanChat } from '@/features/employee/components/ask-juan-chat'
@@ -241,56 +241,92 @@ function WorkspaceSidebar({ role, navigation, accountLabel, onLogout, logoutActi
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [guideStepIndex, setGuideStepIndex] = useState<number | null>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
   const navigationRef = useRef<HTMLElement>(null)
+  const inlineGuideRef = useRef<HTMLDivElement>(null)
+  const dismissGuideRef = useRef<(() => void) | null>(null)
+  const setWorkspaceGuideStep = useCallback((step: number | null) => {
+    if (step === 0) setMobileOpen(false)
+    if (step === 0 || step === null) sidebarRef.current?.scrollTo({ top: 0 })
+    setGuideStepIndex(step)
+  }, [])
   const guideTarget = guideStepIndex === null ? undefined : guide?.steps[guideStepIndex]?.href
   const guideShowsSidebar = Boolean(guideTarget && guideStepIndex !== 0)
+  const drawerOpen = (mobileOpen && guideStepIndex === null) || guideShowsSidebar
+
+  function closeNavigation() {
+    if (guideShowsSidebar) dismissGuideRef.current?.()
+    setMobileOpen(false)
+  }
+
+  function toggleNavigation() {
+    if (drawerOpen) {
+      closeNavigation()
+    } else if (guideStepIndex === 0 && guide?.steps[1]) {
+      setWorkspaceGuideStep(1)
+    } else {
+      setMobileOpen(true)
+    }
+  }
   const workspaceLabel = role === 'hr' ? 'HR Dashboard' : role === 'system-admin' ? 'System Admin' : 'Employee Portal'
 
   useEffect(() => {
-    if (!guideTarget) return
+    if (!guideShowsSidebar) return
+    const sidebar = sidebarRef.current
     const nav = navigationRef.current
     const target = nav?.querySelector('[data-guide-highlight]')
-    if (!nav || !target) return
+    if (!sidebar || !nav || !target) return
 
+    const targetRow = target.closest('li')
     const revealTarget = () => {
-      const { top, bottom } = nav.getBoundingClientRect()
+      const scroller = getComputedStyle(nav).overflowY === 'visible' ? sidebar : nav
+      const { top, bottom } = scroller.getBoundingClientRect()
       const targetBounds = target.getBoundingClientRect()
-      if (targetBounds.top < top) nav.scrollTop += targetBounds.top - top
-      else if (targetBounds.bottom > bottom) nav.scrollTop += targetBounds.bottom - bottom
+      const rowBounds = targetRow?.getBoundingClientRect() ?? targetBounds
+      if (targetBounds.top < top || rowBounds.height > bottom - top) {
+        scroller.scrollTop += targetBounds.top - top
+      } else if (rowBounds.bottom > bottom) {
+        scroller.scrollTop += rowBounds.bottom - bottom
+      }
     }
     revealTarget()
     const observer = new ResizeObserver(revealTarget)
+    observer.observe(sidebar)
     observer.observe(nav)
+    if (targetRow) observer.observe(targetRow)
     return () => observer.disconnect()
-  }, [guideTarget])
+  }, [guideTarget, guideShowsSidebar])
 
   return (
     <>
       <button
         type="button"
-        aria-expanded={mobileOpen}
+        aria-expanded={drawerOpen}
         aria-controls="dashboard-sidebar-navigation"
-        aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-        onClick={() => setMobileOpen((open) => !open)}
-        className={`fixed right-5 top-5 z-50 inline-flex size-11 items-center justify-center border border-[#111111]/15 bg-[#111111] text-[#f6f6f3] shadow-lg transition-colors hover:bg-[#3159ff] lg:hidden ${guideStepIndex === 0 ? guideHighlight : ''} ${guideShowsSidebar ? 'max-lg:invisible' : ''}`}
+        aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        onClick={toggleNavigation}
+        className={`fixed right-[max(1rem,env(safe-area-inset-right))] top-[calc(1rem+env(safe-area-inset-top))] z-50 inline-flex size-11 items-center justify-center border border-[#111111]/15 bg-[#111111] text-[#f6f6f3] shadow-lg transition-colors hover:bg-[#3159ff] lg:hidden ${guideStepIndex === 0 ? guideHighlight : ''}`}
       >
-        {mobileOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+        {drawerOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
       </button>
-      {mobileOpen && <button type="button" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-[#111111]/35 lg:hidden" />}
-      <aside className={`fixed inset-y-0 right-0 z-40 flex w-[min(21rem,calc(100vw-1.5rem))] flex-col bg-[#111111] text-[#f6f6f3] shadow-2xl transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:w-72 lg:shrink-0 lg:translate-x-0 lg:shadow-none ${mobileOpen || guideShowsSidebar ? 'translate-x-0' : 'translate-x-full max-lg:invisible'} ${guideShowsSidebar ? 'max-lg:bottom-[50dvh]' : ''} lg:border-r lg:border-[#111111]/15`}>
-        <div className={`flex min-h-0 flex-1 flex-col p-5 sm:p-7 ${guideShowsSidebar ? 'max-lg:p-3' : ''}`}>
-          <Link href="/" className={`mb-8 flex items-center gap-3 border-b border-white/15 pb-6 ${guideShowsSidebar ? 'max-lg:hidden' : ''}`}>
+      {guideStepIndex === 0 && (
+        <div ref={inlineGuideRef} className="fixed right-[max(1rem,env(safe-area-inset-right))] top-[calc(4.125rem+env(safe-area-inset-top))] z-50 w-[min(16rem,calc(100%-2rem))] lg:hidden" />
+      )}
+      {drawerOpen && !guideShowsSidebar && <button type="button" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-[#111111]/35 lg:hidden" />}
+      <aside ref={sidebarRef} className={`fixed inset-y-0 right-0 z-40 flex w-[min(21rem,calc(100%-1rem))] min-w-0 flex-col bg-[#111111] text-[#f6f6f3] shadow-2xl transition-transform duration-300 ease-out max-lg:[@media(max-height:30rem)]:overflow-y-auto max-lg:[@media(max-height:30rem)]:overscroll-y-contain lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:w-72 lg:shrink-0 lg:translate-x-0 lg:shadow-none ${drawerOpen ? 'translate-x-0' : 'translate-x-full max-lg:invisible'} lg:border-r lg:border-[#111111]/15`}>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col p-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))] max-lg:pt-[calc(1rem+env(safe-area-inset-top))] max-lg:[@media(max-height:30rem)]:min-h-full max-lg:[@media(max-height:30rem)]:flex-none lg:p-7">
+          <Link href="/" className="mb-4 flex shrink-0 items-center gap-3 border-b border-white/15 pb-4 max-lg:pr-12 lg:mb-8 lg:pb-6">
             <span className="flex size-9 items-center justify-center bg-[#3159ff] font-mono text-sm font-bold text-white">JT</span>
             <span>
               <strong className="block text-lg tracking-[-0.04em]">JuanT</strong>
               <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/50">{workspaceLabel}</span>
             </span>
           </Link>
-        <nav ref={navigationRef} id="dashboard-sidebar-navigation" className="scrollbar-hidden min-w-0 flex-1 flex-wrap gap-x-8 gap-y-6 overflow-y-auto lg:flex lg:overflow-y-auto" aria-label={`${role} navigation`}>
+        <nav ref={navigationRef} id="dashboard-sidebar-navigation" className="scrollbar-hidden min-h-0 min-w-0 flex-1 flex-wrap gap-x-8 gap-y-6 overflow-y-auto overscroll-y-contain max-lg:[@media(max-height:30rem)]:flex-none max-lg:[@media(max-height:30rem)]:overflow-visible lg:flex" aria-label={`${role} navigation`}>
           {navigation.map((group) => {
             if (group.items.length === 0) return null
 
-            return <div key={group.heading} className="min-w-[180px] lg:mb-7">
+            return <div key={group.heading} className="min-w-0 lg:mb-7 lg:min-w-[180px]">
               <p className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-white/40">{group.heading}</p>
               <ul className="flex flex-col gap-1">
                 {group.items.map(({ label, href, icon: Icon, badge }) => {
@@ -304,17 +340,20 @@ function WorkspaceSidebar({ role, navigation, accountLabel, onLogout, logoutActi
                     <li key={label}>
                       <Link
                         href={href}
-                        onClick={() => setMobileOpen(false)}
+                        onClick={closeNavigation}
                         aria-current={isActive ? 'page' : undefined}
                         data-guide-highlight={href === guideTarget ? '' : undefined}
                         className={`flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium transition-colors hover:bg-white/10 hover:text-white ${isActive ? 'bg-[#3159ff] text-white hover:bg-[#3159ff]' : 'text-white/65'} ${href === guideTarget ? guideHighlight : ''}`}
                       >
-                        <span className="flex items-center gap-2.5">
-                          <Icon aria-hidden="true" className="size-4" />
+                        <span className="flex min-w-0 items-center gap-2.5 [overflow-wrap:anywhere]">
+                          <Icon aria-hidden="true" className="size-4 shrink-0" />
                           {label}
                         </span>
                         {badge && <span className="bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#111111]">{badge}</span>}
                       </Link>
+                      {guideShowsSidebar && href === guideTarget && (
+                        <div ref={inlineGuideRef} className="mt-1 mb-3 px-1 lg:hidden" />
+                      )}
                     </li>
                   )
                 })}
@@ -323,10 +362,18 @@ function WorkspaceSidebar({ role, navigation, accountLabel, onLogout, logoutActi
           })}
         </nav>
         {guide && (
-          <WorkspaceGuide accountId={guide.accountId} role={role} steps={guide.steps} stepIndex={guideStepIndex} setStepIndex={setGuideStepIndex} />
+          <WorkspaceGuide
+            accountId={guide.accountId}
+            role={role}
+            steps={guide.steps}
+            stepIndex={guideStepIndex}
+            setStepIndex={setWorkspaceGuideStep}
+            inlineGuideRef={inlineGuideRef}
+            dismissRef={dismissGuideRef}
+          />
         )}
-        <div className={`flex items-center justify-between gap-3 border-t border-white/15 pt-5 ${guide ? 'mt-2' : 'mt-6'} ${guideShowsSidebar ? 'max-lg:hidden' : ''}`}>
-          <p className="min-w-0 truncate text-sm font-semibold text-white" title={accountLabel}>{accountLabel}</p>
+        <div className={`flex shrink-0 items-start justify-between gap-3 border-t border-white/15 pt-3 lg:items-center lg:pt-5 ${guide ? 'mt-2' : 'mt-6'}`}>
+          <p className="min-w-0 text-sm font-semibold text-white [overflow-wrap:anywhere] lg:truncate" title={accountLabel}>{accountLabel}</p>
           <form action={logoutAction} className="shrink-0">
             <button type={logoutAction ? 'submit' : 'button'} onClick={onLogout} className="inline-flex items-center gap-2 text-left text-sm font-semibold text-white/60 hover:text-white">
               <LogOut aria-hidden="true" className="size-4" /> Logout
