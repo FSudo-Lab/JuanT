@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { PageIntro, Panel, StatGrid } from '@/components/dashboard/primitives'
 import { getWorkspaceSection } from '@/features/workspace/lib/workspace-section'
 import type { Role } from '@/lib/config/navigation'
+import { SettingsTabs } from '@/features/hr/components/settings-tabs'
 
 const employeePanels: Record<string, readonly string[]> = {
   attendance: ['Time clock', 'Daily time records', 'Manual requests'],
@@ -34,11 +35,31 @@ const rolePanels: Partial<Record<Role, Record<string, readonly string[]>>> = {
   },
 }
 
-export function WorkspaceSection({ role, section, email }: { role: Role; section: string; email?: string }) {
+export function WorkspaceSection({ role, section, email, tab }: { role: Role; section: string; email?: string; tab?: string }) {
   const details = getWorkspaceSection(role, section)
   if (!details) notFound()
   const { title, area, navLabel, hrModule } = details
   const panelTitles = rolePanels[role]?.[section] ?? employeePanels[section] ?? [title]
+
+  if (role === 'hr' && section === 'approval-center') {
+    const tabs = [
+      { id: 'all', label: 'All requests' },
+      { id: 'attendance', label: 'Attendance' },
+      { id: 'leave', label: 'Leave' },
+      { id: 'overtime', label: 'Overtime & holiday work' },
+    ]
+    const activeTab = tabs.find((item) => item.id === tab)?.id ?? 'all'
+
+    return <>
+      <PageIntro eyebrow={`${area} / ${navLabel}`} title={title} description="Review team requests." />
+      <p className="text-sm text-[#111111]/60">Scope: all team members in this workspace, all dates. Live data is not available yet.</p>
+      <SettingsTabs key={activeTab} initialTab={activeTab} label="Approval categories" tabs={tabs.map(({ id, label }) => ({
+        id,
+        label,
+        content: <Panel title={label}><Unavailable /></Panel>,
+      }))} />
+    </>
+  }
 
   return (
     <>
