@@ -24,7 +24,7 @@ const roleDetails = {
     description: 'A clear view of your team, their time, and what needs attention.',
     metrics: ['Team members', 'Pending requests', 'This month'],
     cards: [
-      { icon: Users, title: 'Team pulse', detail: pending, section: 'attendance-management', action: 'View attendance' },
+      { icon: Users, title: 'Team pulse', detail: pending, section: 'approval-center?tab=attendance', action: 'Review attendance requests' },
       { icon: CheckCircle2, title: 'Needs your review', detail: pending, section: 'approval-center', action: 'Open approval center' },
     ],
   },

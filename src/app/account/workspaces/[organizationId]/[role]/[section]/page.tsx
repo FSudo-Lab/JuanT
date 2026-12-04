@@ -8,7 +8,10 @@ import { isOrganizationWorkspaceRole } from '@/lib/config/roles'
 import { Suspense } from 'react'
 import { RequestsPage } from '@/features/employee/components/requests-page'
 
-type WorkspaceSectionPageProps = { params: Promise<{ organizationId: string; role: string; section: string }>; searchParams: Promise<{ period?: string; page?: string }> }
+type WorkspaceSectionPageProps = {
+  params: Promise<{ organizationId: string; role: string; section: string }>
+  searchParams: Promise<{ period?: string; page?: string; tab?: string | string[] }>
+}
 
 export async function generateMetadata({ params }: WorkspaceSectionPageProps): Promise<Metadata> {
   const { role, section } = await params
@@ -31,7 +34,7 @@ export default async function WorkspaceSectionPage({ params, searchParams }: Wor
         <Suspense key={`${query.period}-${page}`} fallback={<p role="status" className="p-5">Loading requests…</p>}>
           <RequestsPage organizationId={organizationId} userId={user.id} period={query.period === 'all' ? 'all' : '30'} page={page} />
         </Suspense>
-      ) : <WorkspaceSection role={membership.role} section={section} email={user.email} />}
+      ) : <WorkspaceSection role={membership.role} section={section} email={user.email} tab={typeof query.tab === 'string' ? query.tab : undefined} />}
     </RoleDashboard>
   )
 }

@@ -49,6 +49,16 @@
 - Confirmed that the button opens and closes the panel at 390px in Edge and that the expanded state appears in the browser accessibility tree.
 - Full keyboard, viewport, and desktop verification is pending.
 
+## J-05 — Correct HR attendance shortcut destination
+
+- User confirmed Approval Center, Attendance tab as the approved destination.
+- Team pulse now reads **Review attendance requests** and opens the same organization's `approval-center?tab=attendance`.
+- The authenticated Approval Center now has tabs with unavailable-data panels. Scope is shown as all team members in this workspace, all dates.
+- **Open approval center** still opens All requests; missing/invalid tab values also default to All requests.
+- TypeScript, whitespace checks, and rendered-component checks of both dashboard links, selected tabs, organization paths, and scope passed.
+- Production build compiled but failed prerendering `/account`: Supabase is not configured locally. Authenticated browser click-through remains pending. Parked demo routes were outside scope.
+- No database/API changes. No commit, push, or PR.
+
 ## J-06 — Give module and walkthrough links meaningful destinations
 
 - Branch `bug/J-06` from `origin/development` at `d7d374b`.

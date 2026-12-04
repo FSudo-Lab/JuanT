@@ -2,12 +2,16 @@
 
 import { useState, type ReactNode } from 'react'
 
-export function SettingsTabs({ tabs }: { tabs: { id: string; label: string; content: ReactNode }[] }) {
-  const [active, setActive] = useState(tabs[0]?.id)
+export function SettingsTabs({ tabs, initialTab, label = 'Settings sections' }: {
+  tabs: { id: string; label: string; content: ReactNode }[]
+  initialTab?: string
+  label?: string
+}) {
+  const [active, setActive] = useState(tabs.find((tab) => tab.id === initialTab)?.id ?? tabs[0]?.id)
 
   return (
     <div className="flex flex-col gap-6">
-      <div role="tablist" aria-label="Settings sections" className="flex overflow-x-auto border-b border-[#111111]/15">
+      <div role="tablist" aria-label={label} className="flex overflow-x-auto border-b border-[#111111]/15">
         {tabs.map((tab) => {
           const selected = tab.id === active
           return (
