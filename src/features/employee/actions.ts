@@ -20,10 +20,18 @@ export async function submitRequest(organizationId: string, type: string, _previ
       .eq('workspace_role', 'Employee').eq('state', 'Active').maybeSingle()
     if (membershipError) return { message: 'We could not verify your access. Please try again.' }
     if (!membership) return { message: 'An active Employee membership is required.' }
-    const { data, error } = await supabase.rpc('submit_employee_request', {
-      p_organization_id: organizationId, p_request_type: type, p_details: details, p_submission_id: submissionId,
-    })
+    const parameters = { p_organization_id: organizationId, p_details: details, p_submission_id: submissionId }
+    const { data, error } = type === 'leave'
+      ? await supabase.rpc('submit_leave_request', parameters)
+      : await supabase.rpc('submit_employee_request', { ...parameters, p_request_type: type })
     if (error) {
+      if (type === 'leave' && error.code === 'P0014') return { message: 'Company leave policies are unavailable. Ask HR to save the company calendar, then reload and try again.' }
+      if (type === 'leave' && (error.code === 'P0013' || error.code === 'P0015')) return {
+        message: 'Check the highlighted fields.', errors: { end_date: error.code === 'P0013'
+          ? 'Choose a range containing at least one leave day under the current company policy.'
+          : 'Choose a valid date range of at most ten years.' },
+      }
+
       if (error.code === '42501') return { message: 'We could not authorize this request. Refresh the page and check that you are in your Employee workspace.' }
       if (error.code === '22023' || error.code?.startsWith('22')) return { message: 'The request details could not be accepted. Check the dates, times and amount.' }
       return { message: 'We could not confirm submission. Retry this form to safely check or complete the same request.' }
@@ -34,5 +42,6 @@ export async function submitRequest(organizationId: string, type: string, _previ
     return { message: 'The request service is unavailable. Retry this form to safely check or complete the same request.' }
   }
   revalidatePath(`/account/workspaces/${organizationId}/employee/requests`)
+  if (type === 'leave') revalidatePath(`/account/workspaces/${organizationId}/employee/leave`)
   return { message: 'Request submitted. Status: Pending. HR — awaiting assignment.', id }
 }

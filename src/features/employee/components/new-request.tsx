@@ -1,17 +1,18 @@
 'use client'
 
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, CalendarDays, ChevronDown, Clock3, X } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, ChevronDown, Clock3, Plus, X } from 'lucide-react'
 import { Panel } from '@/components/dashboard/primitives'
+import { countLeaveDays, type PolicySnapshot } from '@/features/hr/lib/policy-contract'
 import { submitRequest } from '@/features/employee/actions'
 import { requestForms, type RequestField, type RequestState, type RequestType } from '../lib/request-contract'
 
-export function NewRequest({ organizationId }: { organizationId: string }) {
+export function NewRequest({ organizationId, leavePolicy, leaveOnly = false }: { organizationId: string; leavePolicy?: PolicySnapshot | null; leaveOnly?: boolean }) {
   const [selected, setSelected] = useState<{ type: RequestType; submissionId: string } | null>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
   function close() { setSelected(null); trigger.current?.focus() }
   return <>
-    <Panel title="New request" description="Choose what you want to file">
+    {leaveOnly ? <button type="button" onClick={event => { trigger.current = event.currentTarget; setSelected({ type: 'leave', submissionId: crypto.randomUUID() }) }} className="inline-flex min-h-11 items-center justify-center gap-2 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white hover:bg-[#2447d6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff]"><Plus aria-hidden="true" className="size-4" />File a leave</button> : <Panel title="New request" description="Choose what you want to file">
       <ul className="grid gap-px bg-[#111111]/15 sm:grid-cols-2 lg:grid-cols-3">
         {(Object.keys(requestForms) as RequestType[]).map(type => <li key={type} className="bg-[#f6f6f3]">
           <button type="button" onClick={event => { trigger.current = event.currentTarget; setSelected({ type, submissionId: crypto.randomUUID() }) }} className="flex min-h-16 w-full items-center justify-between gap-3 p-5 text-left text-sm font-semibold transition-colors hover:bg-[#3159ff] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#3159ff]">
@@ -19,24 +20,34 @@ export function NewRequest({ organizationId }: { organizationId: string }) {
           </button>
         </li>)}
       </ul>
-    </Panel>
-    {selected && <RequestForm key={selected.submissionId} {...selected} organizationId={organizationId} close={close} />}
+    </Panel>}
+    {selected && <RequestForm key={selected.submissionId} {...selected} organizationId={organizationId} leavePolicy={leavePolicy} close={close} />}
   </>
 }
 
-function RequestForm({ type, submissionId, organizationId, close }: { type: RequestType; submissionId: string; organizationId: string; close: () => void }) {
+function RequestForm({ type, submissionId, organizationId, leavePolicy, close }: { type: RequestType; submissionId: string; organizationId: string; leavePolicy?: PolicySnapshot | null; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  function dismiss() { dialog.current?.close(); close() }
   const feedback = useRef<HTMLDivElement>(null)
   const [state, action, pending] = useActionState(submitRequest.bind(null, organizationId, type), { message: '' } as RequestState)
   const [values, setValues] = useState<Record<string, string>>({ currency: 'PHP' })
   const fields: readonly RequestField[] = requestForms[type].fields
   useEffect(() => { dialog.current?.showModal() }, [])
   useEffect(() => { if (state.message) feedback.current?.focus() }, [state])
+  let leaveDays: number | null = null
+  let leaveError = ''
+  if (type === 'leave' && leavePolicy && values.start_date && values.end_date) {
+    try {
+      leaveDays = countLeaveDays(values.start_date, values.end_date, leavePolicy.settings)
+      if (leaveDays === 0) leaveError = 'Choose a range containing at least one leave day under company policy.'
+    } catch (error) { leaveError = error instanceof Error ? error.message : 'Choose a valid date range.' }
+  }
+  const leaveUnavailable = type === 'leave' && !leavePolicy
   const controlClass = 'mt-2 min-h-11 w-full border border-[#111111]/40 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[#3159ff]'
-  return <dialog ref={dialog} aria-labelledby="request-form-title" aria-describedby="request-form-help" onCancel={event => { event.preventDefault(); if (!pending) close() }} className="m-auto max-h-[90dvh] w-[min(94vw,40rem)] overflow-y-auto border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] backdrop:bg-[#111111]/50">
+  return <dialog ref={dialog} aria-labelledby="request-form-title" aria-describedby="request-form-help" onCancel={event => { event.preventDefault(); if (!pending) dismiss() }} className="m-auto max-h-[90dvh] w-[min(94vw,40rem)] overflow-y-auto border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] backdrop:bg-[#111111]/50">
     <div className="flex items-center justify-between gap-4 border-b border-[#111111]/15 p-5">
-      <h2 id="request-form-title" className="text-2xl font-semibold">{requestForms[type].label}</h2>
-      <button type="button" aria-label="Close request form" disabled={pending} onClick={close} className="flex size-11 items-center justify-center border border-[#111111]/30 disabled:opacity-50"><X aria-hidden="true" className="size-5" /></button>
+      <h2 id="request-form-title" className="text-2xl font-semibold">{type === 'leave' ? 'Leave request' : requestForms[type].label}</h2>
+      <button type="button" aria-label="Close request form" disabled={pending} onClick={dismiss} className="flex size-11 items-center justify-center border border-[#111111]/30 disabled:opacity-50"><X aria-hidden="true" className="size-5" /></button>
     </div>
     <p id="request-form-help" className="px-5 pt-5 text-sm">Required fields are marked *. Requests are sent to HR for review.</p>
     {state.message && <div ref={feedback} tabIndex={-1} role={state.id ? 'status' : 'alert'} className="m-5 border border-[#111111]/30 p-4 text-sm focus:outline-2 focus:outline-[#3159ff]">
@@ -44,8 +55,16 @@ function RequestForm({ type, submissionId, organizationId, close }: { type: Requ
       {state.errors && <ul className="mt-2 list-inside list-disc">{Object.entries(state.errors).map(([field, error]) => <li key={field}><a className="underline" href={`#${field}`} onClick={event => { event.preventDefault(); document.getElementById(field)?.focus() }}>{error}</a></li>)}</ul>}
       {state.id && <p className="mt-2 break-all">Request ID: {state.id}</p>}
     </div>}
-    {state.id ? <div className="p-5"><button type="button" onClick={close} className="min-h-11 bg-[#3159ff] px-5 py-3 font-semibold text-white">Done</button></div> :
-      <form action={action} className="p-5">
+    {state.id ? <div className="p-5"><button type="button" onClick={dismiss} className="min-h-11 bg-[#3159ff] px-5 py-3 font-semibold text-white">Done</button></div> :
+      <form action={action} onReset={event => event.preventDefault()} className="p-5">
+        {type === 'leave' && <div className="mb-5 border border-[#111111]/20 p-4 text-sm" role="status" aria-live="polite">
+          {leavePolicy ? <>
+            <p className="font-semibold">Leave days: {leaveDays === null ? 'Select dates' : leaveDays}</p>
+            <p className="mt-2">{leavePolicy.settings.countingMethod === 'working_days' ? 'Company working days' : 'Calendar days'}; {leavePolicy.settings.excludeHolidays ? 'company holidays excluded' : 'holidays included'}. Both dates are included.</p>
+            <p className="mt-2 text-[#111111]/65">The final count is saved using the company policy in effect at submission.</p>
+            {leaveError && <p className="mt-2 text-[#9a3412]">{leaveError}</p>}
+          </> : <p>Company leave policies are unavailable. Ask HR to save the company calendar, or reload to try again. Submission is unavailable until policies can be loaded.</p>}
+        </div>}
         <input type="hidden" name="submission_id" value={submissionId} />
         <fieldset disabled={pending} className="grid gap-5 sm:grid-cols-2 disabled:opacity-60">
           <legend className="sr-only">Request details</legend>
@@ -84,8 +103,8 @@ function RequestForm({ type, submissionId, organizationId, close }: { type: Requ
           {type === 'attendance_correction' && <p className="text-sm sm:col-span-2">Provide at least one corrected time. Include its actual date for overnight attendance.</p>}
         </fieldset>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <button type="button" disabled={pending} onClick={close} className="min-h-11 border border-[#111111]/30 px-5 py-3 text-sm font-semibold disabled:opacity-50">Cancel</button>
-          <button type="submit" disabled={pending} className="min-h-11 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white hover:bg-[#2447d6] disabled:opacity-50">{pending ? 'Submitting…' : 'Submit request'}</button>
+          <button type="button" disabled={pending} onClick={dismiss} className="min-h-11 border border-[#111111]/30 px-5 py-3 text-sm font-semibold disabled:opacity-50">Cancel</button>
+          <button type="submit" disabled={pending || leaveUnavailable || Boolean(leaveError)} className="min-h-11 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white hover:bg-[#2447d6] disabled:opacity-50">{pending ? 'Submitting…' : 'Submit request'}</button>
         </div>
       </form>}
   </dialog>
