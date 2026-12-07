@@ -36,8 +36,17 @@ test('server action trust boundary and failure states', async t => {
     const context = setup()
     const result = await invoke(form({ requester_user_id: 'someone-else', status: 'Approved' }))
     assert.equal(result.id, id)
+    assert.deepEqual(context.paths, [`/account/workspaces/${org}/employee/requests`, `/account/workspaces/${org}/employee/leave`])
+    assert.deepEqual(context.calls[0], { name: 'submit_leave_request', args: { p_organization_id: org, p_submission_id: id, p_details: { leave_type: 'Vacation', start_date: '2026-12-04', end_date: '2026-12-05', reason: 'Family' } } })
+  })
+  await t.test('other request types retain the shared submission endpoint', async () => {
+    const context = setup()
+    const data = new FormData()
+    for (const [key, value] of Object.entries({ submission_id: id, purpose: 'Housing', date_needed: '2026-12-10' })) data.set(key, value)
+    await submitRequest(org, 'certificate_of_employment', { message: '' }, data)
+    assert.equal(context.calls[0].name, 'submit_employee_request')
+    assert.equal(context.calls[0].args.p_request_type, 'certificate_of_employment')
     assert.deepEqual(context.paths, [`/account/workspaces/${org}/employee/requests`])
-    assert.deepEqual(context.calls[0], { name: 'submit_employee_request', args: { p_organization_id: org, p_request_type: 'leave', p_submission_id: id, p_details: { leave_type: 'Vacation', start_date: '2026-12-04', end_date: '2026-12-05', reason: 'Family' } } })
   })
   for (const [label, options] of [['signed out', { auth: false }], ['wrong membership', { membership: false }], ['membership unavailable', { membershipError: { code: 'XX000' } }]]) {
     await t.test(label, async () => {
@@ -54,6 +63,15 @@ test('server action trust boundary and failure states', async t => {
       assert.equal(context.paths.length, 0)
     })
   }
+  await t.test('policy errors explain unavailable calendars and invalid leave ranges', async () => {
+    setup({ rpcError: { code: 'P0014' } })
+    assert.match((await invoke()).message, /Company leave policies are unavailable/)
+    for (const code of ['P0013', 'P0015']) {
+      const context = setup({ rpcError: { code } })
+      assert.ok((await invoke()).errors.end_date)
+      assert.equal(context.paths.length, 0)
+    }
+  })
   await t.test('invalid fields and submission keys never reach RPC', async () => {
     const context = setup()
     assert.ok((await invoke(form({ reason: '' }))).errors.reason)

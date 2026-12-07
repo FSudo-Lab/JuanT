@@ -148,6 +148,44 @@
 - `corepack.cmd pnpm exec tsc --noEmit --incremental false` passed. The Next.js production build passed with loopback-only synthetic settings after the first-run security advisory for the existing Next.js pin.
 - Shared JUANT-DEV authentication remains unverified because approved local settings and test credentials were unavailable. The test service used synthetic records. No migrations, API changes, or new dependencies were needed.
 
+## J-13 — Enable File a Leave Button and Leave Request Form
+
+### Implemented; JUANT-DEV testing confirmed by user
+
+- Branch `bug/J-13`, based on fetched `origin/development` at `40c42a90823ae2e21d820059e039450c1baea6dc`.
+- The authenticated Employee Leave Management route now renders a live leave-history page. File a leave opens the existing shared request dialog, labeled Leave request, with required leave type, start/end dates and reason. Cancel/Escape close without filing and restore trigger focus.
+- Both Leave Management and My Requests use the same leave form and records. The preview uses the saved company calendar: inclusive dates, configured working/calendar days, custom workweeks and one-off/recurring holidays. Reversed, excessive and zero-day ranges are blocked. Missing policies show an explanation and disable submission.
+- Submission calls a dedicated `submit_leave_request` RPC so a missing database upgrade cannot silently save an uncalculated J-13 request. It delegates authentication, active Employee membership, validation, Pending defaults and retry protection to the existing J-14 RPC. Both employee histories are revalidated on success.
+- The prepared database upgrade adds stored `leave_days` and `leave_policy_revision`, a revision foreign key, and a BEFORE INSERT trigger that reads/locks the current company calendar and computes the authoritative count. Caller-supplied counts are not accepted. Policy changes do not recalculate old requests; retries return the original request. Requests predating this upgrade display Not recorded for days.
+- Shared dialog fixes retain dropdown selections after failed saves and close the native dialog before restoring focus. Errors retain entered values; pending submissions remain disabled. History shows Type, Dates, Days and Status, with five-row pagination, empty/error states and retry.
+
+### Files changed
+
+- `src/app/account/workspaces/[organizationId]/[role]/[section]/page.tsx`: route integration and loading boundary.
+- `src/features/employee/components/leave-page.tsx`: leave filing entry and live history.
+- `src/features/employee/components/new-request.tsx`: shared leave preview, policy availability and dialog fixes.
+- `src/features/employee/components/requests-page.tsx`: saved calendar supplied to the existing Leave entry point.
+- `src/features/employee/actions.ts`: leave-specific RPC, policy error messages and history revalidation.
+- `src/lib/supabase/employee-requests.ts`: leave-only history/count filtering and stored calculation fields.
+- `src/features/employee/actions.test.mjs`, `src/lib/supabase/employee-requests.test.mjs`: endpoint, policy errors, cache invalidation, history scoping and regression checks.
+- `docs/context-file-tickets.md`: implementation and verification record.
+
+### Verification
+
+- `node --test src/features/employee/actions.test.mjs src/features/employee/lib/request-contract.test.mjs src/lib/supabase/employee-requests.test.mjs`: 27 tests passed.
+- `pnpm exec tsc --noEmit --incremental false`: passed independently of the build's existing type-check bypass.
+- `pnpm build --webpack`: passed on retry, using synthetic loopback configuration. Webpack was used because Turbopack rejected the isolated worktree's dependency junction. The installed Next.js version reported a pre-existing security advisory; dependency upgrades remain separate work.
+- External SQL upgrade tested against synthetic local PostgreSQL 17 using the existing J-14/J-28 foundation and actual procedure definitions inspected read-only from JUANT-DEV: 29 checks passed. Includes inclusive counting, recurring/one-off holidays, custom workweeks, calendar days, same-day leave, invalid/zero/excessive ranges, Pending and revision defaults, historical preservation, retries across revisions, concurrent duplicate prevention, linked/unlinked Employees, direct-write denial and organization/user isolation.
+- Playwright in isolated Edge passed 14 desktop and 18 mobile assertions, using synthetic identities and a loopback Supabase HTTP adapter backed by local PostgreSQL. Verified form opening, required fields, invalid ranges, day preview, Cancel/Escape, focus restoration, failed-save value retention, feedback focus, lost-response retry without duplication, immediate/reloaded history, policy/history failure states, retry and the shared My Requests entry. The form was inspected at 1440×1000 and 375×812; 812×375 landscape overflow and action scrolling were also checked. Screenshots and disposable fixtures remain outside the repository.
+- The user confirmed that the upgraded leave workflow works in JUANT-DEV. This is user-reported verification; the automated browser checks above used the isolated local environment.
+- A stricter keyboard check stopped when Tab reached browser chrome; it does not establish that focus can reach the underlying page. Full assistive-technology and cross-browser testing remain pending.
+
+### Database / rollout status and limitations
+
+- The SQL review artifact `j-13-policy-leave-upgrade.sql` is supplied separately, following the existing practice of keeping SQL drafts outside this repository. The user confirmed applying the upgrade to JUANT-DEV and successfully testing the workflow. Pre-upgrade read-only inspection of JUANT-DEV confirmed the prerequisite columns, constraints, procedures, SELECT grants, own-history/company-policy RLS, enabled RLS and absence of conflicting request triggers or J-13 objects. The script notifies the API to reload its schema. Production rollout is not verified.
+- No shared employee records were read or created for these checks. No push, PR or deployment was performed.
+- Existing leave-type choices remain application dropdowns. This ticket applies saved calendar/holiday policies; it does not infer eligibility, balances, half-days or enforcement rules from free-text policy descriptions. HR approval assignment/status changes remain J-03 scope.
+
 ## J-14 — Enable New Request Options and Request Submission
 
 ### Implementation prepared; verification pending
@@ -266,7 +304,6 @@
 
 - TypeScript passed. Local HTTP checks confirmed the link renders below the form, targets `/`, and the landing page still links to `/signin`.
 - Desktop and mobile browser click-through and keyboard testing are pending.
-
 
 ## J-28 — Implement customizable policy rules
 

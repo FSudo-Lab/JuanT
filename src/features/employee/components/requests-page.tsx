@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { PageIntro, Panel, StatGrid, StatusBadge, statusTone } from '@/components/dashboard/primitives'
 import { getEmployeeRequests, type EmployeeRequest } from '@/lib/supabase/employee-requests'
 import { requestForms } from '../lib/request-contract'
+import { getCompanyPolicies } from '@/lib/supabase/company-policies'
 import { NewRequest } from './new-request'
 
 function requestSummary(request: EmployeeRequest) {
@@ -16,7 +17,7 @@ function requestSummary(request: EmployeeRequest) {
 }
 
 export async function RequestsPage({ organizationId, userId, period, page }: { organizationId: string; userId: string; period: '30' | 'all'; page: number }) {
-  const result = await getEmployeeRequests(organizationId, userId, period, page)
+  const [result, policy] = await Promise.all([getEmployeeRequests(organizationId, userId, period, page), getCompanyPolicies(organizationId)])
   const base = `/account/workspaces/${organizationId}/employee/requests`
   const periodLabel = period === '30' ? 'Last 30 days' : 'All time'
   return <>
@@ -26,7 +27,7 @@ export async function RequestsPage({ organizationId, userId, period, page }: { o
       {(['30', 'all'] as const).map(value => <Link key={value} href={`${base}?period=${value}`} aria-current={period === value ? 'page' : undefined} className={`inline-flex min-h-11 items-center border px-4 ${period === value ? 'border-[#3159ff] bg-[#3159ff] text-white' : 'border-[#111111]/30'}`}>{value === '30' ? 'Last 30 days' : 'All time'}</Link>)}
     </nav>
     <StatGrid label={`Request summary — ${periodLabel}`} stats={['Total filed', 'Pending', 'Approved', 'Declined'].map((label, index) => ({ label, value: result.error ? 'Unavailable' : String(result.counts[index]), hint: periodLabel }))} />
-    <NewRequest organizationId={organizationId} />
+    <NewRequest organizationId={organizationId} leavePolicy={policy.snapshot} />
     <Panel title="Request history" description={`${periodLabel} · Newest first`}>
       {result.error ? <div role="alert" className="p-5"><p>We could not load your requests. Please try again.</p><Link href={`${base}?period=${period}&page=${page}`} className="mt-3 inline-flex min-h-11 items-center font-semibold text-[#3159ff] underline">Retry loading history</Link></div> : <>
         {result.rows.length === 0 ? <p className="p-5 text-sm">{page > 1 ? 'No requests on this page. Use Previous to return.' : 'No requests filed in this period.'}</p> : <ul className="divide-y divide-[#111111]/15">

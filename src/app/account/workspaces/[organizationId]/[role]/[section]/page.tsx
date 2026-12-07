@@ -6,6 +6,7 @@ import { WorkspaceSection } from '@/features/workspace/components/workspace-sect
 import { getWorkspaceSection } from '@/features/workspace/lib/workspace-section'
 import { isOrganizationWorkspaceRole } from '@/lib/config/roles'
 import { Suspense } from 'react'
+import { LeavePage } from '@/features/employee/components/leave-page'
 import { RequestsPage } from '@/features/employee/components/requests-page'
 import { PolicySettingsPage } from '@/features/hr/components/policy-settings-page'
 
@@ -34,6 +35,10 @@ export default async function WorkspaceSectionPage({ params, searchParams }: Wor
       {membership.role === 'employee' && section === 'requests' ? (
         <Suspense key={`${query.period}-${page}`} fallback={<p role="status" className="p-5">Loading requests…</p>}>
           <RequestsPage organizationId={organizationId} userId={user.id} period={query.period === 'all' ? 'all' : '30'} page={page} />
+        </Suspense>
+      ) : membership.role === 'employee' && section === 'leave' ? (
+        <Suspense key={page} fallback={<p role="status" className="p-5">Loading leave history...</p>}>
+          <LeavePage organizationId={organizationId} userId={user.id} page={page} />
         </Suspense>
       ) : membership.role === 'hr' && section === 'hr-settings' ? (
         <Suspense fallback={<p role="status" className="p-5">Loading company policies…</p>}>
