@@ -8,6 +8,7 @@ import { isOrganizationWorkspaceRole } from '@/lib/config/roles'
 import { Suspense } from 'react'
 import { LeavePage } from '@/features/employee/components/leave-page'
 import { RequestsPage } from '@/features/employee/components/requests-page'
+import { RequestApprovals } from '@/features/hr/components/request-approvals'
 import { PolicySettingsPage } from '@/features/hr/components/policy-settings-page'
 
 type WorkspaceSectionPageProps = {
@@ -40,11 +41,15 @@ export default async function WorkspaceSectionPage({ params, searchParams }: Wor
         <Suspense key={page} fallback={<p role="status" className="p-5">Loading leave history...</p>}>
           <LeavePage organizationId={organizationId} userId={user.id} page={page} />
         </Suspense>
+      ) : membership.role === 'hr' && section === 'approval-center' ? (
+        <Suspense fallback={<p role="status">Loading team requests...</p>}>
+          <RequestApprovals organizationId={organizationId} tab={query.tab} page={page} />
+        </Suspense>
       ) : membership.role === 'hr' && section === 'hr-settings' ? (
         <Suspense fallback={<p role="status" className="p-5">Loading company policies…</p>}>
           <PolicySettingsPage organizationId={organizationId} tab={typeof query.tab === 'string' ? query.tab : undefined} />
         </Suspense>
-      ) : <WorkspaceSection role={membership.role} section={section} email={user.email} tab={typeof query.tab === 'string' ? query.tab : undefined} />}
+      ) : <WorkspaceSection role={membership.role} section={section} email={user.email} />}
     </RoleDashboard>
   )
 }

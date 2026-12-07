@@ -38,3 +38,27 @@ export async function saveCompanyPolicies(organizationId: string, _previous: Pol
     return { message: 'Company policies saved.', snapshot: { revision: data.revision, settings: validated.settings, updated_at: data.updated_at } }
   } catch { return { message: 'The policy service is unavailable. Your values are retained; please retry.' } }
 }
+
+export async function decideEmployeeRequest(organizationId: string, requestId: string, _previous: string, form: FormData) {
+  const decision = form.get('decision')
+  if (!policyUuid.test(organizationId) || !policyUuid.test(requestId) || (decision !== 'Approved' && decision !== 'Declined')) {
+    return 'Choose Approve or Decline for a valid request.'
+  }
+  try {
+    const supabase = await createClient(true)
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) return 'Sign in again before reviewing requests.'
+    const { data, error } = await supabase.rpc('decide_employee_request', {
+      p_organization_id: organizationId, p_request_id: requestId, p_decision: decision,
+    })
+    if (error?.code === '42501') return 'Only active HR members of this company can decide requests.'
+    if (error || !['saved', 'already_decided', 'missing'].includes(data)) return 'Could not confirm the decision. Try again.'
+    if (data === 'missing') return 'This request is no longer available.'
+    for (const section of ['hr/approval-center', 'employee/requests', 'employee/leave']) {
+      revalidatePath(`/account/workspaces/${organizationId}/${section}`)
+    }
+    return data === 'saved' ? 'Decision saved.' : 'This request has already been decided. The saved decision is shown in the queue.'
+  } catch {
+    return 'Could not confirm the decision. Try again.'
+  }
+}

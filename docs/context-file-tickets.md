@@ -49,6 +49,27 @@
 - Confirmed that the button opens and closes the panel at 390px in Edge and that the expanded state appears in the browser accessibility tree.
 - Full keyboard, viewport, and desktop verification is pending.
 
+## J-03 — Make employee request entry points functional
+
+### Implemented
+
+- All six request types reuse the existing employee forms, field validation, Pending status, history, and submission retry protection. Leave Management uses the policy-based form from J-13.
+- Active HR members can review their company's requests, approve or decline Pending requests, and record who made each decision. The employee's request and leave histories display the saved status.
+- The live Approval Center follows the demo's four category tabs, Pending count badges, summary cards, and request table. All six request types are visible under All requests.
+- The table shows up to 10 rows per page, with Pending requests first and older requests first within each group. Previous and Next preserve the category. Status filters and search apply to the current page.
+- Clicking a request row opens a details dialog. Approve and Decline use separate confirmation dialogs. Keyboard users can open details from the request title and dismiss the dialog with Escape.
+
+### Database changes
+
+- The separately supplied `j-03-request-approvals.sql` adds company-scoped queue and decision functions. A row lock prevents conflicting decisions from overwriting one another and a repeat of the same decision by the same reviewer succeeds safely.
+- The optional `j-03-approval-summary.sql` adds exact company-wide Pending counts. Without it, the UI uses the first batch from each Pending-first queue and shows a lower bound when the batch is full. Weekly decision counts and average turnaround show **Unavailable** because decision timestamps are not recorded.
+
+### Verification
+
+- TypeScript, diff checks, and all 27 existing application tests passed.
+- Isolated PostgreSQL verified submission and decision for all six request types, submission and decision retries, category filtering, pagination, employee status visibility, cross-company denial, and direct-write denial.
+- The live HR queue was observed displaying requests. A complete signed-in employee-to-HR browser test in JUANT-DEV remains pending.
+
 ## J-05 — Correct HR attendance shortcut destination
 
 - User confirmed Approval Center, Attendance tab as the approved destination.

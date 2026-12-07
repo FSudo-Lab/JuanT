@@ -34,3 +34,37 @@ export async function getEmployeeRequests(organizationId: string, userId: string
     return { error: false as const, rows: (data ?? []) as EmployeeRequest[], counts: counts.map(result => result.count ?? 0) }
   } catch { return { error: true as const } }
 }
+
+export async function getRequestApprovalQueue(organizationId: string, page: number, type?: RequestType) {
+  const pageSize = 10
+  try {
+    const supabase = await createClient()
+    const query = supabase.rpc('list_employee_requests_for_review', {
+      p_organization_id: organizationId, p_request_type: type ?? null, p_offset: (page - 1) * pageSize,
+    })
+    const { data, error } = await query
+    if (error) return null
+    const rows = (data ?? []) as (EmployeeRequest & { requester_user_id: string; requester_email: string | null })[]
+    const pending = rows.filter(row => row.status === 'Pending').length
+    return {
+      rows: rows.slice(0, pageSize),
+      hasNext: rows.length > pageSize,
+      pendingPreview: rows.length === 21 && pending === rows.length ? `${pending}+` : String(pending),
+    }
+  } catch {
+    return null
+  }
+}
+
+export async function getRequestPendingCounts(organizationId: string) {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('get_employee_request_pending_counts', {
+      p_organization_id: organizationId,
+    })
+    if (error || !data) return null
+    return data as Record<string, number>
+  } catch {
+    return null
+  }
+}
