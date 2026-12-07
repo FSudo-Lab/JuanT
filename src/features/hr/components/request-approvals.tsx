@@ -1,0 +1,63 @@
+import Link from 'next/link'
+import { PageIntro, Panel, StatGrid } from '@/components/dashboard/primitives'
+import { ApprovalQueueTable } from './approval-queue-table'
+import type { RequestType } from '@/features/employee/lib/request-contract'
+import { getRequestApprovalQueue, getRequestPendingCounts } from '@/lib/supabase/employee-requests'
+
+const categories: { id: string; label: string; type?: RequestType }[] = [
+  { id: 'all', label: 'All requests' },
+  { id: 'attendance', label: 'Attendance', type: 'attendance_correction' },
+  { id: 'leave', label: 'Leave', type: 'leave' },
+  { id: 'overtime', label: 'Overtime & holiday work', type: 'overtime' },
+]
+export async function RequestApprovals({ organizationId, tab, page }: { organizationId: string; tab?: string | string[]; page: number }) {
+  const active = categories.find(category => category.id === tab) ?? categories[0]
+  const [result, pending] = await Promise.all([
+    getRequestApprovalQueue(organizationId, page, active.type),
+    getRequestPendingCounts(organizationId),
+  ])
+  const base = `/account/workspaces/${organizationId}/hr/approval-center`
+  const pageLink = (n: number) => `${base}?tab=${active.id}&page=${n}`
+  const overtime = active.id === 'overtime'
+  const counts = pending ? new Map(categories.map(category => [category.id, String(pending[category.id])])) :
+    new Map(await Promise.all(categories.map(async category => {
+      const firstPage = category === active && page === 1
+        ? result
+        : await getRequestApprovalQueue(organizationId, 1, category.type)
+      return [category.id, firstPage?.pendingPreview ?? null] as const
+    })))
+  const pendingValue = counts.get(active.id)?.padStart(2, '0') ?? 'Unavailable'
+  const summary = [
+    { label: 'Pending', value: pendingValue, hint: active.id === 'all' ? 'Across all request types' : active.label },
+    { label: 'Approved this week', value: 'Unavailable' },
+    { label: 'Declined this week', value: 'Unavailable' },
+    { label: 'Avg. turnaround', value: 'Unavailable' },
+  ]
+  return <>
+    <PageIntro eyebrow="Workspace / Approval Center" title="Approval center" description="Review requests from your company." />
+    <nav aria-label="Approval categories" className="flex overflow-x-auto border-b border-[#111111]/15">
+      {categories.map(category => <Link key={category.id} href={`${base}?tab=${category.id}`} aria-current={active === category ? 'page' : undefined}
+        className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${active === category ? 'border-[#3159ff] text-[#111111]' : 'border-transparent text-[#111111]/55 hover:text-[#111111]'}`}>
+        {category.label}
+        <span aria-label={counts.get(category.id) ? `${counts.get(category.id)} pending` : 'Pending count unavailable'}
+          className={`px-1.5 py-0.5 font-mono text-[10px] ${active === category ? 'bg-[#3159ff] text-white' : 'bg-[#111111]/10 text-[#111111]/60'}`}>
+          {counts.get(category.id) ?? '-'}
+        </span>
+      </Link>)}
+    </nav>
+    <p className="text-sm leading-relaxed text-[#111111]/60">{active.id === 'overtime'
+      ? 'Review overtime filings before payroll cutoff.'
+      : 'Review requests from team members in this workspace.'}</p>
+    <StatGrid label={`${active.label} summary`} stats={summary} />
+    <Panel title={overtime ? 'Overtime filings' : 'Request queue'} description="Pending requests first, oldest first within each group.">
+      {result === null ? <div className="p-5"><p role="alert">Could not load team requests.</p><Link className="inline-flex min-h-11 items-center underline" href={pageLink(page)}>Retry loading requests</Link></div> : <>
+        <ApprovalQueueTable key={`${active.id}-${page}`} rows={result.rows} overtime={overtime} organizationId={organizationId} />
+        {(page > 1 || result.hasNext) && <nav aria-label="Approval queue pages" className="flex items-center justify-between gap-3 border-t p-5 text-sm">
+          {page > 1 ? <Link className="underline" href={pageLink(page - 1)}>Previous</Link> : <span />}
+          <span>Page {page}</span>
+          {result.hasNext ? <Link className="underline" href={pageLink(page + 1)}>Next</Link> : <span />}
+        </nav>}
+      </>}
+    </Panel>
+  </>
+}
