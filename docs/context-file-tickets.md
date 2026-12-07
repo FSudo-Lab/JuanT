@@ -266,3 +266,35 @@
 
 - TypeScript passed. Local HTTP checks confirmed the link renders below the form, targets `/`, and the landing page still links to `/signin`.
 - Desktop and mobile browser click-through and keyboard testing are pending.
+
+
+## J-28 — Implement customizable policy rules
+
+### Completed
+
+- Added a live Policies tab to HR Settings. HR can search and filter rules, then add, edit, remove, enable, or disable them.
+- Added company calendar settings for working days, leave counting, and holiday exclusions. HR can add one-time holidays with a date picker or set a month and day for annual holidays.
+- Added separate save and cancel controls for Policy rules, Company calendar, and Company holidays. A new company saves its calendar first.
+- Restricted edits to active HR members of the same company. Saves keep revision history and reject edits based on stale revisions.
+
+### Files changed
+
+- `src/app/account/workspaces/[organizationId]/[role]/[section]/page.tsx` connects the live HR Settings route.
+- `src/features/hr/components/policy-settings-page.tsx` and `policy-settings-form.tsx` render the settings and editors.
+- `src/features/hr/actions.ts`, `src/features/hr/lib/policy-contract.ts`, and `src/lib/supabase/company-policies.ts` handle authorization, validation, and persistence.
+- `src/features/hr/lib/policy-regions.json` provides country and region suggestions.
+
+### Database changes
+
+- Added company policy settings, revisions, and a save function with company-scoped permissions. The full SQL draft and recurring-holidays upgrade are kept in `DevTools/JuanT-local-drafts`. Recurring-holiday support was verified in JUANT-DEV.
+
+### Verification
+
+- TypeScript, diff checks, 13 J-28 application tests, and 45 isolated PostgreSQL checks passed.
+- The user confirmed saving policies in JUANT-DEV. The second HR account saw its own company's empty policy page.
+- Saving and reloading a distinct policy in the second company and browser verification of the final separate save controls remain pending.
+
+### Follow-up
+
+- J-13 will use the saved calendar and holidays to calculate leave days. Written policies need explicit enforcement in their workflows. J-29 will add policy attachments.
+- Implementation commit: `9252f37` on `feature/J-28`.
