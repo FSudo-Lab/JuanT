@@ -149,6 +149,8 @@ export const hrNavigation: NavGroup[] = [
 
 const systemAdminBase = '/demo/dashboard/system-admin'
 
+export const platformSettingsOverviewTitle = 'Platform settings overview'
+
 export const systemAdminNavigation: NavGroup[] = [
   {
     heading: 'Workspace',
@@ -162,7 +164,7 @@ export const systemAdminNavigation: NavGroup[] = [
     heading: 'System',
     items: [
       { label: 'Audit log', href: `${systemAdminBase}/audit-log`, icon: FileText },
-      { label: 'System settings', href: `${systemAdminBase}/settings`, icon: Settings },
+      { label: platformSettingsOverviewTitle, href: `${systemAdminBase}/settings`, icon: Settings },
     ],
   },
 ]

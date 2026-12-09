@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PlatformAuditLog } from '@/features/system-admin/components/platform-audit-log'
+import { PlatformSettingsOverview } from '@/features/system-admin/components/platform-settings-overview'
 import { getAccountAccess } from '@/lib/supabase/workspaces'
 import { RoleDashboard } from '@/features/workspace/components/role-dashboard'
 import { WorkspaceSection } from '@/features/workspace/components/workspace-section'
@@ -19,14 +20,21 @@ export async function generateMetadata({ params }: PlatformSectionPageProps): Pr
 
 export default async function PlatformSectionPage({ params, searchParams }: PlatformSectionPageProps) {
   const { section } = await params
-  const { user, platformAdmin, memberships } = await getAccountAccess()
+  const { user, platformAdmin, memberships, unavailable } = await getAccountAccess()
   if (!platformAdmin) notFound()
 
   return (
     <RoleDashboard role="system-admin" accountId={user.id} email={user.email} canSwitch={memberships.length > 0}>
-      {section === 'audit-log'
-        ? <PlatformAuditLog searchParams={await searchParams} />
-        : <WorkspaceSection role="system-admin" section={section} />}
+      {section === 'audit-log' ? (
+        <PlatformAuditLog searchParams={await searchParams} />
+      ) : section === 'settings' ? (
+        <PlatformSettingsOverview
+          hrOrganizationIds={memberships.filter(({ role }) => role === 'hr').map(({ organizationId }) => organizationId)}
+          workspaceAccessUnavailable={unavailable}
+        />
+      ) : (
+        <WorkspaceSection role="system-admin" section={section} />
+      )}
     </RoleDashboard>
   )
 }
