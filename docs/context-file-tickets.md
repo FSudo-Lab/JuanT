@@ -310,6 +310,64 @@
 - An SDK read against `departments` reached the Data API and returned HTTP 401 with PostgreSQL code `42501` (insufficient privilege). This confirmed connectivity. A successful authorized business-data read, CRUD, and persistence still need verification.
 - The ZIP comparison later confirmed the live foundation's five tables match the exported column definitions and constraints, with RLS enabled. Live indexes, triggers, policies, grants, and migration history reconciliation were outside that comparison.
 
+## J-18 — Fix UI Responsiveness Across Employee and HR Portals
+
+- High-priority UI/UX improvement on `bug/J-18`, based on the GitHub `development` commit `5264bdd`. The Trello card identifies J-18, so this work uses the ticket's bug branch.
+- Feedback reported clipped and hard-to-use layouts on smaller screens. The scope is 19 authenticated portal pages across Employee and HR.
+
+| Portal | Pages checked |
+| --- | --- |
+| Employee | Time In, Leave Management, My Performance |
+| HR | Time In, Approval Center, Recruitment, Onboarding, Employee Management, Offboarding & Clearance, Organization Structure, Employee 201 Files, Company Documents, Payroll, Loans & Reimbursements, Government Contributions & Tax, Final Pay, Evaluations, Reports & Analytics, Settings |
+
+### Implementation
+
+- Preserve the authenticated routes and the existing J-15 dashboard layout. Choose table and form layouts using the available content width beside the sidebar.
+- Show Leave history, Approval Center, and Policy rules as labeled rows on narrow screens with the same table content and actions. Keep headers available to assistive technology and use a column layout when there is space.
+- Wrap HR section column headings, approval categories, and settings tabs. Stack search controls, approval buttons, the policy editor, and calendar fields where needed. Keep the leave dialog within short viewports, with its date fields and buttons reachable.
+- Preserve request and policy validation, query parameters, authentication, portal availability states, and Supabase contracts. The revision adds no migrations, API changes, or dependencies.
+
+### Files changed
+
+| File | Purpose |
+| --- | --- |
+| `src/components/dashboard/responsive-table.tsx` and `src/components/dashboard/responsive-table.module.css` | Shared semantic table markup and responsive row styling. |
+| `src/features/employee/components/leave-page.tsx` | Leave-history rows and page controls. |
+| `src/features/employee/components/new-request.tsx` | Dialog dimensions, form fields, and action wrapping. |
+| `src/features/hr/components/approval-queue-table.tsx` | Request rows, search, and details dialog. |
+| `src/features/hr/components/request-approvals.tsx` | Wrapping categories and pagination controls. |
+| `src/features/hr/components/request-decision.tsx` | Wrap and enlarge approval and decline buttons. |
+| `src/features/hr/components/policy-settings-form.tsx` | Policy rows, inline edit form, calendar, and holiday inputs. |
+| `src/features/hr/components/settings-tabs.tsx` | Wrapping tab controls. |
+| `src/features/workspace/components/workspace-section.tsx` | Responsive table headers for HR sections with unavailable live data. |
+| `docs/context-file-tickets.md` | Developer and QA handoff. |
+
+### Verification
+
+- TypeScript passed with `corepack.cmd pnpm exec tsc --noEmit --incremental false`. `git diff --check` passed.
+- All 27 existing tests passed with `node --test src/features/employee/actions.test.mjs src/features/employee/lib/request-contract.test.mjs src/lib/supabase/employee-requests.test.mjs`.
+- Headless Edge passed 114 layout checks covering all 19 routes at 320 × 568, 390 × 844, 667 × 375, 768 × 1024, 1024 × 768, and 1440 × 900. Checks covered page width, table and tab overflow, control bounds, and the compact and desktop row layouts. The 320 px Leave history view was also visually inspected.
+- At 320 × 568, verified sidebar navigation, leave history pagination, table semantics in the accessibility tree, the native leave calendar, policy-based day preview, and a synthetic leave submission. In HR, verified queue search, request details, the overtime tab, approval cancellation, a synthetic approval, settings tabs, policy search, the inline category dropdown, and a synthetic policy save. Confirmed the HR table rows return to columns at desktop width.
+- `corepack.cmd pnpm build` passed in an isolated checkout copy with loopback settings on retry after the existing Next.js advisory stopped the first run.
+
+### QA handoff
+
+- Test the affected routes as Employee and HR in the team's development environment, including the leave request dialog, approval queue, and HR policy editor. Use the approved test accounts and records. Routes that currently show unavailable modules retain those states.
+- Browser verification used synthetic accounts and records. Physical devices and shared JUANT-DEV were outside this test run.
+
+### Final acceptance check
+
+- The current checkout passed 114 of 114 Edge layout checks across all 19 routes at the six sizes above. Checks covered document width, table overflow, clipped content, and overlap among the tested controls.
+- Rechecked small-screen navigation, table accessibility, leave submission, approval confirmation and save, policy editing and save, and the Employee and HR Time In flows. The Time In checks used the local SQL function and confirmed saved records remained visible after reload.
+- The final TypeScript check, diff check, and all 27 existing request tests passed. The production build result above applies to the J-18 layout revision before the Time In follow-up.
+- J-18 is ready for PR review. QA on physical devices and with shared JUANT-DEV records remains pending.
+
+### Time In follow-up in the working checkout
+
+- The follow-up connects the Employee and HR Time In pages to `public.qa_clock_in(uuid)` and `public.qa_attendance_records`. The SQL setup was supplied separately. A workspace member can time in for their own session and see recent records for the selected workspace. The function returns an existing open record on a repeat request.
+- Follow-up files include `src/app/account/workspaces/[organizationId]/[role]/[section]/page.tsx`, `src/features/workspace/actions.ts`, `src/features/workspace/components/attendance-page.tsx`, `src/features/workspace/components/time-in-button.tsx`, and `src/lib/supabase/attendance.ts`. The original J-18 file list above covers the layout ticket.
+- Time Out is a separate attendance follow-up. Production rollout of the QA attendance setup is unverified.
+
 ## J-20 — Add Back button to Sign in page
 
 ### Completed

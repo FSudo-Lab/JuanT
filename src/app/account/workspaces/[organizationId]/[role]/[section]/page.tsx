@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { getAccountAccess } from '@/lib/supabase/workspaces'
 import { RoleDashboard } from '@/features/workspace/components/role-dashboard'
 import { WorkspaceSection } from '@/features/workspace/components/workspace-section'
+import { AttendancePage } from '@/features/workspace/components/attendance-page'
 import { getWorkspaceSection } from '@/features/workspace/lib/workspace-section'
 import { isOrganizationWorkspaceRole } from '@/lib/config/roles'
 import { Suspense } from 'react'
@@ -33,7 +34,11 @@ export default async function WorkspaceSectionPage({ params, searchParams }: Wor
 
   return (
     <RoleDashboard role={membership.role} accountId={user.id} email={user.email} organizationId={membership.organizationId} canSwitch={platformAdmin || memberships.length > 1}>
-      {membership.role === 'employee' && section === 'requests' ? (
+      {section === 'attendance' ? (
+        <Suspense fallback={<p role="status" className="p-5">Loading time records…</p>}>
+          <AttendancePage organizationId={organizationId} userId={user.id} />
+        </Suspense>
+      ) : membership.role === 'employee' && section === 'requests' ? (
         <Suspense key={`${query.period}-${page}`} fallback={<p role="status" className="p-5">Loading requests…</p>}>
           <RequestsPage organizationId={organizationId} userId={user.id} period={query.period === 'all' ? 'all' : '30'} page={page} />
         </Suspense>

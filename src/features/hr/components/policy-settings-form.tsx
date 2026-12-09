@@ -3,14 +3,15 @@
 import { Fragment, startTransition, useActionState, useEffect, useRef, useState, type ReactNode } from 'react'
 import { CalendarDays, Plus, Search, Trash2 } from 'lucide-react'
 import { Panel, StatusBadge, statusTone } from '@/components/dashboard/primitives'
+import { ResponsiveTable, TableCellLabel } from '@/components/dashboard/responsive-table'
 import { saveCompanyPolicies } from '@/features/hr/actions'
 // ISO 3166 country and top-level subdivision names from pycountry 26.2.16.
 import policyRegions from '../lib/policy-regions.json'
 import { emptyPolicies, policyCategories, type CompanyPolicies, type PolicySnapshot, type PolicyState } from '../lib/policy-contract'
 
-const control = 'mt-2 min-h-11 w-full min-w-0 border border-[#111111]/30 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[#3159ff]'
+const control = 'mt-2 block min-h-11 w-full min-w-0 border border-[#111111]/30 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[#3159ff]'
 const button = 'inline-flex min-h-11 items-center justify-center gap-2 border border-[#111111]/30 px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#3159ff] disabled:opacity-50'
-const ruleAction = 'whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#3159ff]'
+const ruleAction = 'min-h-11 px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#3159ff]'
 const secondaryRuleAction = 'border border-[#111111]/20 text-[#111111]/70 hover:border-[#111111] hover:text-[#111111]'
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const months = Array.from({ length: 12 }, (_, index) =>
@@ -130,7 +131,7 @@ export function PolicySettingsForm({ organizationId, initial }: { organizationId
   function sectionFooter(section: PolicySection) {
     const changed = JSON.stringify(sectionSettings(section, values)) !== JSON.stringify(sectionSettings(section, saved.settings))
     const needsCalendar = !saved.revision && section !== 'calendar'
-    return <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#111111]/15 p-5 sm:px-6">
+    return <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#111111]/15 p-4 @3xl:px-6">
       <p className="text-sm text-[#111111]/70">{needsCalendar ? 'Save the company calendar first.' : changed ? 'Unsaved changes' : ''}</p>
       <div className="flex flex-wrap gap-3">
         <button type="button" disabled={!changed || pending} className={button} onClick={() => {
@@ -164,77 +165,75 @@ export function PolicySettingsForm({ organizationId, initial }: { organizationId
             focusLast('rules', values.rules.length)
           }}><Plus aria-hidden="true" className="size-4" />Add policy rule</button>
       }>
-        <div className="flex flex-col gap-4 border-b border-[#111111]/15 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex min-w-0 flex-col gap-4 border-b border-[#111111]/15 p-4 @xl:flex-row @xl:items-center @xl:justify-between @3xl:p-6">
           <div role="group" aria-label="Filter policy rules by status" className="flex flex-wrap gap-2">
             {(['All', 'Enabled', 'Disabled'] as const).map((filter, index) => (
               <button key={filter} type="button" aria-pressed={ruleFilter === filter} onClick={() => { setRuleFilter(filter); setEditingRule(null) }}
-                className={`inline-flex items-center gap-2 border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#3159ff] ${ruleFilter === filter ? 'border-[#111111] bg-[#111111] text-[#f6f6f3]' : 'border-[#111111]/15 text-[#111111]/70 hover:border-[#3159ff] hover:text-[#3159ff]'}`}>
+                className={`inline-flex min-h-11 items-center gap-2 border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#3159ff] ${ruleFilter === filter ? 'border-[#111111] bg-[#111111] text-[#f6f6f3]' : 'border-[#111111]/15 text-[#111111]/70 hover:border-[#3159ff] hover:text-[#3159ff]'}`}>
                 {filter} <span className={`font-mono text-[10px] ${ruleFilter === filter ? 'text-white/60' : 'text-[#111111]/40'}`}>{[values.rules.length, enabledCount, values.rules.length - enabledCount][index]}</span>
               </button>
             ))}
           </div>
-          <label className="relative block sm:w-64">
+          <label className="relative block w-full min-w-0 @xl:w-56">
             <span className="sr-only">Search policy rules</span>
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#111111]/40" />
-            <input type="search" value={ruleSearch} onChange={event => { setRuleSearch(event.target.value); setEditingRule(null) }} placeholder="Search…" className="h-10 w-full border border-[#111111]/15 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#3159ff]" />
+            <input type="search" value={ruleSearch} onChange={event => { setRuleSearch(event.target.value); setEditingRule(null) }} placeholder="Search…" className="min-h-11 w-full min-w-0 border border-[#111111]/15 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#3159ff]" />
           </label>
         </div>
-        <div role="region" aria-label="Policy rules table" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3159ff]">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-[#111111]/[0.03] font-mono text-[10px] uppercase tracking-[0.12em] text-[#111111]/50">
-              <tr className="border-b border-[#111111]/15">
-                <th scope="col" className="px-5 py-3 font-bold sm:px-6">Setting</th>
-                {['Category', 'Value', 'Last saved', 'Status'].map(label => <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 font-bold">{label}</th>)}
-                <th scope="col" className="px-5 py-3 text-right font-bold sm:px-6">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#111111]/15">
-          {!visibleRules.length && <tr><td colSpan={6} className="px-6 py-12 text-center text-sm text-[#111111]/50">{values.rules.length ? 'No policy rules match your search or filter.' : 'No policy rules yet. Select Add policy rule to get started.'}</td></tr>}
-          {visibleRules.map(({ rule, index }) => {
-            const key = `rules.${index}`
-            const [exampleName, exampleText] = ruleExamples[rule.category]
-            const change = (patch: Partial<typeof rule>) => update('rules', values.rules.map(row => row.id === rule.id ? { ...row, ...patch } : row))
-            const persisted = saved.settings.rules.find(item => item.id === rule.id)
-            const editing = editingRule === rule.id
-            const status = rule.enabled ? 'Enabled' : 'Disabled'
-            return <Fragment key={rule.id}>
-              <tr className="transition-colors hover:bg-white">
-                <th scope="row" className="px-5 py-4 font-semibold [overflow-wrap:anywhere] sm:px-6">{rule.name || 'New policy rule'}</th>
-                <td className="px-4 py-4 text-[#111111]/70">{rule.category}</td>
-                <td className="whitespace-pre-wrap px-4 py-4 text-[#111111]/70 [overflow-wrap:anywhere]">{rule.value || '—'}</td>
-                <td className="whitespace-nowrap px-4 py-4 text-[#111111]/70">{persisted ? savedDate : '—'}</td>
-                <td className="px-4 py-4"><StatusBadge tone={statusTone(status)}>{status}</StatusBadge></td>
-                <td className="px-5 py-4 sm:px-6"><div className="flex justify-end gap-2">
-                  <button type="button" aria-expanded={editing} className={`${ruleAction} ${secondaryRuleAction}`} onClick={() => { setEditingRule(editing ? null : rule.id); if (!editing) focusLast('rules', index) }}>{editing ? 'Close' : 'Edit'}</button>
-                  <button type="button" className={`${ruleAction} ${rule.enabled ? secondaryRuleAction : 'bg-[#3159ff] text-white hover:bg-[#2447d6]'}`} onClick={() => { change({ enabled: !rule.enabled }); setAnnouncement(`Rule ${rule.enabled ? 'disabled' : 'enabled'} in the draft. Save changes to apply.`) }}>{rule.enabled ? 'Disable' : 'Enable'}</button>
-                </div></td>
-              </tr>
-              {editing && <tr><td colSpan={6} className="p-4"><fieldset className="sticky left-0 grid w-[min(100%,calc(100vw-5rem))] min-w-0 gap-4 border border-[#111111]/20 p-4 sm:grid-cols-2 lg:w-full"><legend className="max-w-full break-words px-1 text-sm font-semibold">{persisted?.name ?? 'New policy rule'}</legend>
-              {field(`${key}.name`, 'Rule name *', <input {...attrs(`${key}.name`)} required maxLength={100} placeholder={`e.g. ${exampleName}`} value={rule.name} onChange={event => change({ name: event.target.value })} className={control} />)}
-              {field(`${key}.category`, 'Category *', <select {...attrs(`${key}.category`)} value={rule.category} onChange={event => change({ category: event.target.value as typeof rule.category })} className={control}>{policyCategories.map(category => <option key={category}>{category}</option>)}</select>)}
-              <div className="sm:col-span-2">{field(`${key}.value`, 'What does this rule require? *', <><textarea {...attrs(`${key}.value`)} required maxLength={2000} rows={3} aria-describedby={[`${key}-example`, attrs(`${key}.value`)['aria-describedby']].filter(Boolean).join(' ')} value={rule.value} onChange={event => change({ value: event.target.value })} className={control} /><p id={`${key}-example`} className="mt-1 text-sm text-[#111111]/70">Example: {exampleText}</p></>)}</div>
-              <button type="button" aria-label={`Remove ${rule.name.trim() || `policy rule ${index + 1}`}`} className={`${button} justify-self-start text-[#9a3412] sm:justify-self-end`} onClick={() => remove('rules', rule.id, rule.name)}><Trash2 aria-hidden="true" className="size-4" />Remove rule</button>
-            </fieldset></td></tr>}
-            </Fragment>
-          })}
-            </tbody>
-          </table>
-        </div>
+        <ResponsiveTable label="Policy rules">
+          <thead role="rowgroup" className="bg-[#111111]/[0.03] font-mono text-[10px] uppercase tracking-[0.12em] text-[#111111]/50">
+            <tr role="row" className="border-b border-[#111111]/15">
+              {['Setting', 'Category', 'Value', 'Last saved', 'Status', 'Actions'].map(label => (
+                <th key={label} role="columnheader" scope="col" className={`px-3 py-3 font-bold ${label === 'Actions' ? 'w-40 text-right' : ''}`}>{label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody role="rowgroup" className="@3xl:divide-y @3xl:divide-[#111111]/15">
+            {!visibleRules.length && <tr role="row"><td role="cell" colSpan={6} className="px-6 py-12 text-center text-sm text-[#111111]/50">{values.rules.length ? 'No policy rules match your search or filter.' : 'No policy rules yet. Select Add policy rule to get started.'}</td></tr>}
+            {visibleRules.map(({ rule, index }) => {
+              const key = `rules.${index}`
+              const [exampleName, exampleText] = ruleExamples[rule.category]
+              const change = (patch: Partial<typeof rule>) => update('rules', values.rules.map(row => row.id === rule.id ? { ...row, ...patch } : row))
+              const persisted = saved.settings.rules.find(item => item.id === rule.id)
+              const editing = editingRule === rule.id
+              const status = rule.enabled ? 'Enabled' : 'Disabled'
+              return <Fragment key={rule.id}>
+                <tr role="row" className="transition-colors hover:bg-white">
+                  <th role="rowheader" scope="row" className="px-3 py-4 font-semibold">{rule.name || 'New policy rule'}</th>
+                  <td role="cell" className="px-3 py-4 text-[#111111]/70"><TableCellLabel>Category</TableCellLabel>{rule.category}</td>
+                  <td role="cell" data-wide data-preserve-lines className="whitespace-pre-wrap px-3 py-4 text-[#111111]/70"><TableCellLabel>Value</TableCellLabel>{rule.value || '—'}</td>
+                  <td role="cell" className="px-3 py-4 text-[#111111]/70"><TableCellLabel>Last saved</TableCellLabel>{persisted ? savedDate : '—'}</td>
+                  <td role="cell" className="px-3 py-4"><TableCellLabel>Status</TableCellLabel><StatusBadge tone={statusTone(status)}>{status}</StatusBadge></td>
+                  <td role="cell" data-wide className="px-3 py-4"><div className="flex flex-wrap gap-2 @3xl:justify-end">
+                    <button type="button" aria-expanded={editing} className={`${ruleAction} ${secondaryRuleAction}`} onClick={() => { setEditingRule(editing ? null : rule.id); if (!editing) focusLast('rules', index) }}>{editing ? 'Close' : 'Edit'}</button>
+                    <button type="button" className={`${ruleAction} ${rule.enabled ? secondaryRuleAction : 'bg-[#3159ff] text-white hover:bg-[#2447d6]'}`} onClick={() => { change({ enabled: !rule.enabled }); setAnnouncement(`Rule ${rule.enabled ? 'disabled' : 'enabled'} in the draft. Save changes to apply.`) }}>{rule.enabled ? 'Disable' : 'Enable'}</button>
+                  </div></td>
+                </tr>
+                {editing && <tr role="row"><td role="cell" colSpan={6} className="p-4"><fieldset className="grid w-full min-w-0 gap-4 border border-[#111111]/20 p-3 @md:grid-cols-2 @3xl:p-4"><legend className="max-w-full break-words px-1 text-sm font-semibold">{persisted?.name ?? 'New policy rule'}</legend>
+                {field(`${key}.name`, 'Rule name *', <input {...attrs(`${key}.name`)} required maxLength={100} placeholder={`e.g. ${exampleName}`} value={rule.name} onChange={event => change({ name: event.target.value })} className={control} />)}
+                {field(`${key}.category`, 'Category *', <select {...attrs(`${key}.category`)} value={rule.category} onChange={event => change({ category: event.target.value as typeof rule.category })} className={control}>{policyCategories.map(category => <option key={category}>{category}</option>)}</select>)}
+                <div className="@md:col-span-2">{field(`${key}.value`, 'What does this rule require? *', <><textarea {...attrs(`${key}.value`)} required maxLength={2000} rows={3} aria-describedby={[`${key}-example`, attrs(`${key}.value`)['aria-describedby']].filter(Boolean).join(' ')} value={rule.value} onChange={event => change({ value: event.target.value })} className={control} /><p id={`${key}-example`} className="mt-1 text-sm text-[#111111]/70">Example: {exampleText}</p></>)}</div>
+                <button type="button" aria-label={`Remove ${rule.name.trim() || `policy rule ${index + 1}`}`} className={`${button} justify-self-start text-[#9a3412] @md:justify-self-end`} onClick={() => remove('rules', rule.id, rule.name)}><Trash2 aria-hidden="true" className="size-4" />Remove rule</button>
+              </fieldset></td></tr>}
+              </Fragment>
+            })}
+          </tbody>
+        </ResponsiveTable>
         {sectionFooter('rules')}
       </Panel>
       <Panel title="Company calendar" description="Set the company location, time zone and usual working week.">
-        <div className="grid gap-5 p-5 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-4 p-4 @md:grid-cols-2 @3xl:p-6">
           {field('country', 'Country *', <><input {...attrs('country')} required maxLength={100} list="company-countries" autoComplete="country-name" value={values.country} onChange={event => update('country', event.target.value)} className={control} /><datalist id="company-countries">{countries.map(country => <option key={country} value={country} />)}</datalist></>)}
           {field('region', 'State / province / region (optional)', <><input {...attrs('region')} maxLength={100} list="company-regions" autoComplete="address-level1" value={values.region} onChange={event => update('region', event.target.value)} className={control} /><datalist id="company-regions">{regions.map(region => <option key={region} value={region} />)}</datalist></>)}
           {field('timeZone', 'Time zone *', <><input {...attrs('timeZone')} required maxLength={100} list="company-time-zones" placeholder="e.g. Asia/Manila" value={values.timeZone} onChange={event => update('timeZone', event.target.value)} className={control} /><datalist id="company-time-zones">{timeZones.map(([zone, region]) => <option key={zone} value={zone} label={region} />)}</datalist></>)}
           {field('countingMethod', 'How to count leave *', <select {...attrs('countingMethod')} value={values.countingMethod} onChange={event => update('countingMethod', event.target.value as CompanyPolicies['countingMethod'])} className={control}><option value="working_days">Working days only</option><option value="calendar_days">All calendar days</option></select>)}
-          <fieldset id="workingDays" tabIndex={-1} aria-describedby={state.errors?.workingDays ? 'workingDays-error' : undefined} className="sm:col-span-2">
+          <fieldset id="workingDays" tabIndex={-1} aria-describedby={state.errors?.workingDays ? 'workingDays-error' : undefined} className="@md:col-span-2">
             <legend className="text-sm font-semibold">Company working days *</legend>
             <div className="mt-2 flex flex-wrap gap-2">{weekdays.map((day, index) => <label key={day} className="flex min-h-11 items-center gap-2 border border-[#111111]/25 px-3 text-sm"><input type="checkbox" checked={values.workingDays.includes(index)} onChange={event => update('workingDays', event.target.checked ? [...values.workingDays, index].sort() : values.workingDays.filter(value => value !== index))} className="size-4 accent-[#3159ff]" />{day}</label>)}</div>
             {state.errors?.workingDays && <p id="workingDays-error" className="mt-2 text-sm text-[#9a3412]">{state.errors.workingDays}</p>}
           </fieldset>
-          <label className="flex min-h-11 items-center gap-3 text-sm sm:col-span-2"><input type="checkbox" checked={values.excludeHolidays} onChange={event => update('excludeHolidays', event.target.checked)} className="size-4 accent-[#3159ff]" />Exclude company holidays from leave days</label>
-          <p className="text-sm text-[#111111]/70 sm:col-span-2">Both start and end dates are included. Holiday exclusions use your company holiday list.</p>
+          <label className="flex min-h-11 items-center gap-3 text-sm @md:col-span-2"><input type="checkbox" checked={values.excludeHolidays} onChange={event => update('excludeHolidays', event.target.checked)} className="size-4 accent-[#3159ff]" />Exclude company holidays from leave days</label>
+          <p className="text-sm text-[#111111]/70 @md:col-span-2">Both start and end dates are included. Holiday exclusions use your company holiday list.</p>
         </div>
         {sectionFooter('calendar')}
       </Panel>
@@ -252,9 +251,9 @@ export function PolicySettingsForm({ organizationId, initial }: { organizationId
             const [month, day] = recurring ? holiday.date.split('-') : ['00', '00']
             const maxDay = month === '00' ? 31 : new Date(Date.UTC(2000, Number(month), 0)).getUTCDate()
             const change = (patch: Partial<typeof holiday>) => update('holidays', values.holidays.map(row => row.id === holiday.id ? { ...row, ...patch } : row))
-            return <fieldset key={holiday.id} className="grid min-w-0 items-start gap-4 border border-[#111111]/20 p-4 sm:grid-cols-2"><legend className="sr-only">Holiday {index + 1}</legend>
+            return <fieldset key={holiday.id} className="grid min-w-0 items-start gap-4 border border-[#111111]/20 p-4 @md:grid-cols-2"><legend className="sr-only">Holiday {index + 1}</legend>
               {field(`${key}.name`, 'Holiday name *', <input {...attrs(`${key}.name`)} required maxLength={100} value={holiday.name} onChange={event => change({ name: event.target.value })} className={control} />)}
-              {recurring ? <div className="grid grid-cols-2 gap-3">
+              {recurring ? <div className="grid min-w-0 gap-3 @lg:grid-cols-2">
                 {field(`${key}.date`, 'Month *', <select {...attrs(`${key}.date`)} required value={month === '00' ? '' : month} className={control} onChange={event => {
                   const nextMonth = event.target.value
                   const lastDay = new Date(Date.UTC(2000, Number(nextMonth), 0)).getUTCDate()
@@ -272,7 +271,7 @@ export function PolicySettingsForm({ organizationId, initial }: { organizationId
                   try { input.showPicker?.() } catch { /* The date remains editable by keyboard. */ }
                 }}><CalendarDays aria-hidden="true" className="size-5" /></button>
               </div>)}
-              <div className="flex flex-wrap items-center justify-between gap-x-4 border-t border-[#111111]/15 pt-2 sm:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 border-t border-[#111111]/15 pt-2 @md:col-span-2">
                 <label className="flex min-h-11 items-center gap-2 text-sm">
                   <input type="checkbox" checked={recurring} onChange={event => change({ date: event.target.checked ? holiday.date.slice(5) || '00-00' : '' })} className="size-4 accent-[#3159ff]" />
                   Repeats every year
