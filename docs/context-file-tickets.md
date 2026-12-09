@@ -70,6 +70,67 @@
 - Isolated PostgreSQL verified submission and decision for all six request types, submission and decision retries, category filtering, pagination, employee status visibility, cross-company denial, and direct-write denial.
 - The live HR queue was observed displaying requests. A complete signed-in employee-to-HR browser test in JUANT-DEV remains pending.
 
+## J-04 — Repair and verify employee document downloads
+
+- High-priority confirmed download failure. Local branch `bug/J-04` starts at fetched `origin/development` commit `6283c85`, including the merged J-18 work.
+- Trello reported that **Download Employment contract** produced neither a file nor feedback. The parked prototype contained eight document buttons and four payslip PDF buttons. The authenticated pages previously showed placeholder panels.
+- The ticket covers the authenticated Employee download flow and an individual check of every prototype control. The developer owns approval of file access and the approved file inventory.
+
+### Implementation
+
+- Employee **My Documents** shows the eight document controls. **Payroll & Payslips** lists released PDFs under the signed-in employee's company and account. The server uses the authenticated user ID and verifies an active Employee membership in the requested company before contacting Storage.
+- The same-origin route serves vetted PDF filenames as private, non-cacheable attachments and validates that the body has a PDF header. Missing or invalid files, denied access, an expired sign-in, and failed requests have visible feedback. The parked demo routes continue to return 404.
+- The review SQL creates a dedicated private bucket if needed. It restricts reads to the matching active Employee and prevents direct uploads, updates, and deletes by app roles. The draft makes no production schema or file changes until approved and applied. See [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control).
+
+- Download buttons share a fixed-width action column in My Documents and Payslip History. Feedback has reserved space below each row so loading and messages keep the buttons aligned.
+
+### Files changed
+
+| File | Purpose |
+| --- | --- |
+| `src/app/account/workspaces/[organizationId]/[role]/[section]/page.tsx` | Mount the document and payroll views on the existing authenticated Employee routes. |
+| `src/app/api/workspaces/[organizationId]/employee-downloads/[fileName]/route.ts` | Route same-origin PDF downloads to the protected server handler. |
+| `src/features/employee/components/employee-files-page.tsx` | Render the document catalog and released payslip list with a fixed action column. |
+| `src/features/employee/components/employee-download-button.tsx` | Save PDFs, preserve the button width, and show feedback in its own row. |
+| `src/features/employee/lib/download-catalog.ts` | Map supported documents and valid payslip period filenames. |
+| `src/lib/supabase/employee-downloads.ts` | Check the session and company membership, scope Storage reads, and return PDF attachments. |
+| `docs/j-04-employee-download-storage.sql` | Supply the private Storage setup and policies for developer review. |
+| `docs/context-file-tickets.md` | Document scope, the per-control QA results, and deployment prerequisites. |
+
+### Download inventory
+
+Headless Edge saved each synthetic PDF at 1440 × 900 desktop and 390 × 844 mobile emulation. Tests compared the saved files with their expected filenames and bytes, and checked their PDF headers and cross-reference offsets.
+
+| Control | Expected PDF | Desktop | Mobile emulation |
+| --- | --- | --- | --- |
+| Employment contract | `employment-contract.pdf` | Pass | Pass |
+| Job description | `job-description.pdf` | Pass | Pass |
+| Certificate of Employment | `certificate-of-employment.pdf` | Pass | Pass |
+| BIR Form 2316 | `bir-form-2316.pdf` | Pass | Pass |
+| SSS E-1 form | `sss-e-1-form.pdf` | Pass | Pass |
+| PhilHealth MDR | `philhealth-mdr.pdf` | Pass | Pass |
+| Employee handbook | `employee-handbook.pdf` | Pass | Pass |
+| Data privacy policy | `data-privacy-policy.pdf` | Pass | Pass |
+| September 16–30 payslip | `payslip-2026-09-16_to_2026-09-30.pdf` | Pass | Pass |
+| September 1–15 payslip | `payslip-2026-09-01_to_2026-09-15.pdf` | Pass | Pass |
+| August 16–31 payslip | `payslip-2026-08-16_to_2026-08-31.pdf` | Pass | Pass |
+| August 1–15 payslip | `payslip-2026-08-01_to_2026-08-15.pdf` | Pass | Pass |
+
+### Additional verification
+
+- Browser tests passed missing-file, access-denied, and offline feedback. Signed-out requests returned 401, and HR and cross-company requests returned 403 before contacting Storage. Two Employees requesting the same filename received different, correctly scoped fixture bytes.
+- Tests confirmed private attachment headers, rejected invalid and draft filenames, and verified that both parked demo document and payroll paths return 404.
+- Local PostgreSQL tests passed private-bucket enforcement, repeat setup, own-file reads, peer and company isolation, anonymous/HR/inactive denial, nested-key denial, and direct-write denial. Existing unrelated bucket permissions were covered by the same test.
+- `corepack.cmd pnpm exec tsc --noEmit --incremental false`, `git diff --check`, and the 27 existing request tests passed. `corepack.cmd pnpm build` passed with synthetic settings after retrying the existing Next.js advisory.
+
+- Final button-layout verification passed in Edge for Documents and Payslip History at 320 × 568, 390 × 844, 1024 × 768, and 1440 × 900. All eight page-and-size checks held button position and size through loading, HTTP 503, offline feedback, and a successful PDF save.
+
+### Deployment and QA handoff
+
+1. Have the developer review [the Storage setup](./j-04-employee-download-storage.sql) against the target project's file inventory and policies. Apply the approved version in a test environment.
+2. Upload approved PDFs via the Storage Dashboard or authorized uploader to the private `employee-downloads` bucket. The contract key is `<organization_id>/<auth_user_id>/documents/employment-contract.pdf`. Upload payslips under `<organization_id>/<auth_user_id>/released-payslips/` only after release, using the filenames in the inventory format.
+3. Confirm the approved contract content using an active Employee test account, then cross-check a second employee and company. Physical-phone testing and end-to-end testing with approved files in shared JUANT-DEV are pending.
+
 ## J-05 — Correct HR attendance shortcut destination
 
 - User confirmed Approval Center, Attendance tab as the approved destination.
