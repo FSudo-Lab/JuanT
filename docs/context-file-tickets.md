@@ -475,3 +475,38 @@ Headless Edge saved each synthetic PDF at 1440 × 900 desktop and 390 × 844 mob
 
 - J-13 will use the saved calendar and holidays to calculate leave days. Written policies need explicit enforcement in their workflows. J-29 will add policy attachments.
 - Implementation commit: `9252f37` on `feature/J-28`.
+
+## J-10 — Define the purpose of System settings
+
+- Priority: Medium. Type: Confirmed placeholder.
+- Ticket branch: `task/J-10`. Base: `development` at `6283c85`.
+- Evidence: The System settings page described platform controls but provided no controls or path to company settings.
+- Decision: Use the ticket's informational option pending manager and developer approval. Keep `/account/system-admin/settings` and show **Platform settings overview** in the page, browser title, sidebar, and workspace guide.
+
+### Implementation
+
+- Explain platform administrator access and link to User access and the existing J-08 Platform audit log. Explain that HR manages policies, work calendars, and holidays within its company.
+- Link directly to HR Settings for one active HR membership. Reuse the account chooser for multiple HR memberships. Give a contact or retry message when HR access is absent or could not be verified.
+- Reuse the existing System Admin and company-scoped HR authorization checks. The overview has no editable fields, save actions, database writes, or new audit events.
+
+### Files changed
+
+- `src/app/account/system-admin/[section]/page.tsx` renders the overview after verifying platform access.
+- `src/features/system-admin/components/platform-settings-overview.tsx` presents the ownership and workspace links.
+- `src/lib/config/navigation.ts` supplies the overview label for navigation and page metadata.
+- `src/components/dashboard/workspace-guide.tsx` updates the System Admin settings step description.
+- `docs/context-file-tickets.md` records the decision, verification, and review status.
+
+### Verification
+
+- `corepack.cmd pnpm exec tsc --noEmit --incremental false` and `git diff --check` passed in the ticket checkout.
+- Existing employee request and data-contract tests passed (27/27).
+- Isolated Edge checks with synthetic accounts passed at 1440 × 900, 768 × 1024, and 320 × 568. Verified read-only content, branded browser title, sidebar label, and layout without horizontal overflow.
+- Verified signed-out redirect, denial for HR-only and Employee-only sessions, the single-company link and multi-company chooser, denial for another company's HR Settings, and the membership lookup error. The existing HR Settings page opened and reloaded.
+- Verified the existing User access and J-08 Audit log links and the J-15 guide's final step. The local fixture recorded zero database write requests.
+
+### Review and handoff
+
+- Manager and developer approval of the page purpose and ownership split is pending.
+- Save/error feedback, mutation logging, and persistence are applicable to editable controls. The informational page has no save flow. No database, API, dependency, or environment changes are required.
+- Shared JUANT-DEV and physical-device checks were not run. For shared QA, use a System Admin account and an account with active HR membership to verify each link path.

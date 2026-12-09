@@ -44,7 +44,7 @@ const roleGuideDescriptions = {
   'system-admin': {
     users: 'User access is where you’ll find HR users and platform access information.',
     'audit-log': 'Review and filter recorded platform admin access changes in the audit log.',
-    settings: 'System settings is where you’ll find JuanT’s platform controls.',
+    settings: 'See what System Admin manages and where HR manages company settings.',
   },
 } satisfies Record<Role, Record<string, string>>
 
