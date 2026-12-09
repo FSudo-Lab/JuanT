@@ -510,3 +510,45 @@ Headless Edge saved each synthetic PDF at 1440 × 900 desktop and 390 × 844 mob
 - Manager and developer approval of the page purpose and ownership split is pending.
 - Save/error feedback, mutation logging, and persistence are applicable to editable controls. The informational page has no save flow. No database, API, dependency, or environment changes are required.
 - Shared JUANT-DEV and physical-device checks were not run. For shared QA, use a System Admin account and an account with active HR membership to verify each link path.
+
+## J-07 — Make the demo enquiry process explicit
+
+- Priority: Medium. Type: Conversion improvement / missing workflow.
+- Ticket branch: `task/J-07`. Base: `development` at `b196c0a`.
+- Evidence: Book a demo went to the homepage email contact without a booking or review process.
+
+### Implementation
+
+- Book a demo opens `/demo-booking` with full name, email, contact number, company name, company address, position, employee count, preferred date, and preferred time.
+- The native date calendar loads live availability for the selected day. The database rejects past, off-grid, and overlapping requests. The form preserves input and refreshes times if the selected slot becomes unavailable.
+- A submitted request holds the 90-minute slot while pending. Approval keeps the reservation. Declining frees a future slot. The decision records the reviewer and timestamp.
+- The request and a notification for each active System Admin are saved together. Admins see an unread count on the dashboard and individual notifications in Demo requests. Acknowledgement applies only to the signed-in recipient.
+- The confirmation explains that the request is pending and the team aims to reply by email within one business day. Admins contact the requester after review. Notifications to admins are in-app.
+
+### Default scheduling decisions for manager review
+
+- Philippine time (UTC+8), Monday to Friday, 09:00–18:00. Slots start every 90 minutes. The calendar accepts dates through 60 days ahead.
+- One shared demo schedule. The one-business-day response is an operational target for review, and the team sends client replies manually.
+
+### Files and database
+
+- `src/app/demo-booking/page.tsx`, `src/app/api/demo-booking/availability/route.ts`, and `src/features/demo-booking/` render the form, load time slots, validate inputs, and submit requests.
+- `src/features/marketing/components/landing-nav.tsx` links the landing CTA to the booking page.
+- `src/app/account/system-admin/demo-requests/page.tsx`, `src/app/account/system-admin/page.tsx`, `src/features/system-admin/components/demo-requests.tsx`, `src/features/system-admin/components/demo-request-controls.tsx`, and `src/features/system-admin/demo-request-actions.ts` provide the protected queue, notifications, and review.
+- `src/features/workspace/components/role-dashboard.tsx` and `src/lib/config/navigation.ts` expose the notification summary and queue entry.
+- `src/lib/supabase/demo-booking.ts` connects the server to Supabase. Apply `docs/j-07-demo-booking.sql` once in the designated environment after review. It adds the private request and per-recipient notification tables, role policies, slot exclusion constraint, and RPCs. It uses the existing Supabase environment variables and active platform administrator assignments.
+- The public availability RPC returns time options only. Contact data remains restricted to active System Admins. Request approval and notification acknowledgement are enforced in the database. The J-08 audit log continues to cover platform admin assignments.
+
+### Verification and handoff
+
+- TypeScript, `git diff --check`, and all 27 existing tests passed.
+- Local PostgreSQL checks passed for availability, off-grid and past submissions, duplicate and partial overlap prevention, role restrictions, active-admin notification delivery, per-recipient acknowledgement, review persistence, declined-slot release, and transaction rollback without a reviewer.
+- Edge checks against the local database passed at 1440 × 900 for desktop booking and 320 × 568 for mobile booking. Verified validation, failed availability retry, stale-slot recovery, submission confirmation, and no horizontal overflow.
+- Admin browser checks passed for unauthorized-route denial, the dashboard and queue notifications for two authorized synthetic System Admins, approval and decline persistence, and per-recipient acknowledgement. The admin queue also fit at 390 × 844.
+- Shared JUANT-DEV deployment and recipient verification remain pending. After the database owner applies the draft in JUANT-DEV, submit one synthetic request from the public form and verify its notification as an authorized System Admin. The manager still needs to confirm the scheduling defaults and response target. Physical-device and client-email delivery were not tested.
+
+### Booking form UI revision
+
+- Aligned the 48 px controls in paired rows so inline errors and schedule status text do not stretch neighboring inputs. The form stacks on narrow screens and uses two columns when the card has room.
+- Editing a field clears its previous validation message while retaining values and keyboard focus. Verified the synthetic address `qa-demo@example.invalid` passes format validation.
+- TypeScript and diff checks passed. Edge verified layouts at 320, 390, 768, 1024, and 1440 px, plus alignment with a wrapped validation error. The existing booking, stale-slot retry, approval, and in-app notification checks passed again.

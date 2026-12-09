@@ -163,6 +163,7 @@ export const systemAdminNavigation: NavGroup[] = [
   {
     heading: 'System',
     items: [
+      { label: 'Demo requests', href: systemAdminBase + '/demo-requests', icon: CalendarDays },
       { label: 'Audit log', href: `${systemAdminBase}/audit-log`, icon: FileText },
       { label: platformSettingsOverviewTitle, href: `${systemAdminBase}/settings`, icon: Settings },
     ],
