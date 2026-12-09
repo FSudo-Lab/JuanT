@@ -43,20 +43,20 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, close }:
     } catch (error) { leaveError = error instanceof Error ? error.message : 'Choose a valid date range.' }
   }
   const leaveUnavailable = type === 'leave' && !leavePolicy
-  const controlClass = 'mt-2 min-h-11 w-full border border-[#111111]/40 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[#3159ff]'
-  return <dialog ref={dialog} aria-labelledby="request-form-title" aria-describedby="request-form-help" onCancel={event => { event.preventDefault(); if (!pending) dismiss() }} className="m-auto max-h-[90dvh] w-[min(94vw,40rem)] overflow-y-auto border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] backdrop:bg-[#111111]/50">
-    <div className="flex items-center justify-between gap-4 border-b border-[#111111]/15 p-5">
-      <h2 id="request-form-title" className="text-2xl font-semibold">{type === 'leave' ? 'Leave request' : requestForms[type].label}</h2>
-      <button type="button" aria-label="Close request form" disabled={pending} onClick={dismiss} className="flex size-11 items-center justify-center border border-[#111111]/30 disabled:opacity-50"><X aria-hidden="true" className="size-5" /></button>
+  const controlClass = 'mt-2 block min-h-11 w-full min-w-0 border border-[#111111]/40 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[#3159ff]'
+  return <dialog ref={dialog} aria-labelledby="request-form-title" aria-describedby="request-form-help" onCancel={event => { event.preventDefault(); if (!pending) dismiss() }} className="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(calc(100%-1.5rem),40rem)] overflow-y-auto overscroll-y-contain border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] backdrop:bg-[#111111]/50">
+    <div className="flex items-center justify-between gap-3 border-b border-[#111111]/15 p-4 sm:p-5">
+      <h2 id="request-form-title" className="min-w-0 text-xl font-semibold [overflow-wrap:anywhere] sm:text-2xl">{type === 'leave' ? 'Leave request' : requestForms[type].label}</h2>
+      <button type="button" aria-label="Close request form" disabled={pending} onClick={dismiss} className="flex size-11 shrink-0 items-center justify-center border border-[#111111]/30 disabled:opacity-50"><X aria-hidden="true" className="size-5" /></button>
     </div>
-    <p id="request-form-help" className="px-5 pt-5 text-sm">Required fields are marked *. Requests are sent to HR for review.</p>
+    <p id="request-form-help" className="px-4 pt-4 text-sm sm:px-5">Required fields are marked *. Requests are sent to HR for review.</p>
     {state.message && <div ref={feedback} tabIndex={-1} role={state.id ? 'status' : 'alert'} className="m-5 border border-[#111111]/30 p-4 text-sm focus:outline-2 focus:outline-[#3159ff]">
       <p>{state.message}</p>
       {state.errors && <ul className="mt-2 list-inside list-disc">{Object.entries(state.errors).map(([field, error]) => <li key={field}><a className="underline" href={`#${field}`} onClick={event => { event.preventDefault(); document.getElementById(field)?.focus() }}>{error}</a></li>)}</ul>}
       {state.id && <p className="mt-2 break-all">Request ID: {state.id}</p>}
     </div>}
     {state.id ? <div className="p-5"><button type="button" onClick={dismiss} className="min-h-11 bg-[#3159ff] px-5 py-3 font-semibold text-white">Done</button></div> :
-      <form action={action} onReset={event => event.preventDefault()} className="p-5">
+      <form action={action} onReset={event => event.preventDefault()} className="p-4 sm:p-5">
         {type === 'leave' && <div className="mb-5 border border-[#111111]/20 p-4 text-sm" role="status" aria-live="polite">
           {leavePolicy ? <>
             <p className="font-semibold">Leave days: {leaveDays === null ? 'Select dates' : leaveDays}</p>
@@ -66,12 +66,12 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, close }:
           </> : <p>Company leave policies are unavailable. Ask HR to save the company calendar, or reload to try again. Submission is unavailable until policies can be loaded.</p>}
         </div>}
         <input type="hidden" name="submission_id" value={submissionId} />
-        <fieldset disabled={pending} className="grid gap-5 sm:grid-cols-2 disabled:opacity-60">
+        <fieldset disabled={pending} className="grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-5 disabled:opacity-60">
           <legend className="sr-only">Request details</legend>
           {fields.map(field => field.type === 'datetime-local' ? <DateTimeField key={field.name} field={field} value={values[field.name] ?? ''}
             onChange={value => setValues(previous => ({ ...previous, [field.name]: value }))}
             minDate={field.name === 'ends_at' ? values.starts_at?.split('T')[0] : field.name === 'corrected_time_out' ? values.corrected_time_in?.split('T')[0] : undefined}
-            error={state.errors?.[field.name]} controlClass={controlClass} /> : <div key={field.name} className={field.type === 'text' ? 'sm:col-span-2' : ''}>
+            error={state.errors?.[field.name]} controlClass={controlClass} /> : <div key={field.name} className={`min-w-0 ${field.type === 'text' ? 'sm:col-span-2' : ''}`}>
             <label htmlFor={field.name} className="text-sm font-semibold">{field.label}{field.optional ? ' (optional)' : ' *'}</label>
             {field.type === 'select' ? <div className="relative">
               <select id={field.name} name={field.name} required={!field.optional} value={values[field.name] ?? ''}
@@ -102,7 +102,7 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, close }:
           </div>}
           {type === 'attendance_correction' && <p className="text-sm sm:col-span-2">Provide at least one corrected time. Include its actual date for overnight attendance.</p>}
         </fieldset>
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
+        <div className="mt-6 grid gap-2 min-[24rem]:flex min-[24rem]:flex-wrap min-[24rem]:justify-end">
           <button type="button" disabled={pending} onClick={dismiss} className="min-h-11 border border-[#111111]/30 px-5 py-3 text-sm font-semibold disabled:opacity-50">Cancel</button>
           <button type="submit" disabled={pending || leaveUnavailable || Boolean(leaveError)} className="min-h-11 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white hover:bg-[#2447d6] disabled:opacity-50">{pending ? 'Submitting…' : 'Submit request'}</button>
         </div>

@@ -35,12 +35,12 @@ export async function RequestApprovals({ organizationId, tab, page }: { organiza
   ]
   return <>
     <PageIntro eyebrow="Workspace / Approval Center" title="Approval center" description="Review requests from your company." />
-    <nav aria-label="Approval categories" className="flex overflow-x-auto border-b border-[#111111]/15">
+    <nav aria-label="Approval categories" className="grid min-w-0 grid-cols-2 gap-x-2 border-b border-[#111111]/15 @lg:flex @lg:flex-wrap">
       {categories.map(category => <Link key={category.id} href={`${base}?tab=${category.id}`} aria-current={active === category ? 'page' : undefined}
-        className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${active === category ? 'border-[#3159ff] text-[#111111]' : 'border-transparent text-[#111111]/55 hover:text-[#111111]'}`}>
-        {category.label}
+        className={`inline-flex min-h-11 min-w-0 items-center gap-2 border-b-2 px-2 py-2 @lg:px-4 @lg:py-3 text-sm font-semibold ${active === category ? 'border-[#3159ff] text-[#111111]' : 'border-transparent text-[#111111]/55 hover:text-[#111111]'}`}>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{category.label}</span>
         <span aria-label={counts.get(category.id) ? `${counts.get(category.id)} pending` : 'Pending count unavailable'}
-          className={`px-1.5 py-0.5 font-mono text-[10px] ${active === category ? 'bg-[#3159ff] text-white' : 'bg-[#111111]/10 text-[#111111]/60'}`}>
+          className={`shrink-0 px-1.5 py-0.5 font-mono text-[10px] ${active === category ? 'bg-[#3159ff] text-white' : 'bg-[#111111]/10 text-[#111111]/60'}`}>
           {counts.get(category.id) ?? '-'}
         </span>
       </Link>)}
@@ -52,10 +52,10 @@ export async function RequestApprovals({ organizationId, tab, page }: { organiza
     <Panel title={overtime ? 'Overtime filings' : 'Request queue'} description="Pending requests first, oldest first within each group.">
       {result === null ? <div className="p-5"><p role="alert">Could not load team requests.</p><Link className="inline-flex min-h-11 items-center underline" href={pageLink(page)}>Retry loading requests</Link></div> : <>
         <ApprovalQueueTable key={`${active.id}-${page}`} rows={result.rows} overtime={overtime} organizationId={organizationId} />
-        {(page > 1 || result.hasNext) && <nav aria-label="Approval queue pages" className="flex items-center justify-between gap-3 border-t p-5 text-sm">
-          {page > 1 ? <Link className="underline" href={pageLink(page - 1)}>Previous</Link> : <span />}
+        {(page > 1 || result.hasNext) && <nav aria-label="Approval queue pages" className="flex items-center justify-between gap-2 border-t border-[#111111]/15 px-4 py-3 text-sm @3xl:p-5">
+          {page > 1 ? <Link className="inline-flex min-h-11 items-center underline" href={pageLink(page - 1)}>Previous</Link> : <span />}
           <span>Page {page}</span>
-          {result.hasNext ? <Link className="underline" href={pageLink(page + 1)}>Next</Link> : <span />}
+          {result.hasNext ? <Link className="inline-flex min-h-11 items-center underline" href={pageLink(page + 1)}>Next</Link> : <span />}
         </nav>}
       </>}
     </Panel>

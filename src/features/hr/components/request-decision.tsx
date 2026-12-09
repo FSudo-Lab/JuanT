@@ -23,9 +23,9 @@ export function RequestDecision({ organizationId, requestId }: { organizationId:
   }
 
   return <div>
-    <div className="flex justify-end gap-2 whitespace-nowrap">
-      <button type="button" onClick={() => void choose('Approved')} disabled={pending} className="min-h-8 bg-[#3159ff] px-3 text-xs font-semibold text-white hover:bg-[#2447d6] disabled:opacity-50">Approve</button>
-      <button type="button" onClick={() => void choose('Declined')} disabled={pending} className="min-h-8 border border-[#111111]/20 px-3 text-xs hover:border-[#3159ff] disabled:opacity-50">Decline</button>
+    <div className="flex flex-wrap gap-2 @3xl:justify-end">
+      <button type="button" onClick={() => void choose('Approved')} disabled={pending} className="min-h-11 bg-[#3159ff] px-3 text-xs font-semibold text-white hover:bg-[#2447d6] disabled:opacity-50">Approve</button>
+      <button type="button" onClick={() => void choose('Declined')} disabled={pending} className="min-h-11 border border-[#111111]/20 px-3 text-xs hover:border-[#3159ff] disabled:opacity-50">Decline</button>
     </div>
     <p role="status" className={pending || message ? 'mt-2 text-xs' : 'sr-only'}>{pending ? 'Saving decision...' : message}</p>
   </div>

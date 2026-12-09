@@ -47,14 +47,21 @@ export function WorkspaceSection({ role, section, email }: { role: Role; section
           {hrModule.stats.length > 0 && <StatGrid label={`${title} summary`} stats={hrModule.stats.map(({ label }) => ({ label, value: 'Unavailable' }))} />}
           {hrModule.chart && <Panel title={hrModule.chart.title}><Unavailable /></Panel>}
           <Panel title={hrModule.table.title} description={hrModule.table.description}>
-            <div className="max-w-full overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3159ff]" role="region" aria-label={hrModule.table.title} tabIndex={0}>
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#111111]/15">
-                  <tr>{hrModule.table.columns.map(({ key, label }) => <th key={key} scope="col" className="whitespace-nowrap px-5 py-3">{label}</th>)}</tr>
-                </thead>
-                <tbody><tr><td colSpan={hrModule.table.columns.length}><Unavailable /></td></tr></tbody>
-              </table>
-            </div>
+            <table role="table" className="block w-full table-fixed text-left text-sm @3xl:table">
+              <caption className="sr-only">{hrModule.table.title}</caption>
+              <thead role="rowgroup" className="block border-b border-[#111111]/15 @3xl:table-header-group">
+                <tr role="row" className="grid grid-cols-2 gap-x-3 gap-y-2 p-4 @lg:grid-cols-3 @3xl:table-row">
+                  {hrModule.table.columns.map(({ key, label }) => (
+                    <th key={key} role="columnheader" scope="col" className="min-w-0 [overflow-wrap:anywhere] @3xl:px-4 @3xl:py-3">{label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody role="rowgroup" className="block @3xl:table-row-group">
+                <tr role="row" className="block @3xl:table-row">
+                  <td role="cell" colSpan={hrModule.table.columns.length} className="block @3xl:table-cell"><Unavailable /></td>
+                </tr>
+              </tbody>
+            </table>
           </Panel>
         </>
       )}

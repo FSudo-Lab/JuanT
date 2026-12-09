@@ -10,8 +10,8 @@ export function SettingsTabs({ tabs, initialTab, label = 'Settings sections' }: 
   const [active, setActive] = useState(tabs.find((tab) => tab.id === initialTab)?.id ?? tabs[0]?.id)
 
   return (
-    <div className="flex flex-col gap-6">
-      <div role="tablist" aria-label={label} className="flex overflow-x-auto border-b border-[#111111]/15">
+    <div className="flex min-w-0 flex-col gap-6">
+      <div role="tablist" aria-label={label} className="grid min-w-0 grid-cols-2 gap-x-2 border-b border-[#111111]/15 @lg:flex @lg:flex-wrap">
         {tabs.map((tab) => {
           const selected = tab.id === active
           return (
@@ -23,7 +23,7 @@ export function SettingsTabs({ tabs, initialTab, label = 'Settings sections' }: 
               aria-selected={selected}
               aria-controls={`panel-${tab.id}`}
               onClick={() => setActive(tab.id)}
-              className={`-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${selected ? 'border-[#3159ff] text-[#3159ff]' : 'border-transparent text-[#111111]/60 hover:text-[#111111]'}`}
+              className={`min-h-11 min-w-0 border-b-2 px-2 py-2 text-left text-sm font-semibold [overflow-wrap:anywhere] @lg:px-4 @lg:py-3 transition-colors ${selected ? 'border-[#3159ff] text-[#3159ff]' : 'border-transparent text-[#111111]/60 hover:text-[#111111]'}`}
             >
               {tab.label}
             </button>
@@ -31,7 +31,7 @@ export function SettingsTabs({ tabs, initialTab, label = 'Settings sections' }: 
         })}
       </div>
       {tabs.map((tab) => (
-        <div key={tab.id} id={`panel-${tab.id}`} role="tabpanel" aria-labelledby={`tab-${tab.id}`} hidden={tab.id !== active} className="flex flex-col gap-6">
+        <div key={tab.id} id={`panel-${tab.id}`} role="tabpanel" aria-labelledby={`tab-${tab.id}`} hidden={tab.id !== active} className="flex min-w-0 flex-col gap-6">
           {tab.content}
         </div>
       ))}
