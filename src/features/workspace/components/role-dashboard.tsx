@@ -36,12 +36,13 @@ const roleDetails = {
   },
 }
 
-export function RoleDashboard({ role, accountId, email, organizationId, canSwitch, children }: {
+export function RoleDashboard({ role, accountId, email, organizationId, canSwitch, summary, children }: {
   role: keyof typeof roleDetails
   accountId: string
   email?: string
   organizationId?: string
   canSwitch: boolean
+  summary?: ReactNode
   children?: ReactNode
 }) {
   const { title, description, metrics, cards } = roleDetails[role]
@@ -55,6 +56,7 @@ export function RoleDashboard({ role, accountId, email, organizationId, canSwitc
       {children ?? <>
         <DashboardHeading eyebrow={`Dashboard / ${label}`} title={title} description={description} />
         <DashboardMetrics stats={metrics.map((metric) => [metric, 'Unavailable'])} />
+        {summary}
         <DashboardCards cards={cards.map(({ section, ...card }) => ({ ...card, href: `${dashboardHref}/${section}` }))} />
       </>}
     </DashboardFrame>
