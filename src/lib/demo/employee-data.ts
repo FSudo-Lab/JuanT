@@ -1,3 +1,8 @@
+import { demoDate, formatDemoDate, formatDemoDateRange } from './scenario'
+import { demoEmployee, managerName } from './team-roster'
+
+const demoApprover = managerName(demoEmployee) ?? 'HR Team'
+
 export type AttendanceStatus = 'On time' | 'Late' | 'Undertime' | 'On leave' | 'Rest day'
 
 export type AttendanceDay = {
@@ -37,19 +42,44 @@ export const leaveBalances = [
 
 export type RequestStatus = 'Pending' | 'Approved' | 'Declined'
 
-export const leaveHistory: { type: string; dates: string; days: number; status: RequestStatus }[] = [
-  { type: 'Vacation leave', dates: 'Oct 22–26, 2026', days: 5, status: 'Pending' },
-  { type: 'Vacation leave', dates: 'Sep 29, 2026', days: 1, status: 'Approved' },
-  { type: 'Sick leave', dates: 'Aug 14–15, 2026', days: 2, status: 'Approved' },
-  { type: 'Emergency leave', dates: 'Jun 3, 2026', days: 1, status: 'Declined' },
+type DemoLeave = {
+  id: string
+  type: string
+  start: string
+  end: string
+  filed: string
+  days: number
+  status: RequestStatus
+}
+
+export const demoVacationRequest: DemoLeave = {
+  id: 'REQ-1042', type: 'Vacation leave', start: '2026-10-22', end: '2026-10-26', filed: '2026-10-08', days: 5, status: 'Pending',
+}
+
+export const demoLeaveRequests: DemoLeave[] = [
+  demoVacationRequest,
+  { id: 'REQ-1020', type: 'Vacation leave', start: '2026-09-29', end: '2026-09-29', filed: '2026-09-22', days: 1, status: 'Approved' },
+  { id: 'REQ-1003', type: 'Sick leave', start: '2026-08-14', end: '2026-08-15', filed: '2026-08-14', days: 2, status: 'Approved' },
+  { id: 'REQ-0912', type: 'Emergency leave', start: '2026-06-03', end: '2026-06-03', filed: '2026-06-03', days: 1, status: 'Declined' },
 ]
 
+export function demoLeaveDates(leave: DemoLeave) {
+  return formatDemoDateRange(leave.start, leave.end)
+}
+
+export function getUpcomingDemoLeave(reference = demoDate) {
+  return demoLeaveRequests
+    .filter(({ start, status }) => start >= reference && status !== 'Declined')
+    .sort((left, right) => left.start.localeCompare(right.start))[0]
+}
+
 export const myRequests: { id: string; type: string; summary: string; filed: string; approver: string; status: RequestStatus }[] = [
-  { id: 'REQ-1042', type: 'Leave', summary: 'Vacation leave · Oct 22–26', filed: 'Oct 8', approver: 'Maria Santos', status: 'Pending' },
-  { id: 'REQ-1039', type: 'Overtime', summary: '2h overtime · Oct 9', filed: 'Oct 9', approver: 'Maria Santos', status: 'Pending' },
+  { id: demoVacationRequest.id, type: 'Leave', summary: demoVacationRequest.type + ' · ' + demoLeaveDates(demoVacationRequest),
+    filed: formatDemoDate(demoVacationRequest.filed), approver: demoApprover, status: demoVacationRequest.status },
+  { id: 'REQ-1039', type: 'Overtime', summary: '2h overtime · Oct 9', filed: 'Oct 9', approver: demoApprover, status: 'Pending' },
   { id: 'REQ-1031', type: 'Certificate', summary: 'Certificate of Employment', filed: 'Oct 1', approver: 'HR Team', status: 'Approved' },
-  { id: 'REQ-1024', type: 'Schedule change', summary: 'Shift to 07:30–16:30 on Fridays', filed: 'Sep 22', approver: 'Maria Santos', status: 'Declined' },
-  { id: 'REQ-1017', type: 'Attendance correction', summary: 'Missed time-out · Sep 18', filed: 'Sep 19', approver: 'Maria Santos', status: 'Approved' },
+  { id: 'REQ-1024', type: 'Schedule change', summary: 'Shift to 07:30–16:30 on Fridays', filed: 'Sep 22', approver: demoApprover, status: 'Declined' },
+  { id: 'REQ-1017', type: 'Attendance correction', summary: 'Missed time-out · Sep 18', filed: 'Sep 19', approver: demoApprover, status: 'Approved' },
 ]
 
 export const payslips = [

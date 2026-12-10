@@ -4,12 +4,20 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = { title: 'Notifications' }
 import { PageIntro, Panel } from '@/components/dashboard/primitives'
 import { requireEmployee } from '@/lib/config/roles'
+import { myRequests, latestPayslip } from '@/lib/demo/employee-data'
+import { demoCalendar, formatDemoDate } from '@/lib/demo/scenario'
+
+const overtimeRequest = myRequests.find(({ type }) => type === 'Overtime')
+const holiday = demoCalendar.upcomingHolidays[0]
 
 const notifications = [
-  { icon: CheckCircle2, title: 'Overtime request received', body: 'Your 2h overtime for Oct 9 is waiting for Maria Santos.', time: '2h ago', unread: true },
-  { icon: Wallet, title: 'Payslip available', body: 'Your payslip for Sep 16–30 is ready to download.', time: 'Yesterday', unread: true },
+  ...(overtimeRequest ? [{
+    icon: CheckCircle2, title: 'Overtime request received',
+    body: overtimeRequest.summary + ' is waiting for ' + overtimeRequest.approver + '.', time: overtimeRequest.filed, unread: true,
+  }] : []),
+  { icon: Wallet, title: 'Payslip available', body: 'Your payslip for ' + latestPayslip.period + ' is ready to download.', time: latestPayslip.payDate, unread: true },
   { icon: FileText, title: 'Certificate of Employment ready', body: 'HR has uploaded your COE to My Documents.', time: 'Oct 2', unread: true },
-  { icon: CalendarDays, title: 'Holiday reminder', body: 'Nov 1–2 are special non-working days.', time: 'Oct 1', unread: false },
+  ...(holiday ? [{ icon: CalendarDays, title: 'Holiday reminder', body: holiday.name + ' falls on ' + formatDemoDate(holiday.date) + '.', time: 'Oct 1', unread: false }] : []),
   { icon: Bell, title: 'Policy update', body: 'The 2026 data privacy policy has been updated. Please review.', time: 'Sep 28', unread: false },
 ]
 

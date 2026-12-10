@@ -5,6 +5,7 @@ export const metadata: Metadata = { title: 'Payroll' }
 import { PageIntro, Panel, StatGrid } from '@/components/dashboard/primitives'
 import { latestPayslip, payslips, peso } from '@/lib/demo/employee-data'
 import { requireEmployee } from '@/lib/config/roles'
+import { demoCutoffLabel, demoPayDateLabel } from '@/lib/demo/scenario'
 
 function LineItems({ title, items, total }: { title: string; items: { label: string; amount: number }[]; total: number }) {
   return (
@@ -38,7 +39,7 @@ export default async function PayrollPage({ params }: { params: Promise<{ role: 
         label="Payroll summary"
         stats={[
           { label: 'Latest net pay', value: peso(gross - deductions), hint: latestPayslip.payDate },
-          { label: 'Next pay date', value: 'Oct 15', hint: 'Oct 1–15 cutoff' },
+          { label: 'Next pay date', value: demoPayDateLabel, hint: demoCutoffLabel ? demoCutoffLabel + ' cutoff' : undefined },
           { label: 'YTD gross', value: peso(589000) },
           { label: 'YTD tax withheld', value: peso(56988) },
         ]}
@@ -53,7 +54,7 @@ export default async function PayrollPage({ params }: { params: Promise<{ role: 
           <span className="text-2xl font-semibold tracking-[-0.04em]">{peso(gross - deductions)}</span>
         </div>
       </Panel>
-      <Panel title="Payslip history">
+      <Panel title="Payslip history" description="Previously paid cutoffs">
         <ul className="divide-y divide-[#111111]/15">
           {payslips.map((slip) => (
             <li key={slip.period} className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">

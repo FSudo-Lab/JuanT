@@ -1,3 +1,5 @@
+import { demoEmployee } from './team-roster'
+
 export type DocumentStatus = 'Verified' | 'For review' | 'Missing'
 export type FileStatus = 'Complete' | 'For review' | 'Incomplete'
 
@@ -54,7 +56,7 @@ function buildDocuments(overrides: Record<string, DocumentStatus>, uploaded: str
 }
 
 export const employeeFiles: EmployeeFile[] = [
-  { id: 'f1', name: 'Alex Cruz', empNo: 'JT-0142', department: 'Engineering', position: 'Frontend Engineer', updated: 'Oct 2', documents: buildDocuments({}, 'Oct 2') },
+  { id: 'f1', name: demoEmployee.name, empNo: demoEmployee.empNo, department: demoEmployee.department, position: demoEmployee.position, updated: 'Oct 2', documents: buildDocuments({}, 'Oct 2') },
   { id: 'f2', name: 'Bea Ramos', empNo: 'JT-0118', department: 'Operations', position: 'Ops Specialist', updated: 'Sep 18', documents: buildDocuments({}, 'Sep 18') },
   { id: 'f3', name: 'Carlo Dizon', empNo: 'JT-0201', department: 'Sales', position: 'Account Executive', updated: 'Oct 7', documents: buildDocuments({ 'NBI clearance': 'Missing', TIN: 'Missing', 'Medical certificate': 'For review' }, 'Oct 7') },
   { id: 'f4', name: 'Dana Lim', empNo: 'JT-0097', department: 'Finance', position: 'Payroll Officer', updated: 'Oct 5', documents: buildDocuments({ 'PhilHealth MDR': 'For review' }, 'Oct 5') },

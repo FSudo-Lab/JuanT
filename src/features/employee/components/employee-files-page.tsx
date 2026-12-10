@@ -1,5 +1,6 @@
 import { FileText } from 'lucide-react'
 import { PageIntro, Panel } from '@/components/dashboard/primitives'
+import { UpcomingPayday } from '@/features/workspace/components/upcoming-payday'
 import { getEmployeePayslips } from '@/lib/supabase/employee-downloads'
 import { employeeDocumentGroups } from '../lib/download-catalog'
 import { EmployeeDownloadButton } from './employee-download-button'
@@ -17,7 +18,7 @@ function FileList({ organizationId, files, label }: {
         <li key={file.fileName} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 p-4 @3xl:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <FileText aria-hidden="true" className="size-5 shrink-0 text-[#3159ff]" />
-            <p className="min-w-0 font-semibold [overflow-wrap:anywhere]">{file.title}</p>
+            <p className="min-w-0 font-semibold tabular-nums [overflow-wrap:anywhere]">{file.title}</p>
           </div>
           <EmployeeDownloadButton organizationId={organizationId} fileName={file.fileName} title={label(file)} />
         </li>
@@ -48,7 +49,8 @@ export async function EmployeeFilesPage({ organizationId, userId, section }: {
   return (
     <>
       <PageIntro eyebrow="My Employment / Payroll & Payslips" title="Payroll & payslips" description="Download your released payslips." />
-      <Panel title="Payslip history">
+      <UpcomingPayday organizationId={organizationId} />
+      <Panel title="Payslip history" description="Released payslips">
         {payslips === null ? (
           <p role="status" className="p-4 text-sm @3xl:p-6">Payslips could not be loaded. Reload the page to try again.</p>
         ) : payslips.length === 0 ? (

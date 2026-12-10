@@ -1,17 +1,17 @@
-import { EmployeeAvatar, PageIntro, Panel } from '@/components/dashboard/primitives'
+import { PageIntro, Panel } from '@/components/dashboard/primitives'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: 'Profile' }
 import { notFound } from 'next/navigation'
 import { requireAnyRole } from '@/lib/config/roles'
 import { DEMO_HR_ACCOUNT } from '@/lib/config/systems'
-import { teamRoster } from '@/lib/demo/team-roster'
+import { demoEmployee, managerName, teamRoster } from '@/lib/demo/team-roster'
 
 const sections = [
   {
     title: 'Personal information',
     fields: [
-      ['Full name', 'Alex Reyes Cruz'],
+      ['Full name', demoEmployee.name],
       ['Birthday', 'March 14, 1995'],
       ['Civil status', 'Single'],
       ['Mobile', '+63 917 555 0142'],
@@ -22,10 +22,11 @@ const sections = [
   {
     title: 'Employment details',
     fields: [
-      ['Employee ID', 'JT-2024-0118'],
-      ['Position', 'Product Designer'],
-      ['Department', 'Product & Design'],
-      ['Manager', 'Maria Santos'],
+      ['Employee ID', demoEmployee.empNo],
+      ['Position', demoEmployee.position],
+      ['Department', demoEmployee.department],
+      ['Workspace role', demoEmployee.role],
+      ['Manager', managerName(demoEmployee) ?? '—'],
       ['Employment type', 'Regular'],
       ['Date hired', 'January 15, 2024'],
     ],
@@ -83,27 +84,29 @@ export default async function ProfilePage({ params }: { params: Promise<{ role: 
   const isHr = role === 'hr'
   const hrProfile = isHr ? hrSections() : null
   const visibleSections = hrProfile?.sections ?? sections
-  const initials = hrProfile?.hr?.name.split(' ').map((part) => part[0]).join('').slice(0, 2) ?? 'HR'
+  const name = isHr ? hrProfile?.hr?.name ?? 'HR Administrator' : demoEmployee.name
+  const initials = name.trim().split(/\s+/).map((part) => part[0]).join('').slice(0, 2)
+  const avatar = (
+    <span aria-hidden="true" className="flex size-20 items-center justify-center bg-[#3159ff] font-mono text-2xl font-bold text-white">
+      {initials}
+    </span>
+  )
 
   return (
     <>
       {hrProfile ? (
         <PageIntro
           eyebrow="Account / My Profile"
-          title={hrProfile.hr?.name ?? 'HR Administrator'}
+          title={name}
           description={`${hrProfile.hr?.position ?? 'HR Administrator'} · ${hrProfile.hr?.department ?? 'People & Culture'}. Your HR workspace account details.`}
-          action={
-            <span aria-hidden="true" className="flex size-20 items-center justify-center bg-[#3159ff] font-mono text-2xl font-bold text-white">
-              {initials}
-            </span>
-          }
+          action={avatar}
         />
       ) : (
         <PageIntro
           eyebrow="My Employment / My Profile"
-          title="Alex Cruz"
-          description="Product Designer · Product & Design. Need to update something? File a profile change request with HR."
-          action={<EmployeeAvatar className="size-20 text-2xl" />}
+          title={name}
+          description={demoEmployee.position + ' · ' + demoEmployee.department + '. File a profile change request with HR to update your details.'}
+          action={avatar}
         />
       )}
       {visibleSections.map((section) => (

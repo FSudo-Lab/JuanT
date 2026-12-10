@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { CalendarClock, Copy, KeyRound, Search, ShieldCheck, ShieldOff, X } from 'lucide-react'
 import { Panel, StatGrid, StatusBadge, statusTone } from '@/components/dashboard/primitives'
 import { useConfirm } from '@/components/dashboard/confirm-dialog'
+import { saveDemoSchedule, useDemoSchedules } from '@/lib/demo/schedule-overrides'
 import { ACCESS_EVENT, accessItemsFor, powerAccessId, powerAccessItems, readAccess, readPowerUsers, writeAccess, writePowerUser } from '@/lib/config/access'
 import {
   dayError,
@@ -11,6 +12,7 @@ import {
   dayLabels,
   dayMinutes,
   hoursLabel,
+  managerName,
   teamRoster,
   weekdays,
   weeklyHours,
@@ -36,7 +38,12 @@ const POWER = 'Power user'
 
 export function TeamOverview({ canGrantPower = false }: { canGrantPower?: boolean }) {
   const confirm = useConfirm()
-  const [members, setMembers] = useState(teamRoster)
+  const [roster, setRoster] = useState(teamRoster)
+  const schedules = useDemoSchedules()
+  const members = useMemo(() => roster.map((member) => {
+    const schedule = schedules[member.id]
+    return schedule ? { ...member, schedule } : member
+  }), [roster, schedules])
   const [powerUsers, setPowerUsers] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
@@ -102,12 +109,12 @@ export function TeamOverview({ canGrantPower = false }: { canGrantPower?: boolea
       tone: action.danger ? 'danger' : 'primary',
     })
     if (!ok) return
-    setMembers((current) => current.map((m) => (m.id === member.id ? { ...m, status: action.to } : m)))
+    setRoster((current) => current.map((m) => (m.id === member.id ? { ...m, status: action.to } : m)))
     setAnnouncement(`${member.name} is now ${action.to}.`)
   }
 
   function saveSchedule(member: TeamMember, schedule: Schedule) {
-    setMembers((current) => current.map((m) => (m.id === member.id ? { ...m, schedule } : m)))
+    saveDemoSchedule(member.id, schedule)
     setAnnouncement(`Saved the schedule for ${member.name}.`)
   }
 
@@ -172,6 +179,7 @@ export function TeamOverview({ canGrantPower = false }: { canGrantPower?: boolea
                 <th scope="col" className="px-4 py-3 font-bold">Department</th>
                 <th scope="col" className="px-4 py-3 font-bold">Position</th>
                 <th scope="col" className="px-4 py-3 font-bold">Role</th>
+                <th scope="col" className="px-4 py-3 font-bold">Manager</th>
                 <th scope="col" className="px-4 py-3 font-bold">Schedule</th>
                 <th scope="col" className="px-4 py-3 font-bold">Status</th>
                 <th scope="col" className="px-5 py-3 text-right font-bold sm:px-6">Actions</th>
@@ -189,6 +197,7 @@ export function TeamOverview({ canGrantPower = false }: { canGrantPower?: boolea
                     <td className="px-4 py-4 text-[#111111]/70">{member.department}</td>
                     <td className="px-4 py-4 text-[#111111]/70">{member.position}</td>
                     <td className="px-4 py-4"><StatusBadge tone={isPower(member) ? 'dark' : member.role === 'Employee' ? 'neutral' : 'blue'}>{roleLabel(member)}</StatusBadge></td>
+                    <td className="px-4 py-4 text-[#111111]/70">{managerName(member) ?? '—'}</td>
                     <td className="px-4 py-4 text-[#111111]/70">
                       <span className="block font-medium text-[#111111]">{workingDaysLabel(member.schedule)}</span>
                       <span className="block text-xs">{hoursLabel(member.schedule)}</span>
@@ -225,7 +234,7 @@ export function TeamOverview({ canGrantPower = false }: { canGrantPower?: boolea
                 )
               })}
               {visible.length === 0 && (
-                <tr><td colSpan={7} className="px-6 py-12 text-center text-sm text-[#111111]/50">No one matches these filters.</td></tr>
+                <tr><td colSpan={8} className="px-6 py-12 text-center text-sm text-[#111111]/50">No one matches these filters.</td></tr>
               )}
             </tbody>
           </table>

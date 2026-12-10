@@ -9,7 +9,7 @@ type AttendanceRecord = {
 }
 
 type AttendanceResult =
-  | { status: 'ready'; records: AttendanceRecord[]; openClockIn: string | null }
+  | { status: 'ready'; records: AttendanceRecord[]; open: Pick<AttendanceRecord, 'id' | 'clock_in_at'> | null }
   | { status: 'not-configured' | 'unavailable' }
 
 export async function getAttendance(organizationId: string, userId: string): Promise<AttendanceResult> {
@@ -34,7 +34,7 @@ export async function getAttendance(organizationId: string, userId: string): Pro
     return {
       status: 'ready',
       records: history.data ?? [],
-      openClockIn: open.data?.clock_in_at ?? null,
+      open: open.data ? { id: open.data.id, clock_in_at: open.data.clock_in_at } : null,
     }
   } catch {
     return { status: 'unavailable' }

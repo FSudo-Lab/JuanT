@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { demoClockInstant, demoTimeZone } from '@/lib/demo/scenario'
 import Link from 'next/link'
 import { Clock3, FilePlus2, LogOut, MapPin } from 'lucide-react'
 import { useConfirm } from '@/components/dashboard/confirm-dialog'
@@ -13,8 +14,8 @@ type LocationState =
 
 type Session = { timeIn: Date | null; timeOut: Date | null }
 
-const timeFormat: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }
-const shortTime: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: true }
+const shortTime: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: demoTimeZone }
+const timeFormat: Intl.DateTimeFormatOptions = { ...shortTime, second: '2-digit' }
 
 function formatDuration(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000))
@@ -25,14 +26,15 @@ function formatDuration(ms: number) {
 }
 
 export function TimeClock() {
-  const [now, setNow] = useState<Date | null>(null)
+  const [now, setNow] = useState(() => demoClockInstant(0))
+  const started = useRef(0)
   const [location, setLocation] = useState<LocationState>({ state: 'locating' })
   const [session, setSession] = useState<Session>({ timeIn: null, timeOut: null })
   const confirm = useConfirm()
 
   useEffect(() => {
-    setNow(new Date())
-    const id = window.setInterval(() => setNow(new Date()), 1000)
+    started.current = performance.now()
+    const id = window.setInterval(() => setNow(demoClockInstant(performance.now() - started.current)), 1000)
     return () => window.clearInterval(id)
   }, [])
 
@@ -60,20 +62,20 @@ export function TimeClock() {
     const timingOut = Boolean(session.timeIn)
     const ok = await confirm({
       title: timingOut ? 'Would you like to time out now?' : 'Would you like to time in now?',
-      description: timingOut ? 'You can only time out once per day.' : 'Your current time and location will be recorded.',
+      description: timingOut ? 'You can only time out once per day.' : 'This uses the date and time shown in the demo clock.',
       confirmLabel: timingOut ? 'Yes, time out' : 'Yes, time in',
       tone: timingOut ? 'danger' : 'primary',
     })
     if (!ok) return
-    const stamp = new Date()
+    const stamp = demoClockInstant(performance.now() - started.current)
     if (!session.timeIn) setSession({ timeIn: stamp, timeOut: null })
     else if (!session.timeOut) setSession({ ...session, timeOut: stamp })
   }
 
-  const day = now?.toLocaleDateString('en-US', { day: '2-digit' }) ?? '--'
-  const month = now?.toLocaleDateString('en-US', { month: 'short' }).toUpperCase() ?? '---'
-  const weekday = now?.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase() ?? '---'
-  const clock = now?.toLocaleTimeString('en-US', timeFormat) ?? '--:--:-- --'
+  const day = now.toLocaleDateString('en-US', { day: '2-digit', timeZone: demoTimeZone })
+  const month = now.toLocaleDateString('en-US', { month: 'short', timeZone: demoTimeZone })
+  const weekday = now.toLocaleDateString('en-US', { weekday: 'short', timeZone: demoTimeZone })
+  const clock = now.toLocaleTimeString('en-US', timeFormat)
 
   const locationLabel =
     location.state === 'ready'
@@ -95,7 +97,7 @@ export function TimeClock() {
               <span>{weekday}</span>
             </span>
           </div>
-          <time className="text-3xl font-semibold tabular-nums tracking-[-0.04em] sm:text-4xl" aria-live="off" suppressHydrationWarning>
+          <time className="text-3xl font-semibold tabular-nums tracking-[-0.04em] sm:text-4xl" dateTime={now.toISOString()} aria-live="off">
             {clock}
           </time>
           <button
@@ -142,7 +144,7 @@ export function TimeClock() {
           <span>In {session.timeIn.toLocaleTimeString('en-US', shortTime)}</span>
           {session.timeOut && <span>Out {session.timeOut.toLocaleTimeString('en-US', shortTime)}</span>}
           <span className="text-[#111111]">
-            Elapsed {formatDuration((session.timeOut ?? now ?? session.timeIn).getTime() - session.timeIn.getTime())}
+            Elapsed {formatDuration((session.timeOut ?? now).getTime() - session.timeIn.getTime())}
           </span>
         </div>
       )}

@@ -38,7 +38,7 @@ const performanceTrend = [
 const views = {
   attendance: {
     label: 'Attendance',
-    title: 'Hours logged per week',
+    title: 'Historical hours logged per week',
     summary: [
       ['Avg / week', '41.2h'],
       ['On-time rate', '88%'],

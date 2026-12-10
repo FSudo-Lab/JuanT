@@ -3,7 +3,8 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: 'Leave' }
 import { PageIntro, Panel, PrimaryButton, ProgressBar, StatusBadge, statusTone } from '@/components/dashboard/primitives'
-import { leaveBalances, leaveHistory } from '@/lib/demo/employee-data'
+import { demoLeaveDates, demoLeaveRequests, leaveBalances } from '@/lib/demo/employee-data'
+import { demoDate } from '@/lib/demo/scenario'
 import { requireEmployee } from '@/lib/config/roles'
 
 export default async function LeavePage({ params }: { params: Promise<{ role: string }> }) {
@@ -32,7 +33,7 @@ export default async function LeavePage({ params }: { params: Promise<{ role: st
           )
         })}
       </section>
-      <Panel title="Leave history" description="2026 calendar year">
+      <Panel title="Leave requests" description="Upcoming requests and leave history in this demo">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
             <thead className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#111111]/50">
@@ -40,15 +41,17 @@ export default async function LeavePage({ params }: { params: Promise<{ role: st
                 <th scope="col" className="px-5 py-3 font-bold sm:px-6">Type</th>
                 <th scope="col" className="px-5 py-3 font-bold">Dates</th>
                 <th scope="col" className="px-5 py-3 font-bold">Days</th>
+                <th scope="col" className="px-5 py-3 font-bold">Timing</th>
                 <th scope="col" className="px-5 py-3 font-bold sm:px-6">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#111111]/15">
-              {leaveHistory.map((leave) => (
-                <tr key={leave.dates}>
+              {demoLeaveRequests.map((leave) => (
+                <tr key={leave.id}>
                   <td className="px-5 py-4 font-semibold sm:px-6">{leave.type}</td>
-                  <td className="px-5 py-4 text-[#111111]/70">{leave.dates}</td>
+                  <td className="px-5 py-4 text-[#111111]/70">{demoLeaveDates(leave)}</td>
                   <td className="px-5 py-4">{leave.days}</td>
+                  <td className="px-5 py-4">{leave.start >= demoDate ? 'Upcoming' : leave.end >= demoDate ? 'Current' : 'History'}</td>
                   <td className="px-5 py-4 sm:px-6"><StatusBadge tone={statusTone(leave.status)}>{leave.status}</StatusBadge></td>
                 </tr>
               ))}
