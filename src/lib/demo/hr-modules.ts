@@ -1,3 +1,9 @@
+import { demoLeaveDates, demoVacationRequest } from './employee-data'
+import { demoCalendar, demoCutoffLabel, demoDate, demoPayDateLabel, formatDemoDate } from './scenario'
+import { demoEmployee, hoursLabel, workingDaysLabel } from './team-roster'
+
+const nextHoliday = demoCalendar.upcomingHolidays[0]
+
 export type HrRow = Record<string, string> & { id: string; status: string }
 export type HrColumn = { key: string; label: string }
 export type HrField = { name: string; label: string; type?: 'text' | 'date' | 'number' | 'select'; options?: string[] }
@@ -45,7 +51,8 @@ export const hrModules: HrModule[] = [
         { key: 'filed', label: 'Filed' },
       ],
       rows: [
-        { id: 'a1', request: 'Vacation leave · Oct 22–26', employee: 'Alex Cruz', type: 'Leave', filed: 'Oct 8', status: 'Pending' },
+        { id: 'a1', request: demoVacationRequest.type + ' · ' + demoLeaveDates(demoVacationRequest),
+          employee: demoEmployee.name, type: 'Leave', filed: formatDemoDate(demoVacationRequest.filed), status: demoVacationRequest.status },
         { id: 'a2', request: 'Overtime · 2.5h', employee: 'Bea Ramos', type: 'Overtime', filed: 'Oct 9', status: 'Pending' },
         { id: 'a3', request: 'Manual time-in · Oct 7', employee: 'Carlo Dizon', type: 'Attendance', filed: 'Oct 9', status: 'Pending' },
         { id: 'a4', request: 'Transport reimbursement', employee: 'Dana Lim', type: 'Reimbursement', filed: 'Oct 9', status: 'Pending' },
@@ -78,7 +85,8 @@ export const hrModules: HrModule[] = [
         { key: 'type', label: 'Type' },
       ],
       rows: [
-        { id: 'e1', name: 'Alex Cruz', empNo: 'JT-0142', department: 'Engineering', position: 'Frontend Engineer', type: 'Regular', status: 'Active' },
+        { id: demoEmployee.id, name: demoEmployee.name, empNo: demoEmployee.empNo, department: demoEmployee.department,
+          position: demoEmployee.position, type: 'Regular', status: demoEmployee.status },
         { id: 'e2', name: 'Bea Ramos', empNo: 'JT-0118', department: 'Operations', position: 'Ops Specialist', type: 'Regular', status: 'Active' },
         { id: 'e3', name: 'Carlo Dizon', empNo: 'JT-0201', department: 'Sales', position: 'Account Executive', type: 'Probationary', status: 'Probation' },
         { id: 'e4', name: 'Dana Lim', empNo: 'JT-0097', department: 'Finance', position: 'Payroll Officer', type: 'Regular', status: 'Active' },
@@ -183,7 +191,7 @@ export const hrModules: HrModule[] = [
         { key: 'updated', label: 'Last updated' },
       ],
       rows: [
-        { id: 'f1', employee: 'Alex Cruz', missing: '—', completion: '12 / 12', updated: 'Oct 2', status: 'Complete' },
+        { id: 'f1', employee: demoEmployee.name, missing: '—', completion: '12 / 12', updated: 'Oct 2', status: 'Complete' },
         { id: 'f2', employee: 'Carlo Dizon', missing: 'NBI clearance, TIN', completion: '10 / 12', updated: 'Oct 7', status: 'Incomplete' },
         { id: 'f3', employee: 'Enzo Reyes', missing: 'Diploma', completion: '11 / 12', updated: 'Oct 9', status: 'For review' },
         { id: 'f4', employee: 'Bea Ramos', missing: '—', completion: '12 / 12', updated: 'Sep 18', status: 'Complete' },
@@ -331,7 +339,7 @@ export const hrModules: HrModule[] = [
       ],
       rows: [
         { id: 'n1', hire: 'Lia Mendoza', role: 'Ops Specialist', start: 'Oct 1', checklist: '9 / 12', buddy: 'Bea Ramos', status: 'In progress' },
-        { id: 'n2', hire: 'Enzo Reyes', role: 'QA Analyst', start: 'Sep 15', checklist: '12 / 12', buddy: 'Alex Cruz', status: 'Completed' },
+        { id: 'n2', hire: 'Enzo Reyes', role: 'QA Analyst', start: 'Sep 15', checklist: '12 / 12', buddy: demoEmployee.name, status: 'Completed' },
         { id: 'n3', hire: 'Jasmine Ong', role: 'Product Designer', start: 'Oct 20', checklist: '0 / 12', buddy: 'Miguel Santos', status: 'Not started' },
         { id: 'n4', hire: 'Carlo Dizon', role: 'Account Executive', start: 'Sep 22', checklist: '10 / 12', buddy: 'Rico Villanueva', status: 'In progress' },
       ],
@@ -356,7 +364,7 @@ export const hrModules: HrModule[] = [
     group: 'Time & Attendance',
     label: 'Attendance Management',
     title: 'Attendance management',
-    description: 'Live view of who’s in, who’s late, and attendance exceptions to resolve.',
+    description: 'Scenario-day check-ins, late arrivals, and attendance exceptions.',
     stats: [
       { label: 'Checked in today', value: '42', hint: 'of 48 scheduled' },
       { label: 'Late', value: '03' },
@@ -376,8 +384,8 @@ export const hrModules: HrModule[] = [
       ],
     },
     table: {
-      title: 'Today · Oct 10',
-      description: 'Time records synced from the time clock',
+      title: 'Today · ' + formatDemoDate(demoDate),
+      description: 'Sample attendance for the scenario date',
       columns: [
         { key: 'employee', label: 'Employee' },
         { key: 'department', label: 'Department' },
@@ -386,7 +394,7 @@ export const hrModules: HrModule[] = [
         { key: 'location', label: 'Location' },
       ],
       rows: [
-        { id: 't1', employee: 'Alex Cruz', department: 'Engineering', in: '08:24 AM', out: '—', location: 'Makati HQ', status: 'On time' },
+        { id: 't1', employee: demoEmployee.name, department: demoEmployee.department, in: '—', out: '—', location: '—', status: 'Not checked in' },
         { id: 't2', employee: 'Bea Ramos', department: 'Operations', in: '08:51 AM', out: '—', location: 'Remote', status: 'Late' },
         { id: 't3', employee: 'Carlo Dizon', department: 'Sales', in: '—', out: '—', location: '—', status: 'Absent' },
         { id: 't4', employee: 'Dana Lim', department: 'Finance', in: '08:12 AM', out: '—', location: 'Makati HQ', status: 'On time' },
@@ -419,7 +427,7 @@ export const hrModules: HrModule[] = [
         { key: 'location', label: 'Setup' },
       ],
       rows: [
-        { id: 's1', shift: 'Day shift', hours: '08:30 – 17:30', days: 'Mon – Fri', assigned: '31', location: 'Hybrid', status: 'Active' },
+        { id: 's1', shift: 'Day shift', hours: hoursLabel(demoEmployee.schedule), days: workingDaysLabel(demoEmployee.schedule), assigned: '31', location: 'Hybrid', status: 'Active' },
         { id: 's2', shift: 'Mid shift', hours: '12:00 – 21:00', days: 'Mon – Fri', assigned: '10', location: 'Onsite', status: 'Active' },
         { id: 's3', shift: 'Night shift', hours: '22:00 – 07:00', days: 'Mon – Fri', assigned: '7', location: 'Onsite', status: 'Active' },
         { id: 's4', shift: 'Weekend support', hours: '09:00 – 18:00', days: 'Sat – Sun', assigned: '0', location: 'Remote', status: 'Draft' },
@@ -462,7 +470,8 @@ export const hrModules: HrModule[] = [
         { key: 'days', label: 'Days' },
       ],
       rows: [
-        { id: 'l1', employee: 'Alex Cruz', type: 'Vacation', dates: 'Oct 22 – 26', days: '5', status: 'Pending' },
+        { id: 'l1', employee: demoEmployee.name, type: demoVacationRequest.type,
+          dates: demoLeaveDates(demoVacationRequest), days: String(demoVacationRequest.days), status: demoVacationRequest.status },
         { id: 'l2', employee: 'Gino Navarro', type: 'Sick', dates: 'Oct 13', days: '1', status: 'Pending' },
         { id: 'l3', employee: 'Faye Tan', type: 'Vacation', dates: 'Oct 9 – 11', days: '3', status: 'Approved' },
         { id: 'l4', employee: 'Hana Uy', type: 'Emergency', dates: 'Oct 15', days: '1', status: 'Pending' },
@@ -481,12 +490,12 @@ export const hrModules: HrModule[] = [
     stats: [
       { label: 'Pending', value: '05' },
       { label: 'OT hours this cutoff', value: '46.5' },
-      { label: 'Holiday work', value: '03', hint: 'Next: Nov 1' },
+      { label: 'Holiday work', value: '03', hint: nextHoliday ? 'Next: ' + formatDemoDate(nextHoliday.date) : undefined },
       { label: 'Est. OT cost', value: '₱38,420' },
     ],
     table: {
       title: 'Overtime filings',
-      description: 'Oct 1 – 15 cutoff',
+      description: demoCutoffLabel ? demoCutoffLabel + ' cutoff' : 'Historical overtime filings',
       columns: [
         { key: 'employee', label: 'Employee' },
         { key: 'date', label: 'Date' },
@@ -496,7 +505,7 @@ export const hrModules: HrModule[] = [
       ],
       rows: [
         { id: 'ot1', employee: 'Bea Ramos', date: 'Oct 9', type: 'Regular OT', hours: '2.5', reason: 'Month-end inventory', status: 'Pending' },
-        { id: 'ot2', employee: 'Alex Cruz', date: 'Oct 9', type: 'Regular OT', hours: '1.0', reason: 'Release support', status: 'Pending' },
+        { id: 'ot2', employee: demoEmployee.name, date: 'Oct 9', type: 'Regular OT', hours: '1.0', reason: 'Release support', status: 'Pending' },
         { id: 'ot3', employee: 'Gino Navarro', date: 'Oct 4', type: 'Rest day', hours: '6.0', reason: 'Server migration', status: 'Approved' },
         { id: 'ot4', employee: 'Dana Lim', date: 'Oct 8', type: 'Regular OT', hours: '3.0', reason: 'Payroll run', status: 'Pending' },
         { id: 'ot5', employee: 'Carlo Dizon', date: 'Oct 2', type: 'Regular OT', hours: '2.0', reason: 'Client demo', status: 'Declined' },
@@ -511,7 +520,7 @@ export const hrModules: HrModule[] = [
     title: 'Payroll',
     description: 'Prepare, process, and release payroll per cutoff.',
     stats: [
-      { label: 'Next pay date', value: 'Oct 15' },
+      { label: 'Next pay date', value: demoPayDateLabel },
       { label: 'Gross this cutoff', value: '₱1.92M' },
       { label: 'Net this cutoff', value: '₱1.54M' },
       { label: 'Employees', value: '48' },
@@ -525,7 +534,7 @@ export const hrModules: HrModule[] = [
         { label: 'Aug 16–31', value: 1495 },
         { label: 'Sep 1–15', value: 1510 },
         { label: 'Sep 16–30', value: 1528 },
-        { label: 'Oct 1–15', value: 1540 },
+        ...(demoCutoffLabel ? [{ label: demoCutoffLabel, value: 1540 }] : []),
       ],
     },
     table: {
@@ -539,7 +548,7 @@ export const hrModules: HrModule[] = [
         { key: 'payDate', label: 'Pay date' },
       ],
       rows: [
-        { id: 'p1', cutoff: 'Oct 1 – 15', employees: '48', gross: '₱1,921,400', net: '₱1,540,210', payDate: 'Oct 15', status: 'Draft' },
+        ...(demoCutoffLabel ? [{ id: 'p1', cutoff: demoCutoffLabel, employees: '48', gross: '₱1,921,400', net: '₱1,540,210', payDate: demoPayDateLabel, status: 'Draft' }] : []),
         { id: 'p2', cutoff: 'Sep 16 – 30', employees: '47', gross: '₱1,905,800', net: '₱1,528,330', payDate: 'Sep 30', status: 'Released' },
         { id: 'p3', cutoff: 'Sep 1 – 15', employees: '47', gross: '₱1,884,100', net: '₱1,510,045', payDate: 'Sep 15', status: 'Released' },
       ],
@@ -584,7 +593,7 @@ export const hrModules: HrModule[] = [
         { id: 'ln1', employee: 'Dana Lim', type: 'Reimbursement', amount: '₱1,850', terms: 'One-time', filed: 'Oct 9', status: 'Pending' },
         { id: 'ln2', employee: 'Gino Navarro', type: 'Company loan', amount: '₱40,000', terms: '12 months', filed: 'Oct 6', status: 'Pending' },
         { id: 'ln3', employee: 'Bea Ramos', type: 'SSS salary loan', amount: '₱25,000', terms: '24 months', filed: 'Sep 12', status: 'Approved' },
-        { id: 'ln4', employee: 'Alex Cruz', type: 'Reimbursement', amount: '₱3,200', terms: 'One-time', filed: 'Oct 1', status: 'Paid' },
+        { id: 'ln4', employee: demoEmployee.name, type: 'Reimbursement', amount: '₱3,200', terms: 'One-time', filed: 'Oct 1', status: 'Paid' },
         { id: 'ln5', employee: 'Hana Uy', type: 'Pag-IBIG loan', amount: '₱18,000', terms: '24 months', filed: 'Oct 8', status: 'Pending' },
       ],
     },
@@ -658,7 +667,7 @@ export const hrModules: HrModule[] = [
         { key: 'rating', label: 'Rating' },
       ],
       rows: [
-        { id: 'k1', employee: 'Alex Cruz', reviewer: 'Miguel Santos', score: '4.4', rating: 'Exceeds', status: 'In review' },
+        { id: 'k1', employee: demoEmployee.name, reviewer: 'Miguel Santos', score: '4.4', rating: 'Exceeds', status: 'In review' },
         { id: 'k2', employee: 'Bea Ramos', reviewer: 'COO', score: '4.1', rating: 'Meets', status: 'Completed' },
         { id: 'k3', employee: 'Carlo Dizon', reviewer: 'Rico Villanueva', score: '—', rating: '—', status: 'Not started' },
         { id: 'k4', employee: 'Dana Lim', reviewer: 'CFO', score: '4.2', rating: 'Meets', status: 'In review' },

@@ -552,3 +552,56 @@ Headless Edge saved each synthetic PDF at 1440 × 900 desktop and 390 × 844 mob
 - Aligned the 48 px controls in paired rows so inline errors and schedule status text do not stretch neighboring inputs. The form stacks on narrow screens and uses two columns when the card has room.
 - Editing a field clears its previous validation message while retaining values and keyboard focus. Verified the synthetic address `qa-demo@example.invalid` passes format validation.
 - TypeScript and diff checks passed. Edge verified layouts at 320, 390, 768, 1024, and 1440 px, plus alignment with a wrapped validation error. The existing booking, stale-slot retry, approval, and in-app notification checks passed again.
+
+## J-11 — Make dates and employee details consistent across the demo
+
+- Priority: Medium. Type: Confirmed content/data inconsistency.
+- Ticket branch: `bug/J-11`. Base: `development` at `799ef56`.
+- Evidence: The demo clock followed the device date, while Schedule and Payroll used October fixtures. Alex's employee profile used a different ID, job title, department, manager, and shift from HR Employee Management.
+
+### Implementation
+
+- Fix the scenario at Friday, October 9, 2026, 10:00 AM Asia/Manila. Display the date and timezone in the demo shell. Use it to derive the October 12–18 week, upcoming leave and holidays, and the October 15 payday.
+- Run Time In and Time Out against the scenario clock. Separate the scenario day's empty attendance row and future scheduled rows from the historical attendance data. Keep paid payslips, leave history, and upcoming requests distinguishable.
+- Use the existing roster for Alex Cruz (JT-0142, Frontend Engineer, Engineering, Employee, reporting to Jordan Velasco). The shared default shift is Monday–Friday, 08:30–17:30. Profile, HR, and related sample records consume the same identity.
+- Store HR schedule edits in the demo browser so the Employee dashboard, My Schedule, and other open demo views in that browser reflect the same change. Baseline fixture changes flow to dependent screens. The reporting manager is resolved by roster ID.
+- Keep the prototype in `src/app/_demo` under the existing J-01 boundary. J-26 continues to own the shared demo entry point.
+
+### Files changed
+
+- `src/lib/demo/scenario.ts` and `src/lib/demo/scenario.test.mjs` define the Manila reference and date boundary regressions.
+- `src/lib/demo/team-roster.ts`, `src/lib/demo/schedule-overrides.ts`, `src/lib/demo/employee-data.ts`, `src/lib/demo/employee-files.ts`, `src/lib/demo/attendance-records.ts`, and `src/lib/demo/hr-modules.ts` share roster, schedule, attendance, leave, and payroll fixtures.
+- `src/app/_demo/dashboard/[role]/layout.tsx`, `page.tsx`, `documents/page.tsx`, `leave/page.tsx`, `notifications/page.tsx`, `payroll/page.tsx`, `performance/page.tsx`, `profile/page.tsx`, and `schedule/page.tsx` render the consistent snapshot.
+- `src/features/employee/components/demo-employee-schedule.tsx`, `time-clock.tsx`, `ask-juan-chat.tsx`, and `dashboard-insights-chart.tsx` use the scenario and label historical hours.
+- `src/features/hr/components/team-overview.tsx` displays the manager and saves shared browser-local schedule edits.
+- `docs/context-file-tickets.md` records the implementation and verification.
+
+### Verification and handoff
+
+- TypeScript and `git diff --check` passed. All 32 tests passed, including five J-11 tests for Manila midnight, week rollover, date selection, and the simulation clock.
+- Edge passed the Employee and HR comparisons, the fixed clock in a Los Angeles browser timezone, and Time In/Out. Verified leave history, upcoming holidays, and payroll labels. My Schedule fit at 320 px.
+- Saving a changed shift in HR updated the Employee dashboard and a second, already-open My Schedule view. The new shift remained after revisiting views in the same browser. A disposable edit to the shared name, employee ID, and position propagated across the tested records. The baseline fixture was restored afterward.
+- Removed the temporary QA route and verified the delivered prototype URLs return 404. The signed-out account route redirected to Sign in, and the J-07 booking page returned 200.
+- No database or API changes. The developer's confirmation of the canonical demo fixtures remains pending. Repeat shared demo QA when J-26 provides the approved entry point.
+
+### Signed-in workspace implementation
+
+- The active delivery uses the authenticated Employee and HR portals, following the demo layout. The prior sections record prototype-only verification. Use real company dates and records. Date, time, and shift digits use tabular figures, and the shared workspace date uses Asia/Manila.
+- Employee dashboard, My Schedule, My Profile, and Payroll read the assigned shifts, approved or pending upcoming leave, holiday policy calendar, employee identity, and next configured pay date. Paid payslip history stays separate. HR Employee Management reads the same employees and supports editing one weekday shift at a time.
+- Employee and HR attendance support Time In and Time Out against the existing attendance records. The account and company checks run in the database. Time Out matches the open record ID, so a retry cannot close a later shift. The existing attendance table and Time In RPC names are retained for compatibility.
+- The required setup is `docs/j-11-workspace-data.sql`. The draft creates missing attendance setup and adds staff detail, weekly shift, and workspace pay date tables. It reuses the company, membership, employee, department, leave, and HR calendar data. Apply the reviewed SQL in the designated environment before shared QA. Populate actual names, positions, reporting assignments and pay dates through the authorized data owner. Schedule edits are available in HR after the employee record is linked. No employee or payroll data is seeded by the draft.
+- Live files changed include the two authenticated workspace routes, Employee overview, schedule, leave and file views, workspace profile and payday panels, HR roster and shift editor/action, workspace attendance UI/actions, Supabase attendance/staff/calendar queries, workspace date helpers and tests, the SQL draft and this context.
+- TypeScript, diff checks, and all 36 tests passed. Local PostgreSQL checks passed for authorized and denied reads and saves, company isolation, overnight shifts, historical attendance, Time In/Out, and stale retry handling. The draft was applied twice to the local fixture.
+- Edge verified profile and roster consistency, shift edits reflecting in Employee views, Manila dates in a Los Angeles browser, tabular digits, and Employee/HR Time In/Out persisted after reload. Checked schedule, roster, and Time In layout at 320 px. Signed-out and cross-company routes remained restricted.
+- Shared-environment application and verification of authorized company data are pending.
+
+### Employee Management UI revision
+
+- Use rounded employee cards with separate details and weekly schedules. Search retains its company scope and has a clear-search action.
+- Open the schedule editor in a responsive dialog with keyboard-selectable weekdays, full-size time fields, tabular digits, and inline save or error feedback. Escape closes the dialog and returns focus to its trigger.
+- Edge checks passed at 320, 390, 1024, and 1440 px. Keyboard day selection, form validation, input retention, search reset, shift save, and removal passed. The signed-in Employee schedule reflected both HR changes.
+- The revision changes the roster and schedule editor components. It uses the existing schedule action and database setup.
+- Unassigned weekdays suggest 08:00–17:00 as editable draft values. Roster search submits from the keyboard. Edge verified that stored shifts take precedence, suggestions stay unsaved until submission, and desktop/mobile keyboard search works.
+- Weekly schedule entries use compact, wrapping day-and-time pairs. Edge verified adjacent labels and no horizontal overflow from 320 to 1440 px.
+- Align the employee details and schedule panels on wide screens, center the details vertically, and stack both panels at narrow widths. Edge verified the signed-in HR roster layout, compact shift labels, and schedule editor at 320, 390, 900, 1024, and 1440 px.
+- Final PR preparation passed TypeScript, diff checks, and 31 tests for the signed-in workspace and existing employee request flows.

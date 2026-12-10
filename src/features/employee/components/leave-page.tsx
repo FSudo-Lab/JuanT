@@ -25,7 +25,7 @@ export async function LeavePage({ organizationId, userId, page }: { organization
               {history.rows.map(request => (
                 <tr key={request.id} role="row">
                   <th role="rowheader" scope="row" className="px-5 py-4 font-semibold">{String(request.details.leave_type)}</th>
-                  <td role="cell" data-wide className="px-5 py-4"><TableCellLabel>Dates</TableCellLabel>{date(request.details.start_date)} – {date(request.details.end_date)}</td>
+                  <td role="cell" data-wide className="px-5 py-4 tabular-nums"><TableCellLabel>Dates</TableCellLabel>{date(request.details.start_date)} – {date(request.details.end_date)}</td>
                   <td role="cell" className="px-5 py-4"><TableCellLabel>Days</TableCellLabel>{request.leave_days ?? <span title="This request predates saved leave-day calculations">Not recorded</span>}</td>
                   <td role="cell" className="px-5 py-4"><TableCellLabel>Status</TableCellLabel><StatusBadge tone={statusTone(request.status)}>{request.status}</StatusBadge></td>
                 </tr>

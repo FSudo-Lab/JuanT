@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
+import { demoEmployee, managerName } from '@/lib/demo/team-roster'
 
 export const metadata: Metadata = { title: 'Performance' }
 import { ArrowRight } from 'lucide-react'
@@ -17,7 +18,7 @@ const kpis = [
 ]
 
 const feedback = [
-  { from: 'Maria Santos', role: 'Manager', date: 'Sep 30', message: 'Great job leading the onboarding research. The synthesis made prioritization much easier for the team.' },
+  { from: managerName(demoEmployee) ?? 'Manager', role: 'Manager', date: 'Sep 30', message: 'Great job leading the onboarding research. The synthesis made prioritization much easier for the team.' },
   { from: 'Paolo Garcia', role: 'Engineering Lead', date: 'Sep 18', message: 'Handoffs have been very clear. Specs for edge cases saved us a lot of back and forth.' },
 ]
 

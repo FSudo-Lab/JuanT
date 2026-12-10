@@ -65,14 +65,17 @@ export function workingDaysLabel(schedule: Schedule) {
   return working.map((key) => dayLabels[key].short).join(', ')
 }
 
+export function shiftLabel(day: DaySchedule) {
+  if (!day.working) return 'Rest day'
+  const first = day.shift.start + '–' + day.shift.end
+  return day.split ? first + ' · ' + day.second.start + '–' + day.second.end : first
+}
+
 export function hoursLabel(schedule: Schedule) {
   const working = dayKeys.filter((key) => schedule.days[key].working).map((key) => schedule.days[key])
   if (working.length === 0) return 'Off all week'
-  const signature = (d: DaySchedule) => `${d.shift.start}-${d.shift.end}-${d.split ? `${d.second.start}-${d.second.end}` : ''}`
-  if (!working.every((d) => signature(d) === signature(working[0]))) return 'Varies by day'
-  const d = working[0]
-  const first = `${formatTime(d.shift.start)} – ${formatTime(d.shift.end)}`
-  return d.split ? `${first} · ${formatTime(d.second.start)} – ${formatTime(d.second.end)}` : first
+  const first = shiftLabel(working[0])
+  return working.every((day) => shiftLabel(day) === first) ? first : 'Varies by day'
 }
 
 export type TeamMember = {
@@ -82,6 +85,8 @@ export type TeamMember = {
   email: string
   department: string
   position: string
+  managerId?: string
+  remoteDays?: readonly DayKey[]
   role: TeamRole
   status: 'Active' | 'Probation' | 'Inactive'
   schedule: Schedule
@@ -90,11 +95,22 @@ export type TeamMember = {
 export const weekdays: DayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri']
 const standard = makeSchedule(weekdays, '08:30', '17:30')
 
+const engineeringManager: TeamMember = {
+  id: 'm1', name: 'Jordan Velasco', empNo: 'JT-0021', email: 'jordan.velasco@juant.demo',
+  department: 'Engineering', position: 'Engineering Manager', role: 'Employee', status: 'Active', schedule: standard,
+}
+
+export const demoEmployee: TeamMember = {
+  id: 'e1', name: 'Alex Cruz', empNo: 'JT-0142', email: 'alex.cruz@juant.demo', department: 'Engineering',
+  position: 'Frontend Engineer', managerId: engineeringManager.id, remoteDays: ['wed', 'fri'],
+  role: 'Employee', status: 'Active', schedule: standard,
+}
+
 export const teamRoster: TeamMember[] = [
-  { id: 'm1', name: 'Jordan Velasco', empNo: 'JT-0021', email: 'jordan.velasco@juant.demo', department: 'Engineering', position: 'Engineering Manager', role: 'Employee', status: 'Active', schedule: standard },
+  engineeringManager,
   { id: 'hr1', name: 'Taylor Morgan', empNo: 'JT-0034', email: 'taylor.morgan@juant.demo', department: 'People & Culture', position: 'HR Administrator', role: 'HR', status: 'Active', schedule: standard },
   { id: 'e6', name: 'Faye Tan', empNo: 'JT-0065', email: 'faye.tan@juant.demo', department: 'People & Culture', position: 'HR Generalist', role: 'HR', status: 'Inactive', schedule: standard },
-  { id: 'e1', name: 'Alex Cruz', empNo: 'JT-0142', email: 'alex.cruz@juant.demo', department: 'Engineering', position: 'Frontend Engineer', role: 'Employee', status: 'Active', schedule: standard },
+  demoEmployee,
   { id: 'e2', name: 'Bea Ramos', empNo: 'JT-0118', email: 'bea.ramos@juant.demo', department: 'Operations', position: 'Ops Specialist', role: 'Employee', status: 'Active', schedule: makeSchedule([...weekdays, 'sat'], '08:30', '17:30', { sat: { shift: { start: '08:00', end: '12:00' } } }) },
   { id: 'e3', name: 'Carlo Dizon', empNo: 'JT-0201', email: 'carlo.dizon@juant.demo', department: 'Sales', position: 'Account Executive', role: 'Employee', status: 'Probation', schedule: makeSchedule(weekdays, '09:00', '18:00') },
   { id: 'e4', name: 'Dana Lim', empNo: 'JT-0097', email: 'dana.lim@juant.demo', department: 'Finance', position: 'Payroll Officer', role: 'Employee', status: 'Active', schedule: standard },
@@ -103,8 +119,6 @@ export const teamRoster: TeamMember[] = [
   { id: 'e8', name: 'Noah Reyes', empNo: 'JT-0177', email: 'noah.reyes@juant.demo', department: 'Sales', position: 'Sales Associate', role: 'Employee', status: 'Active', schedule: standard },
 ]
 
-export function formatTime(value: string) {
-  const [h, m] = value.split(':').map(Number)
-  const suffix = h >= 12 ? 'PM' : 'AM'
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${suffix}`
+export function managerName(member: TeamMember) {
+  return teamRoster.find(({ id }) => id === member.managerId)?.name
 }

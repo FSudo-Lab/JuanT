@@ -1,3 +1,7 @@
+import { demoLeaveRequests } from './employee-data'
+import { demoDate, demoHolidays, demoWeekday } from './scenario'
+import { dayKeys, dayLabels, demoEmployee, dayMinutes } from './team-roster'
+
 export type RecordType = 'Regular' | 'Rest Day' | 'Holiday' | 'Leave' | 'Absent'
 export type RecordStatus = 'On time' | 'Late' | 'Undertime' | 'Approved'
 
@@ -31,19 +35,12 @@ export type ManualRequest = {
   status: 'Pending' | 'Approved' | 'Declined'
 }
 
-const TODAY = '2026-10-10'
-const SHIFT_START = 8 * 60 + 30
-const SHIFT_END = 17 * 60 + 30
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-const holidays: Record<string, string> = {
-  '2026-08-21': 'Ninoy Aquino Day',
-  '2026-08-31': 'National Heroes Day',
-}
-const leaves: Record<string, string> = {
-  '2026-08-14': 'Sick leave',
-  '2026-09-29': 'Vacation leave',
+const approvedLeaves = demoLeaveRequests.filter(({ status }) => status === 'Approved')
+const clockMinutes = (time: string) => {
+  const [hours, minutes] = time.split(':').map(Number)
+  return hours * 60 + minutes
 }
 const absences = new Set(['2026-08-26'])
 
@@ -73,24 +70,27 @@ function buildMonth(year: number, month: number): AttendanceMonth {
 
   for (let day = 1; day <= daysInMonth; day++) {
     const date = `${year}-${pad(month + 1)}-${pad(day)}`
-    const dow = new Date(Date.UTC(year, month, day)).getUTCDay()
-    const weekday = WEEKDAYS[dow]
-    const isRestDay = dow === 0 || dow === 6
+    const dayKey = dayKeys[demoWeekday(date)]
+    const weekday = dayLabels[dayKey].short
+    const workDay = demoEmployee.schedule.days[dayKey]
+    const holiday = demoHolidays.find((item) => item.date === date)
+    if (holiday) {
+      records.push(emptyRecord(date, weekday, 'Holiday', holiday.name))
+      continue
+    }
 
-    if (isRestDay) {
+    if (!workDay.working) {
       records.push(emptyRecord(date, weekday, 'Rest Day'))
       continue
     }
-    if (date >= TODAY) {
-      records.push(emptyRecord(date, weekday, 'Regular'))
+    if (date >= demoDate) {
+      records.push(emptyRecord(date, weekday, 'Regular', date === demoDate ? 'Today’s demo record' : 'Scheduled'))
       continue
     }
-    if (holidays[date]) {
-      records.push(emptyRecord(date, weekday, 'Holiday', holidays[date]))
-      continue
-    }
-    if (leaves[date]) {
-      records.push({ ...emptyRecord(date, weekday, 'Leave', leaves[date]), status: 'Approved', hours: 8, total: 8 })
+    const plannedHours = Math.max(0, dayMinutes(workDay) - (workDay.split ? 0 : demoEmployee.schedule.breakMinutes)) / 60
+    const leave = approvedLeaves.find(({ start, end }) => start <= date && date <= end)
+    if (leave) {
+      records.push({ ...emptyRecord(date, weekday, 'Leave', leave.type), status: 'Approved', hours: plannedHours, total: plannedHours })
       continue
     }
     if (absences.has(date)) {
@@ -99,19 +99,21 @@ function buildMonth(year: number, month: number): AttendanceMonth {
     }
 
     const seed = year * 10000 + (month + 1) * 100 + day
-    const inMinutes = 8 * 60 + 14 + Math.floor(seeded(seed) * 24)
+    const shiftStart = clockMinutes(workDay.shift.start)
+    const shiftEnd = clockMinutes(workDay.split ? workDay.second.end : workDay.shift.end)
+    const inMinutes = shiftStart - 16 + Math.floor(seeded(seed) * 24)
     const outRoll = seeded(seed * 3)
-    let outMinutes = SHIFT_END + Math.floor(seeded(seed * 7) * 12)
-    if (outRoll < 0.18) outMinutes = SHIFT_END + 30 + Math.floor(seeded(seed * 11) * 90)
-    else if (outRoll > 0.94) outMinutes = SHIFT_END - 40 - Math.floor(seeded(seed * 13) * 30)
+    let outMinutes = shiftEnd + Math.floor(seeded(seed * 7) * 12)
+    if (outRoll < 0.18) outMinutes = shiftEnd + 30 + Math.floor(seeded(seed * 11) * 90)
+    else if (outRoll > 0.94) outMinutes = shiftEnd - 40 - Math.floor(seeded(seed * 13) * 30)
 
-    const late = round2(Math.max(0, inMinutes - SHIFT_START) / 60)
-    const undertime = round2(Math.max(0, SHIFT_END - outMinutes) / 60)
-    const overtimeMinutes = Math.max(0, outMinutes - SHIFT_END)
+    const late = round2(Math.max(0, inMinutes - shiftStart) / 60)
+    const undertime = round2(Math.max(0, shiftEnd - outMinutes) / 60)
+    const overtimeMinutes = Math.max(0, outMinutes - shiftEnd)
     const ot = overtimeMinutes >= 30 ? Math.floor(overtimeMinutes / 30) * 0.5 : 0
-    const hours = round2(8 - late - undertime)
+    const hours = round2(Math.max(0, plannedHours - late - undertime))
 
-    const remote = dow === 3
+    const remote = demoEmployee.remoteDays?.includes(dayKey) ?? false
     const place = remote ? 'Remote · Quezon City' : 'Makati HQ · Ayala Ave'
     const accuracy = (n: number) => `${5 + Math.floor(seeded(seed * n) * 16)} m`
 
@@ -125,7 +127,7 @@ function buildMonth(year: number, month: number): AttendanceMonth {
       inLocation: { place, source: `Device · ±${accuracy(17)}` },
       outLocation: { place, source: `Device · ±${accuracy(19)}` },
       hours,
-      breakHours: 1,
+      breakHours: workDay.split ? 0 : demoEmployee.schedule.breakMinutes / 60,
       ot,
       late,
       total: round2(hours + ot),
@@ -135,7 +137,11 @@ function buildMonth(year: number, month: number): AttendanceMonth {
   return { key: `${year}-${pad(month + 1)}`, label: `${MONTHS[month]} ${year}`, records }
 }
 
-export const attendanceMonths: AttendanceMonth[] = [buildMonth(2026, 7), buildMonth(2026, 8), buildMonth(2026, 9)]
+const [demoYear, demoMonth] = demoDate.split('-').map(Number)
+export const attendanceMonths: AttendanceMonth[] = [2, 1, 0].map((monthsBefore) => {
+  const month = new Date(Date.UTC(demoYear, demoMonth - 1 - monthsBefore, 1))
+  return buildMonth(month.getUTCFullYear(), month.getUTCMonth())
+})
 
 export const manualRequests: ManualRequest[] = [
   { id: 'MAN-0218', date: '2026-10-08', kind: 'Undertime', requested: 'Out 04:10 PM', reason: 'Medical appointment', status: 'Approved' },

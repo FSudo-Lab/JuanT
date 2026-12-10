@@ -1,5 +1,9 @@
 import { CalendarDays, CheckCircle2, Clock3, Users } from 'lucide-react'
 import { DashboardInsightsChart } from '@/features/employee/components/dashboard-insights-chart'
+import { DemoEmployeeMetrics } from '@/features/employee/components/demo-employee-schedule'
+import { demoLeaveDates, getUpcomingDemoLeave } from '@/lib/demo/employee-data'
+import { demoCalendar, formatDemoDateRange } from '@/lib/demo/scenario'
+import { demoEmployee } from '@/lib/demo/team-roster'
 import { CardViewDashboard } from '@/components/dashboard/card-view-dashboard'
 import { DashboardHeading } from '@/components/dashboard/dashboard-heading'
 import { DashboardCards, DashboardMetrics } from '@/components/dashboard/dashboard-overview'
@@ -12,14 +16,18 @@ export async function generateMetadata({ params }: { params: Promise<{ role: str
   return { title }
 }
 
+const upcomingLeave = getUpcomingDemoLeave()
+const { nextWeek } = demoCalendar
+
 const dashboardData = {
   employee: {
-    title: 'Good morning, Alex.',
+    title: 'Good morning, ' + demoEmployee.name.split(' ')[0] + '.',
     description: 'Your workday at a glance. Keep momentum without the busywork.',
-    stats: [['Today', '08:30–17:00'], ['Leave balance', '14 days'], ['Open tasks', '06']],
     cards: [
-      { icon: CalendarDays, title: 'Upcoming leave', detail: 'Vacation · Oct 22–26', action: 'View leave', href: '/demo/dashboard/employee/leave' },
-      { icon: Clock3, title: 'Time this week', detail: '42h 36m logged of 40h', action: 'View schedule', href: '/demo/dashboard/employee/schedule' },
+      { icon: CalendarDays, title: 'Upcoming leave', detail: upcomingLeave
+        ? upcomingLeave.type + ' · ' + demoLeaveDates(upcomingLeave) + ' · ' + upcomingLeave.status
+        : 'No upcoming leave', action: 'View leave', href: '/demo/dashboard/employee/leave' },
+      { icon: Clock3, title: 'Next week', detail: formatDemoDateRange(nextWeek[0], nextWeek[nextWeek.length - 1]), action: 'View schedule', href: '/demo/dashboard/employee/schedule' },
     ],
   },
   hr: {
@@ -50,7 +58,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ role
     <CardViewDashboard role={role}>
       <>
       <DashboardHeading eyebrow={`Dashboard / ${role}`} title={data.title} description={data.description} />
-      <DashboardMetrics stats={data.stats} />
+      {role === 'employee' ? <DemoEmployeeMetrics /> : <DashboardMetrics stats={dashboardData[role].stats} />}
       {role === 'employee' && <DashboardInsightsChart />}
       <DashboardCards cards={data.cards} />
       </>

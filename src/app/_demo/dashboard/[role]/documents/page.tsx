@@ -1,3 +1,4 @@
+import { demoEmployee } from '@/lib/demo/team-roster'
 import { Download, FileText } from 'lucide-react'
 import type { Metadata } from 'next'
 
@@ -10,7 +11,7 @@ const groups = [
     title: 'Employment',
     documents: [
       { name: 'Employment contract', updated: 'Jan 12, 2024', size: '412 KB', status: 'Signed' },
-      { name: 'Job description — Product Designer', updated: 'Jan 12, 2024', size: '128 KB', status: 'Current' },
+      { name: 'Job description — ' + demoEmployee.position, updated: 'Jan 12, 2024', size: '128 KB', status: 'Current' },
       { name: 'Certificate of Employment', updated: 'Oct 2, 2026', size: '96 KB', status: 'New' },
     ],
   },
