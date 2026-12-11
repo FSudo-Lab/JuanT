@@ -91,7 +91,7 @@ export function HrUserAccess() {
             <label htmlFor="invite-employees" className={labelClass}>Employees</label>
             <input id="invite-employees" type="number" inputMode="numeric" min={0} step={1} value={employees} onChange={(e) => setEmployees(e.target.value)} placeholder="0" className={fieldClass} />
           </div>
-          <button type="submit" disabled={!valid} className="inline-flex h-10 items-center justify-center gap-2 bg-[#3159ff] px-5 text-sm font-semibold text-white hover:bg-[#2447d6] disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="submit" disabled={!valid} className="inline-flex h-10 items-center justify-center gap-2 bg-[#3159ff] px-5 text-sm font-semibold text-white enabled:hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-40">
             <UserPlus aria-hidden="true" className="size-4" /> Send invite
           </button>
         </form>

@@ -141,7 +141,7 @@ export function PolicySettingsForm({ organizationId, initial }: { organizationId
         }}>Cancel changes</button>
         <button type="button" onClick={() => saveSection(section)} aria-label={`Save ${sectionLabels[section]}`}
           disabled={!changed || needsCalendar || pending || state.conflict}
-          className={`${button} border-[#3159ff] bg-[#3159ff] text-white hover:bg-[#2447d6]`}>
+          className={`${button} border-[#3159ff] bg-[#3159ff] text-white enabled:hover:bg-action-hover`}>
           {pending && submittedSection.current === section ? 'Saving…' : 'Save changes'}
         </button>
       </div>
@@ -150,7 +150,7 @@ export function PolicySettingsForm({ organizationId, initial }: { organizationId
 
   return <form ref={form} onSubmit={event => event.preventDefault()} className="flex min-w-0 flex-col gap-6">
     <p role="status" className="sr-only">{announcement}</p>
-    {state.message && <div ref={feedback} tabIndex={-1} role={state.snapshot ? 'status' : 'alert'} className="border border-[#111111]/30 p-4 text-sm focus-visible:outline-2 focus-visible:outline-[#3159ff]">
+    {state.message && <div ref={feedback} tabIndex={-1} role={state.snapshot ? 'status' : 'alert'} className="rounded-lg border border-[#111111]/30 p-4 text-sm focus-visible:outline-2 focus-visible:outline-[#3159ff]">
       <p>{state.message}</p>
       {state.errors && <ul className="mt-2 list-inside list-disc">{Object.entries(state.errors).map(([key, error]) => <li key={key}><a className="underline" href={`#${key}`} onClick={event => { event.preventDefault(); focusError(key) }}>{error}</a></li>)}</ul>}
       {state.conflict && <button type="button" className={`${button} mt-3`} onClick={() => { if (!dirty || window.confirm('Discard your unsaved edits and load the latest company policies?')) window.location.reload() }}>Reload latest settings</button>}
@@ -158,7 +158,7 @@ export function PolicySettingsForm({ organizationId, initial }: { organizationId
     <fieldset disabled={pending} className="flex min-w-0 flex-col gap-6 disabled:opacity-60">
       <legend className="sr-only">Company policies</legend>
       <Panel title="Policy rules" description="Review and manage your company’s written policies. Use Save changes to apply edits." action={
-          <button type="button" disabled={values.rules.length >= 100} className="inline-flex shrink-0 items-center justify-center gap-2 bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2447d6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff] disabled:opacity-50" onClick={() => {
+          <button type="button" disabled={values.rules.length >= 100} className="inline-flex shrink-0 items-center justify-center gap-2 bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white transition-colors enabled:hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff] disabled:opacity-50" onClick={() => {
             const id = crypto.randomUUID()
             update('rules', [...values.rules, { id, name: '', category: 'Leave', value: '', enabled: true }])
             setEditingRule(id)
@@ -206,10 +206,10 @@ export function PolicySettingsForm({ organizationId, initial }: { organizationId
                   <td role="cell" className="px-3 py-4"><TableCellLabel>Status</TableCellLabel><StatusBadge tone={statusTone(status)}>{status}</StatusBadge></td>
                   <td role="cell" data-wide className="px-3 py-4"><div className="flex flex-wrap gap-2 @3xl:justify-end">
                     <button type="button" aria-expanded={editing} className={`${ruleAction} ${secondaryRuleAction}`} onClick={() => { setEditingRule(editing ? null : rule.id); if (!editing) focusLast('rules', index) }}>{editing ? 'Close' : 'Edit'}</button>
-                    <button type="button" className={`${ruleAction} ${rule.enabled ? secondaryRuleAction : 'bg-[#3159ff] text-white hover:bg-[#2447d6]'}`} onClick={() => { change({ enabled: !rule.enabled }); setAnnouncement(`Rule ${rule.enabled ? 'disabled' : 'enabled'} in the draft. Save changes to apply.`) }}>{rule.enabled ? 'Disable' : 'Enable'}</button>
+                    <button type="button" className={`${ruleAction} ${rule.enabled ? secondaryRuleAction : 'bg-[#3159ff] text-white hover:bg-action-hover'}`} onClick={() => { change({ enabled: !rule.enabled }); setAnnouncement(`Rule ${rule.enabled ? 'disabled' : 'enabled'} in the draft. Save changes to apply.`) }}>{rule.enabled ? 'Disable' : 'Enable'}</button>
                   </div></td>
                 </tr>
-                {editing && <tr role="row"><td role="cell" colSpan={6} className="p-4"><fieldset className="grid w-full min-w-0 gap-4 border border-[#111111]/20 p-3 @md:grid-cols-2 @3xl:p-4"><legend className="max-w-full break-words px-1 text-sm font-semibold">{persisted?.name ?? 'New policy rule'}</legend>
+                {editing && <tr role="row"><td role="cell" colSpan={6} className="p-4"><fieldset className="grid w-full min-w-0 gap-4 rounded-xl border border-[#111111]/20 p-3 @md:grid-cols-2 @3xl:p-4"><legend className="max-w-full break-words px-1 text-sm font-semibold">{persisted?.name ?? 'New policy rule'}</legend>
                 {field(`${key}.name`, 'Rule name *', <input {...attrs(`${key}.name`)} required maxLength={100} placeholder={`e.g. ${exampleName}`} value={rule.name} onChange={event => change({ name: event.target.value })} className={control} />)}
                 {field(`${key}.category`, 'Category *', <select {...attrs(`${key}.category`)} value={rule.category} onChange={event => change({ category: event.target.value as typeof rule.category })} className={control}>{policyCategories.map(category => <option key={category}>{category}</option>)}</select>)}
                 <div className="@md:col-span-2">{field(`${key}.value`, 'What does this rule require? *', <><textarea {...attrs(`${key}.value`)} required maxLength={2000} rows={3} aria-describedby={[`${key}-example`, attrs(`${key}.value`)['aria-describedby']].filter(Boolean).join(' ')} value={rule.value} onChange={event => change({ value: event.target.value })} className={control} /><p id={`${key}-example`} className="mt-1 text-sm text-[#111111]/70">Example: {exampleText}</p></>)}</div>
@@ -229,7 +229,7 @@ export function PolicySettingsForm({ organizationId, initial }: { organizationId
           {field('countingMethod', 'How to count leave *', <select {...attrs('countingMethod')} value={values.countingMethod} onChange={event => update('countingMethod', event.target.value as CompanyPolicies['countingMethod'])} className={control}><option value="working_days">Working days only</option><option value="calendar_days">All calendar days</option></select>)}
           <fieldset id="workingDays" tabIndex={-1} aria-describedby={state.errors?.workingDays ? 'workingDays-error' : undefined} className="@md:col-span-2">
             <legend className="text-sm font-semibold">Company working days *</legend>
-            <div className="mt-2 flex flex-wrap gap-2">{weekdays.map((day, index) => <label key={day} className="flex min-h-11 items-center gap-2 border border-[#111111]/25 px-3 text-sm"><input type="checkbox" checked={values.workingDays.includes(index)} onChange={event => update('workingDays', event.target.checked ? [...values.workingDays, index].sort() : values.workingDays.filter(value => value !== index))} className="size-4 accent-[#3159ff]" />{day}</label>)}</div>
+            <div className="mt-2 flex flex-wrap gap-2">{weekdays.map((day, index) => <label key={day} className="flex min-h-11 items-center gap-2 rounded-lg border border-[#111111]/25 px-3 text-sm"><input type="checkbox" checked={values.workingDays.includes(index)} onChange={event => update('workingDays', event.target.checked ? [...values.workingDays, index].sort() : values.workingDays.filter(value => value !== index))} className="size-4 accent-[#3159ff]" />{day}</label>)}</div>
             {state.errors?.workingDays && <p id="workingDays-error" className="mt-2 text-sm text-[#9a3412]">{state.errors.workingDays}</p>}
           </fieldset>
           <label className="flex min-h-11 items-center gap-3 text-sm @md:col-span-2"><input type="checkbox" checked={values.excludeHolidays} onChange={event => update('excludeHolidays', event.target.checked)} className="size-4 accent-[#3159ff]" />Exclude company holidays from leave days</label>
@@ -251,7 +251,7 @@ export function PolicySettingsForm({ organizationId, initial }: { organizationId
             const [month, day] = recurring ? holiday.date.split('-') : ['00', '00']
             const maxDay = month === '00' ? 31 : new Date(Date.UTC(2000, Number(month), 0)).getUTCDate()
             const change = (patch: Partial<typeof holiday>) => update('holidays', values.holidays.map(row => row.id === holiday.id ? { ...row, ...patch } : row))
-            return <fieldset key={holiday.id} className="grid min-w-0 items-start gap-4 border border-[#111111]/20 p-4 @md:grid-cols-2"><legend className="sr-only">Holiday {index + 1}</legend>
+            return <fieldset key={holiday.id} className="grid min-w-0 items-start gap-4 rounded-xl border border-[#111111]/20 p-4 @md:grid-cols-2"><legend className="sr-only">Holiday {index + 1}</legend>
               {field(`${key}.name`, 'Holiday name *', <input {...attrs(`${key}.name`)} required maxLength={100} value={holiday.name} onChange={event => change({ name: event.target.value })} className={control} />)}
               {recurring ? <div className="grid min-w-0 gap-3 @lg:grid-cols-2">
                 {field(`${key}.date`, 'Month *', <select {...attrs(`${key}.date`)} required value={month === '00' ? '' : month} className={control} onChange={event => {

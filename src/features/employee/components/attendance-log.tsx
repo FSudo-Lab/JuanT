@@ -8,7 +8,7 @@ export function AttendanceLog({ days }: { days: AttendanceDay[] }) {
       {days.map((day) => (
         <li key={day.date}>
           <details className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 transition-colors hover:bg-[#111111]/[0.03] sm:px-6 [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-hover sm:px-6 [&::-webkit-details-marker]:hidden">
               <span className="w-16 shrink-0">
                 <span className="block font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#111111]/50">{day.day}</span>
                 <span className="block text-sm font-semibold">{day.date}</span>

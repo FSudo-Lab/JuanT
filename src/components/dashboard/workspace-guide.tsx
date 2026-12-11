@@ -171,14 +171,14 @@ export function WorkspaceGuide({ accountId, role, steps, stepIndex, setStepIndex
             type="button"
             disabled={stepIndex === 0}
             onClick={() => setStepIndex(stepIndex - 1)}
-            className={guideButton + ' border border-[#111111]/20 hover:bg-[#111111]/5 disabled:opacity-40'}
+            className={guideButton + ' border border-[#111111]/20 enabled:hover:bg-surface-hover disabled:opacity-40'}
           >
             Back
           </button>
           <button
             type="button"
             onClick={isLast ? dismiss : () => setStepIndex(stepIndex + 1)}
-            className={guideButton + ' bg-[#3159ff] text-white hover:bg-[#2447d6]'}
+            className={guideButton + ' bg-[#3159ff] text-white hover:bg-action-hover'}
           >
             {isLast ? 'Finish' : 'Next'}
           </button>

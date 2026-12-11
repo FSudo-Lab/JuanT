@@ -23,7 +23,7 @@ export function SettingsTabs({ tabs, initialTab, label = 'Settings sections' }: 
               aria-selected={selected}
               aria-controls={`panel-${tab.id}`}
               onClick={() => setActive(tab.id)}
-              className={`min-h-11 min-w-0 border-b-2 px-2 py-2 text-left text-sm font-semibold [overflow-wrap:anywhere] @lg:px-4 @lg:py-3 transition-colors ${selected ? 'border-[#3159ff] text-[#3159ff]' : 'border-transparent text-[#111111]/60 hover:text-[#111111]'}`}
+              className={`min-h-11 min-w-0 border-b-2 px-2 py-2 text-left text-sm font-semibold [overflow-wrap:anywhere] @lg:px-4 @lg:py-3 transition-colors ${selected ? 'border-[#3159ff] text-[#3159ff]' : 'border-transparent text-[#111111]/60 hover:bg-surface-hover hover:text-[#111111]'}`}
             >
               {tab.label}
             </button>

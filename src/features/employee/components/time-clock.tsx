@@ -87,7 +87,7 @@ export function TimeClock() {
           : 'Location not supported'
 
   return (
-    <section aria-label="Time clock" className="border border-[#111111]/15 bg-[#f6f6f3]">
+    <section aria-label="Time clock" className="rounded-xl border border-[#111111]/15 bg-[#f6f6f3]">
       <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
           <div className="flex items-center gap-3">
@@ -105,7 +105,7 @@ export function TimeClock() {
             onClick={handleClock}
             disabled={isDone}
             className={`inline-flex min-w-36 items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff] disabled:cursor-not-allowed disabled:bg-[#111111]/20 disabled:text-[#111111]/50 ${
-              isTimedIn ? 'bg-[#111111] hover:bg-[#111111]/85' : 'bg-[#3159ff] hover:bg-[#2447d6]'
+              isTimedIn ? 'bg-[#111111] hover:bg-[#111111]/85' : 'bg-[#3159ff] enabled:hover:bg-action-hover'
             }`}
           >
             {isDone ? 'Done for today' : isTimedIn ? 'Time Out' : 'Time In'}
@@ -128,7 +128,7 @@ export function TimeClock() {
         </div>
         <Link
           href="/demo/dashboard/employee/requests"
-          className="inline-flex items-center justify-center gap-2 border border-[#3159ff] px-4 py-2.5 text-sm font-semibold text-[#3159ff] transition-colors hover:bg-[#3159ff] hover:text-white"
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#3159ff] px-4 py-2.5 text-sm font-semibold text-[#3159ff] transition-colors hover:bg-[#3159ff] hover:text-white"
         >
           <FilePlus2 aria-hidden="true" className="size-4" />
           Create manual request

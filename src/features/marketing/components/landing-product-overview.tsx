@@ -66,7 +66,7 @@ export function LandingPlatform() {
       <div className="grid border-t border-[#111111]/15 md:grid-cols-3">
         {modules.map(({ id, label, title, summary, icon: Icon, iconClassName }) => (
           <article key={id} className="border-b border-[#111111]/15 py-8 md:border-b-0 md:border-l md:px-7 md:first:border-l-0 md:first:pl-0 md:last:pr-0">
-            <div className={`mb-8 grid size-12 place-items-center ${iconClassName}`}>
+            <div className={`mb-8 grid size-12 place-items-center rounded-lg ${iconClassName}`}>
               <Icon aria-hidden="true" />
             </div>
             <p className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-[#111111]/70">{label}</p>
@@ -88,7 +88,7 @@ export function LandingPlatform() {
         </p>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           {modules.map(({ id, label, details }) => (
-            <article key={id} className="border border-[#111111]/15 bg-white p-5 sm:p-6">
+            <article key={id} className="rounded-xl border border-[#111111]/15 bg-white p-5 sm:p-6">
               <h3 id={id} tabIndex={-1} className={`${targetClassName} text-2xl font-semibold tracking-[-0.04em]`}>
                 {label} module details
               </h3>

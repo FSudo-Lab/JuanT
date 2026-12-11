@@ -26,7 +26,7 @@ export function ReceivedPeerRatings({ employeeId }: { employeeId: string }) {
             return (
               <li key={review.reviewerId}>
                 <details className="group">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 hover:bg-[#111111]/[0.03] sm:px-6 [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 hover:bg-surface-hover sm:px-6 [&::-webkit-details-marker]:hidden">
                     <div className="flex min-w-0 flex-col gap-1">
                       <h3 className="font-semibold">Anonymous peer {index + 1}</h3>
                       <p className="truncate text-sm text-[#111111]/60 group-open:hidden">
@@ -47,7 +47,7 @@ export function ReceivedPeerRatings({ employeeId }: { employeeId: string }) {
                       {survey.categories.map((category) => (
                         <div key={category.id} className="flex flex-col gap-2">
                           <p className={labelClass}>{category.name}</p>
-                          <ul className="flex flex-col divide-y divide-[#111111]/10 border border-[#111111]/15 bg-white">
+                          <ul className="flex flex-col divide-y divide-[#111111]/10 rounded-xl border border-[#111111]/15 bg-white">
                             {category.questions.map((question) => (
                               <li key={question.id} className="flex items-center justify-between gap-4 px-3 py-2 text-sm">
                                 <span className="text-pretty">{question.text}</span>

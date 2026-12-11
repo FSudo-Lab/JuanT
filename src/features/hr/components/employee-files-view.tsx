@@ -11,7 +11,7 @@ const filters = ['All', 'Incomplete', 'For review', 'Complete'] as const
 const today = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 const ghostButton = 'inline-flex items-center gap-1.5 whitespace-nowrap border border-[#111111]/20 px-3 py-1.5 text-xs font-semibold text-[#111111]/70 transition-colors hover:border-[#111111] hover:text-[#111111] disabled:pointer-events-none disabled:opacity-35'
-const primaryButton = 'inline-flex items-center gap-1.5 whitespace-nowrap bg-[#3159ff] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#2447d6] disabled:pointer-events-none disabled:opacity-35'
+const primaryButton = 'inline-flex items-center gap-1.5 whitespace-nowrap bg-[#3159ff] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-action-hover disabled:pointer-events-none disabled:opacity-35'
 
 export function EmployeeFilesView() {
   const [files, setFiles] = useState<EmployeeFile[]>(employeeFiles)

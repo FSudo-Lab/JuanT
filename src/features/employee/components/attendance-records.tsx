@@ -73,7 +73,7 @@ export function AttendanceRecords({ months, manual }: { months: AttendanceMonth[
         ]}
       />
 
-      <section className="border border-[#111111]/15 bg-[#f6f6f3]">
+      <section className="rounded-xl border border-[#111111]/15 bg-[#f6f6f3]">
         <div className="flex flex-col gap-4 border-b border-[#111111]/15 px-5 pt-4 sm:px-6 md:flex-row md:items-end md:justify-between">
           <div role="tablist" aria-label="History type" className="flex gap-6">
             {(
@@ -109,7 +109,7 @@ export function AttendanceRecords({ months, manual }: { months: AttendanceMonth[
               onClick={() => setIndex((i) => Math.max(0, i - 1))}
               disabled={index === 0}
               aria-label="Previous month"
-              className="flex size-9 items-center justify-center border border-[#111111]/15 hover:bg-[#111111]/5 disabled:opacity-30"
+              className="flex size-9 items-center justify-center border border-[#111111]/15 enabled:hover:bg-surface-hover disabled:opacity-30"
             >
               <ChevronLeft aria-hidden="true" className="size-4" />
             </button>
@@ -133,7 +133,7 @@ export function AttendanceRecords({ months, manual }: { months: AttendanceMonth[
               onClick={() => setIndex((i) => Math.min(months.length - 1, i + 1))}
               disabled={index === months.length - 1}
               aria-label="Next month"
-              className="flex size-9 items-center justify-center border border-[#111111]/15 hover:bg-[#111111]/5 disabled:opacity-30"
+              className="flex size-9 items-center justify-center border border-[#111111]/15 enabled:hover:bg-surface-hover disabled:opacity-30"
             >
               <ChevronRight aria-hidden="true" className="size-4" />
             </button>

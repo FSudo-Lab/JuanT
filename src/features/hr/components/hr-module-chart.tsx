@@ -7,7 +7,7 @@ export function HrModuleChart({ chart }: { chart: NonNullable<HrModule['chart']>
   const peak = Math.max(...chart.data.map((point) => point.value))
 
   return (
-    <section className="border border-[#111111]/15" aria-labelledby="hr-chart-title">
+    <section className="rounded-xl border border-[#111111]/15" aria-labelledby="hr-chart-title">
       <div className="flex flex-col gap-1 border-b border-[#111111]/15 p-5 sm:p-6">
         <h2 id="hr-chart-title" className="text-xl font-semibold tracking-[-0.04em]">{chart.title}</h2>
         <p className="text-sm text-[#111111]/60">{chart.description}</p>

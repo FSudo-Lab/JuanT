@@ -224,7 +224,7 @@ export function TeamOverview({ canGrantPower = false }: { canGrantPower?: boolea
                           </button>
                         )}
                         {statusAction && (
-                          <button type="button" onClick={() => changeStatus(member)} aria-label={`${statusAction.label} ${member.name}`} className={`whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors ${statusAction.danger ? 'border border-[#c2410c]/40 text-[#c2410c] hover:bg-[#c2410c] hover:text-white' : 'bg-[#3159ff] text-white hover:bg-[#2447d6]'}`}>
+                          <button type="button" onClick={() => changeStatus(member)} aria-label={`${statusAction.label} ${member.name}`} className={`whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors ${statusAction.danger ? 'border border-[#c2410c]/40 text-[#c2410c] hover:bg-[#c2410c] hover:text-white' : 'bg-[#3159ff] text-white hover:bg-action-hover'}`}>
                             {statusAction.label}
                           </button>
                         )}
@@ -272,7 +272,7 @@ function EditorDialog({ title, subtitle, onClose, onSubmit, children, wide = fal
         {children}
         <div className="flex justify-end gap-2 border-t border-[#111111]/15 p-5">
           <button type="button" onClick={() => ref.current?.close()} className="border border-[#111111]/20 px-4 py-2.5 text-sm font-semibold hover:border-[#111111]">Cancel</button>
-          <button type="submit" disabled={submitDisabled} className="bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2447d6] disabled:cursor-not-allowed disabled:opacity-50">Save changes</button>
+          <button type="submit" disabled={submitDisabled} className="bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white enabled:hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50">Save changes</button>
         </div>
       </form>
     </dialog>

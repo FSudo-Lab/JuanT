@@ -12,10 +12,10 @@ export function NewRequest({ organizationId, leavePolicy, leaveOnly = false }: {
   const trigger = useRef<HTMLButtonElement | null>(null)
   function close() { setSelected(null); trigger.current?.focus() }
   return <>
-    {leaveOnly ? <button type="button" onClick={event => { trigger.current = event.currentTarget; setSelected({ type: 'leave', submissionId: crypto.randomUUID() }) }} className="inline-flex min-h-11 items-center justify-center gap-2 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white hover:bg-[#2447d6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff]"><Plus aria-hidden="true" className="size-4" />File a leave</button> : <Panel title="New request" description="Choose what you want to file">
-      <ul className="grid gap-px bg-[#111111]/15 sm:grid-cols-2 lg:grid-cols-3">
-        {(Object.keys(requestForms) as RequestType[]).map(type => <li key={type} className="bg-[#f6f6f3]">
-          <button type="button" onClick={event => { trigger.current = event.currentTarget; setSelected({ type, submissionId: crypto.randomUUID() }) }} className="flex min-h-16 w-full items-center justify-between gap-3 p-5 text-left text-sm font-semibold transition-colors hover:bg-[#3159ff] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#3159ff]">
+    {leaveOnly ? <button type="button" onClick={event => { trigger.current = event.currentTarget; setSelected({ type: 'leave', submissionId: crypto.randomUUID() }) }} className="inline-flex min-h-11 items-center justify-center gap-2 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff]"><Plus aria-hidden="true" className="size-4" />File a leave</button> : <Panel title="New request" description="Choose what you want to file">
+      <ul className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+        {(Object.keys(requestForms) as RequestType[]).map(type => <li key={type} className="rounded-lg border border-[#111111]/15 bg-[#f6f6f3]">
+          <button type="button" onClick={event => { trigger.current = event.currentTarget; setSelected({ type, submissionId: crypto.randomUUID() }) }} className="flex min-h-16 w-full items-center justify-between gap-3 p-5 text-left text-sm font-semibold transition-colors hover:bg-surface-hover hover:text-[#3159ff] focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#3159ff]">
             {requestForms[type].label}<ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
           </button>
         </li>)}
@@ -50,14 +50,14 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, close }:
       <button type="button" aria-label="Close request form" disabled={pending} onClick={dismiss} className="flex size-11 shrink-0 items-center justify-center border border-[#111111]/30 disabled:opacity-50"><X aria-hidden="true" className="size-5" /></button>
     </div>
     <p id="request-form-help" className="px-4 pt-4 text-sm sm:px-5">Required fields are marked *. Requests are sent to HR for review.</p>
-    {state.message && <div ref={feedback} tabIndex={-1} role={state.id ? 'status' : 'alert'} className="m-5 border border-[#111111]/30 p-4 text-sm focus:outline-2 focus:outline-[#3159ff]">
+    {state.message && <div ref={feedback} tabIndex={-1} role={state.id ? 'status' : 'alert'} className="m-5 rounded-lg border border-[#111111]/30 p-4 text-sm focus:outline-2 focus:outline-[#3159ff]">
       <p>{state.message}</p>
       {state.errors && <ul className="mt-2 list-inside list-disc">{Object.entries(state.errors).map(([field, error]) => <li key={field}><a className="underline" href={`#${field}`} onClick={event => { event.preventDefault(); document.getElementById(field)?.focus() }}>{error}</a></li>)}</ul>}
       {state.id && <p className="mt-2 break-all">Request ID: {state.id}</p>}
     </div>}
-    {state.id ? <div className="p-5"><button type="button" onClick={dismiss} className="min-h-11 bg-[#3159ff] px-5 py-3 font-semibold text-white">Done</button></div> :
+    {state.id ? <div className="p-5"><button type="button" onClick={dismiss} className="min-h-11 bg-[#3159ff] px-5 py-3 font-semibold text-white hover:bg-action-hover">Done</button></div> :
       <form action={action} onReset={event => event.preventDefault()} className="p-4 sm:p-5">
-        {type === 'leave' && <div className="mb-5 border border-[#111111]/20 p-4 text-sm" role="status" aria-live="polite">
+        {type === 'leave' && <div className="mb-5 rounded-lg border border-[#111111]/20 p-4 text-sm" role="status" aria-live="polite">
           {leavePolicy ? <>
             <p className="font-semibold">Leave days: {leaveDays === null ? 'Select dates' : leaveDays}</p>
             <p className="mt-2">{leavePolicy.settings.countingMethod === 'working_days' ? 'Company working days' : 'Calendar days'}; {leavePolicy.settings.excludeHolidays ? 'company holidays excluded' : 'holidays included'}. Both dates are included.</p>
@@ -104,7 +104,7 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, close }:
         </fieldset>
         <div className="mt-6 grid gap-2 min-[24rem]:flex min-[24rem]:flex-wrap min-[24rem]:justify-end">
           <button type="button" disabled={pending} onClick={dismiss} className="min-h-11 border border-[#111111]/30 px-5 py-3 text-sm font-semibold disabled:opacity-50">Cancel</button>
-          <button type="submit" disabled={pending || leaveUnavailable || Boolean(leaveError)} className="min-h-11 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white hover:bg-[#2447d6] disabled:opacity-50">{pending ? 'Submitting…' : 'Submit request'}</button>
+          <button type="submit" disabled={pending || leaveUnavailable || Boolean(leaveError)} className="min-h-11 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white enabled:hover:bg-action-hover disabled:opacity-50">{pending ? 'Submitting…' : 'Submit request'}</button>
         </div>
       </form>}
   </dialog>
@@ -123,7 +123,7 @@ function DateTimeField({ field, value, onChange, minDate, error, controlClass }:
 }) {
   const [date = '', time = ''] = value.split('T')
   const label = field.label.replace(' date and time', '')
-  return <fieldset className="min-w-0 border border-[#111111]/20 p-4 sm:col-span-2">
+  return <fieldset className="min-w-0 rounded-xl border border-[#111111]/20 p-4 sm:col-span-2">
     <legend className="px-1 text-sm font-semibold">{label}{field.optional ? ' (optional)' : ' *'}</legend>
     <input type="hidden" name={field.name} value={date || time ? value : ''} />
     <div className="grid gap-4 sm:grid-cols-2">

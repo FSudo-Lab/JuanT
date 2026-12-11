@@ -52,7 +52,7 @@ export function PeerEvaluationForm({ reviewerId }: { reviewerId: string }) {
                   type="button"
                   onClick={() => setActiveId(peer.id)}
                   aria-current={active ? 'true' : undefined}
-                  className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm transition-colors ${active ? 'bg-[#3159ff] text-white' : 'hover:bg-[#111111]/[0.03]'}`}
+                  className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm transition-colors ${active ? 'bg-[#3159ff] text-white' : 'hover:bg-surface-hover'}`}
                 >
                   <span>
                     <span className="block font-semibold">{peer.name}</span>
@@ -96,7 +96,7 @@ function PeerForm({ peer, survey, saved, onSubmit }: { peer: TeamMember; survey:
         {survey.categories.map((category) => (
           <fieldset key={category.id} className="flex flex-col gap-2">
             <legend className={`${labelClass} mb-2`}>{category.name}</legend>
-            <ul className="flex flex-col divide-y divide-[#111111]/15 border border-[#111111]/15 bg-white">
+            <ul className="flex flex-col divide-y divide-[#111111]/15 rounded-xl border border-[#111111]/15 bg-white">
               {category.questions.map((question) => (
                 <li key={question.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <p id={`peer-q-${question.id}`} className="text-sm font-medium">{question.text}</p>
@@ -135,7 +135,7 @@ function PeerForm({ peer, survey, saved, onSubmit }: { peer: TeamMember; survey:
           />
         </div>
         <div className="flex justify-end">
-          <button type="button" onClick={submit} disabled={!complete} className="bg-[#3159ff] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2447d6] disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" onClick={submit} disabled={!complete} className="bg-[#3159ff] px-5 py-2.5 text-sm font-semibold text-white enabled:hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-40">
             {saved ? 'Update evaluation' : 'Submit evaluation'}
           </button>
         </div>

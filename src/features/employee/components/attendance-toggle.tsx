@@ -7,10 +7,10 @@ export function AttendanceToggle() {
   const onTime = attendanceThisWeek.filter((day) => day.status === 'On time').length
 
   return (
-    <details className="group/attendance border border-[#111111]/15" open>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 transition-colors hover:bg-[#111111]/[0.03] sm:p-6 [&::-webkit-details-marker]:hidden">
+    <details className="group/attendance rounded-xl border border-[#111111]/15" open>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 transition-colors hover:bg-surface-hover sm:p-6 [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-4">
-          <span className="flex size-10 items-center justify-center bg-[#3159ff] text-white">
+          <span className="flex size-10 items-center justify-center rounded-lg bg-[#3159ff] text-white">
             <Clock3 aria-hidden="true" className="size-5" />
           </span>
           <span>
@@ -23,7 +23,7 @@ export function AttendanceToggle() {
         <span className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#111111]/60">
           <span className="hidden group-open/attendance:inline">Hide</span>
           <span className="group-open/attendance:hidden">Show</span>
-          <span className="flex size-8 items-center justify-center border border-[#111111]/15">
+          <span className="flex size-8 items-center justify-center rounded-lg border border-[#111111]/15">
             <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open/attendance:rotate-180" />
           </span>
         </span>

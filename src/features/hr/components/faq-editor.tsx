@@ -57,7 +57,7 @@ export function FaqEditor() {
         <button type="button" onClick={() => setFaqs((current) => [...current, { id: `f${Date.now()}`, question: '', answer: '' }])} className="inline-flex items-center gap-2 border border-dashed border-[#111111]/30 px-4 py-2 text-sm font-semibold hover:border-[#3159ff] hover:text-[#3159ff]">
           <Plus aria-hidden="true" className="size-4" /> Add FAQ
         </button>
-        <button type="button" onClick={save} disabled={!valid} className="bg-[#3159ff] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2447d6] disabled:cursor-not-allowed disabled:opacity-40">
+        <button type="button" onClick={save} disabled={!valid} className="bg-[#3159ff] px-5 py-2.5 text-sm font-semibold text-white enabled:hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-40">
           Publish FAQs
         </button>
       </div>

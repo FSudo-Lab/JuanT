@@ -25,7 +25,7 @@ export function FaqList() {
       {faqs.map((faq) => (
         <li key={faq.id}>
           <details className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold hover:bg-[#111111]/[0.03] sm:px-6 [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold hover:bg-surface-hover sm:px-6 [&::-webkit-details-marker]:hidden">
               {faq.question}
               <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-[#111111]/50 transition-transform group-open:rotate-180" />
             </summary>

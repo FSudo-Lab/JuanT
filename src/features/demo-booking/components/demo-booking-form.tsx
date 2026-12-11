@@ -6,8 +6,8 @@ import { submitDemoBooking } from '../actions'
 import { enquiryFields, type BookingErrors, type BookingResult } from '../lib/booking'
 
 const fieldGroupClassName = 'flex min-w-0 flex-col gap-1.5 text-sm font-semibold'
-const fieldClassName = 'block h-12 w-full min-w-0 shrink-0 rounded-sm border border-[#111111]/25 bg-white px-3 text-base font-normal text-[#111111] focus-visible:outline-2 focus-visible:outline-[#3159ff] aria-invalid:border-[#a12b13] aria-invalid:bg-[#fff8f6] disabled:bg-[#111111]/5'
-const buttonClassName = 'inline-flex min-h-12 items-center justify-center rounded-sm bg-[#3159ff] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2447d6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff] disabled:opacity-55'
+const fieldClassName = 'block h-12 w-full min-w-0 shrink-0 rounded-lg border border-[#111111]/25 bg-white px-3 text-base font-normal text-[#111111] focus-visible:outline-2 focus-visible:outline-[#3159ff] aria-invalid:border-[#a12b13] aria-invalid:bg-[#fff8f6] disabled:bg-[#111111]/5'
+const buttonClassName = 'inline-flex min-h-12 items-center justify-center rounded-lg bg-[#3159ff] px-5 py-2.5 text-sm font-semibold text-white hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff] disabled:opacity-55'
 
 type Availability = { date: string; times: string[] } | { date: string; failed: true }
 
@@ -97,7 +97,7 @@ export function DemoBookingForm({ minDate, maxDate }: { minDate: string; maxDate
 
   if (result?.status === 'submitted') {
     return (
-      <div ref={feedback} tabIndex={-1} role="status" className="min-w-0 space-y-4 rounded-sm border border-[#111111]/15 bg-white p-5 shadow-sm sm:p-8">
+      <div ref={feedback} tabIndex={-1} role="status" className="min-w-0 space-y-4 rounded-xl border border-[#111111]/15 bg-white p-5 shadow-sm sm:p-8">
         <h2 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">Demo request received</h2>
         <p>Your request is pending review. The JuanT team aims to reply by email within one business day to confirm the schedule or suggest another time.</p>
         <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-[#3159ff] underline">Return to the homepage</Link>
@@ -107,9 +107,9 @@ export function DemoBookingForm({ minDate, maxDate }: { minDate: string; maxDate
 
   return (
     <form method="post" onSubmit={handleSubmit} onChange={clearEditedFieldError} noValidate
-      className="@container min-w-0 rounded-sm border border-[#111111]/15 bg-white p-4 shadow-sm sm:p-7">
+      className="@container min-w-0 rounded-xl border border-[#111111]/15 bg-white p-4 shadow-sm sm:p-7">
       {showFeedback && (
-        <div ref={feedback} tabIndex={-1} role="alert" className="mb-5 rounded-sm border border-[#a12b13]/30 bg-[#fff3ef] px-3 py-2.5 text-sm leading-relaxed text-[#a12b13]">
+        <div ref={feedback} tabIndex={-1} role="alert" className="mb-5 rounded-lg border border-[#a12b13]/30 bg-[#fff3ef] px-3 py-2.5 text-sm leading-relaxed text-[#a12b13]">
           {result.status === 'invalid' && 'Review the highlighted fields and submit again.'}
           {result.status === 'slot_unavailable' && 'That time is no longer available. Choose a different time.'}
           {result.status === 'unavailable' && 'We could not confirm receipt of your request. Check your connection and try again.'}

@@ -78,7 +78,7 @@ function CardViewHome({ role, dashboardHref }: { role: Role; dashboardHref: stri
         <header className="flex items-center justify-between border-b border-[#111111]/15 pb-5">
           <div className="flex items-center gap-5">
             <Link href="/" className="flex items-center gap-3">
-              <span aria-hidden="true" className="flex size-9 items-center justify-center bg-[#3159ff] font-mono text-sm font-bold text-white">JT</span>
+              <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-lg bg-[#3159ff] font-mono text-sm font-bold text-white">JT</span>
               <span>
                 <strong className="block text-lg tracking-[-0.04em]">JuanT</strong>
                 <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#111111]/45">{portalLabel(role)}</span>
@@ -98,15 +98,15 @@ function CardViewHome({ role, dashboardHref }: { role: Role; dashboardHref: stri
             </button>
             {profileOpen && (
               <div role="menu" aria-label="Profile menu" className="absolute right-0 top-[calc(100%+0.5rem)] z-20 min-w-40 border border-[#111111]/15 bg-white p-1.5 shadow-lg">
-                <Link href={`${dashboardHref}/profile`} role="menuitem" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-[#111111]/75 transition-colors hover:bg-[#3159ff] hover:text-white">
+                <Link href={`${dashboardHref}/profile`} role="menuitem" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-[#111111]/75 transition-colors hover:bg-surface-hover hover:text-[#111111]">
                   <UserRound aria-hidden="true" className="size-4" />
                   Profile
                 </Link>
-                <Link href={settingsHref} role="menuitem" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-[#111111]/75 transition-colors hover:bg-[#3159ff] hover:text-white">
+                <Link href={settingsHref} role="menuitem" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-[#111111]/75 transition-colors hover:bg-surface-hover hover:text-[#111111]">
                   <Settings aria-hidden="true" className="size-4" />
                   Settings
                 </Link>
-                <button type="button" role="menuitem" onClick={handleCardLogout} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[#111111]/75 transition-colors hover:bg-[#3159ff] hover:text-white">
+                <button type="button" role="menuitem" onClick={handleCardLogout} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[#111111]/75 transition-colors hover:bg-surface-hover hover:text-[#111111]">
                   <LogOut aria-hidden="true" className="size-4" />
                   Logout
                 </button>
@@ -120,12 +120,12 @@ function CardViewHome({ role, dashboardHref }: { role: Role; dashboardHref: stri
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#111111]/55">Choose an area to continue.</p>
         </section>
         <div className="mx-auto flex w-full max-w-[1095px] flex-wrap content-start justify-center gap-2 sm:gap-3">
-        <button type="button" onClick={openDashboard} className="group flex aspect-square w-[calc((100%-1rem)/3)] min-w-0 flex-col sm:w-36 items-center justify-center gap-1 overflow-hidden border border-[#111111]/15 bg-white/70 px-1.5 py-1.5 text-center transition-colors hover:border-[#3159ff] hover:bg-[#3159ff] sm:gap-1.5 sm:px-2 sm:py-2">
+        <button type="button" onClick={openDashboard} className="group flex aspect-square w-[calc((100%-1rem)/3)] min-w-0 flex-col sm:w-36 items-center justify-center gap-1 overflow-hidden rounded-xl border border-[#111111]/15 bg-white/70 px-1.5 py-1.5 text-center transition-colors hover:border-[#3159ff] hover:bg-[#3159ff] sm:gap-1.5 sm:px-2 sm:py-2">
           <LayoutDashboard aria-hidden="true" className="size-5 shrink-0 text-[#7c9aff] group-hover:text-white sm:size-6" />
           <span className="text-[11px] font-semibold leading-tight group-hover:text-white sm:text-xs">Dashboard</span>
         </button>
         {items.filter(({ href }) => href !== dashboardHref && href !== `${dashboardHref}/ask-juan`).map(({ label, href, icon: Icon, badge }) => {
-          return <Link key={label} href={href} className="group flex aspect-square w-[calc((100%-1rem)/3)] min-w-0 flex-col items-center justify-center gap-1 overflow-hidden border border-[#111111]/15 bg-white/70 px-1.5 py-1.5 text-center transition-colors hover:border-[#3159ff] hover:bg-[#3159ff] sm:w-36 sm:gap-1.5 sm:px-2 sm:py-2">
+          return <Link key={label} href={href} className="group flex aspect-square w-[calc((100%-1rem)/3)] min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border border-[#111111]/15 bg-white/70 px-1.5 py-1.5 text-center transition-colors hover:border-[#3159ff] hover:bg-[#3159ff] sm:w-36 sm:gap-1.5 sm:px-2 sm:py-2">
             <Icon aria-hidden="true" className="size-5 shrink-0 text-[#7c9aff] group-hover:text-white sm:size-6" />
             <span className="text-[11px] font-semibold leading-tight group-hover:text-white sm:text-xs">{label}</span>
             {badge && <span className="font-mono text-[9px] text-[#111111]/45 group-hover:text-white/70 sm:text-[10px]">{badge}</span>}
@@ -133,8 +133,8 @@ function CardViewHome({ role, dashboardHref }: { role: Role; dashboardHref: stri
         })}
         </div>
         {askJuanOpen && (
-          <div id="ask-juan-popover" className="fixed bottom-20 right-5 z-40 w-[calc(100vw-2.5rem)] max-w-[28rem] bg-[#f6f6f3] shadow-[0_14px_40px_rgba(17,17,17,0.2)] sm:bottom-24 sm:right-7">
-            <div className="flex items-center justify-between border border-b-0 border-[#111111]/15 bg-[#3159ff] px-4 py-3 text-white">
+          <div id="ask-juan-popover" className="fixed bottom-20 right-5 z-40 w-[calc(100vw-2.5rem)] max-w-[28rem] overflow-hidden rounded-xl bg-[#f6f6f3] shadow-[0_14px_40px_rgba(17,17,17,0.2)] sm:bottom-24 sm:right-7 [&>section]:rounded-t-none">
+            <div className="flex items-center justify-between rounded-t-xl border border-b-0 border-[#111111]/15 bg-[#3159ff] px-4 py-3 text-white">
               <div className="flex items-center gap-2 text-sm font-bold"><Bot aria-hidden="true" className="size-4" /> Ask Juan AI</div>
               <button type="button" onClick={() => setAskJuanOpen(false)} className="flex size-7 items-center justify-center hover:bg-white/15" aria-label="Close Ask Juan AI">
                 <X aria-hidden="true" className="size-4" />
@@ -143,7 +143,7 @@ function CardViewHome({ role, dashboardHref }: { role: Role; dashboardHref: stri
             <AskJuanChat />
           </div>
         )}
-        <button type="button" onClick={() => setAskJuanOpen((open) => !open)} className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 border-2 border-[#3159ff] bg-[#3159ff] px-4 py-3 text-sm font-bold text-white shadow-[0_10px_25px_rgba(49,89,255,0.25)] transition-colors hover:bg-[#2447d6] sm:bottom-7 sm:right-7" aria-expanded={askJuanOpen} aria-controls="ask-juan-popover">
+        <button type="button" onClick={() => setAskJuanOpen((open) => !open)} className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 border-2 border-[#3159ff] bg-[#3159ff] px-4 py-3 text-sm font-bold text-white shadow-[0_10px_25px_rgba(49,89,255,0.25)] transition-colors hover:bg-action-hover sm:bottom-7 sm:right-7" aria-expanded={askJuanOpen} aria-controls="ask-juan-popover">
           <Bot aria-hidden="true" className="size-5" />
           <span>Ask Juan AI</span>
         </button>
@@ -312,11 +312,11 @@ function WorkspaceSidebar({ role, navigation, accountLabel, onLogout, logoutActi
       {guideStepIndex === 0 && (
         <div ref={inlineGuideRef} className="fixed right-[max(1rem,env(safe-area-inset-right))] top-[calc(4.125rem+env(safe-area-inset-top))] z-50 w-[min(16rem,calc(100%-2rem))] lg:hidden" />
       )}
-      {drawerOpen && !guideShowsSidebar && <button type="button" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-[#111111]/35 lg:hidden" />}
+      {drawerOpen && !guideShowsSidebar && <button type="button" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 rounded-none bg-[#111111]/35 lg:hidden" />}
       <aside ref={sidebarRef} className={`fixed inset-y-0 right-0 z-40 flex w-[min(21rem,calc(100%-1rem))] min-w-0 flex-col bg-[#111111] text-[#f6f6f3] shadow-2xl transition-transform duration-300 ease-out max-lg:[@media(max-height:30rem)]:overflow-y-auto max-lg:[@media(max-height:30rem)]:overscroll-y-contain lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:w-72 lg:shrink-0 lg:translate-x-0 lg:shadow-none ${drawerOpen ? 'translate-x-0' : 'translate-x-full max-lg:invisible'} lg:border-r lg:border-[#111111]/15`}>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col p-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))] max-lg:pt-[calc(1rem+env(safe-area-inset-top))] max-lg:[@media(max-height:30rem)]:min-h-full max-lg:[@media(max-height:30rem)]:flex-none lg:p-7">
           <Link href="/" className="mb-4 flex shrink-0 items-center gap-3 border-b border-white/15 pb-4 max-lg:pr-12 lg:mb-8 lg:pb-6">
-            <span className="flex size-9 items-center justify-center bg-[#3159ff] font-mono text-sm font-bold text-white">JT</span>
+            <span className="flex size-9 items-center justify-center rounded-lg bg-[#3159ff] font-mono text-sm font-bold text-white">JT</span>
             <span>
               <strong className="block text-lg tracking-[-0.04em]">JuanT</strong>
               <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/50">{workspaceLabel}</span>
@@ -343,13 +343,13 @@ function WorkspaceSidebar({ role, navigation, accountLabel, onLogout, logoutActi
                         onClick={closeNavigation}
                         aria-current={isActive ? 'page' : undefined}
                         data-guide-highlight={href === guideTarget ? '' : undefined}
-                        className={`flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium transition-colors hover:bg-white/10 hover:text-white ${isActive ? 'bg-[#3159ff] text-white hover:bg-[#3159ff]' : 'text-white/65'} ${href === guideTarget ? guideHighlight : ''}`}
+                        className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${isActive ? 'bg-[#3159ff] text-white hover:bg-action-hover' : 'text-white/65 hover:bg-white/10 hover:text-white'} ${href === guideTarget ? guideHighlight : ''}`}
                       >
                         <span className="flex min-w-0 items-center gap-2.5 [overflow-wrap:anywhere]">
                           <Icon aria-hidden="true" className="size-4 shrink-0" />
                           {label}
                         </span>
-                        {badge && <span className="bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#111111]">{badge}</span>}
+                        {badge && <span className="rounded-full bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#111111]">{badge}</span>}
                       </Link>
                       {guideShowsSidebar && href === guideTarget && (
                         <div ref={inlineGuideRef} className="mt-1 mb-3 px-1 lg:hidden" />

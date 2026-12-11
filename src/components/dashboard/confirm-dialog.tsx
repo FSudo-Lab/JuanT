@@ -59,7 +59,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => settle(true)}
-                className={`px-4 py-2.5 text-sm font-semibold text-white transition-colors ${danger ? 'bg-[#c2410c] hover:bg-[#9a3412]' : 'bg-[#3159ff] hover:bg-[#2447d6]'}`}
+                className={`px-4 py-2.5 text-sm font-semibold text-white transition-colors ${danger ? 'bg-[#c2410c] hover:bg-[#9a3412]' : 'bg-[#3159ff] hover:bg-action-hover'}`}
               >
                 {options.confirmLabel ?? 'Yes'}
               </button>

@@ -18,7 +18,7 @@ export default async function LeavePage({ params }: { params: Promise<{ role: st
         description="Track your leave credits and the status of every leave you have filed."
         action={<PrimaryButton><Plus aria-hidden="true" className="size-4" /> File a leave</PrimaryButton>}
       />
-      <section className="grid border-l border-t border-[#111111]/15 sm:grid-cols-2 lg:grid-cols-4" aria-label="Leave balances">
+      <section className="grid overflow-hidden rounded-xl border-l border-t border-[#111111]/15 sm:grid-cols-2 lg:grid-cols-4" aria-label="Leave balances">
         {leaveBalances.map((leave) => {
           const remaining = leave.total - leave.used
           return (

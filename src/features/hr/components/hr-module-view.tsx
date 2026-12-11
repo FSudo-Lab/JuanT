@@ -70,7 +70,7 @@ export function HrModuleView({ module }: { module: HrModule }) {
             <button
               type="button"
               onClick={() => dialogRef.current?.showModal()}
-              className="inline-flex items-center justify-center gap-2 bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2447d6]"
+              className="inline-flex items-center justify-center gap-2 bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-action-hover"
             >
               <Plus aria-hidden="true" className="size-4" /> {create.label}
             </button>
@@ -137,7 +137,7 @@ export function HrModuleView({ module }: { module: HrModule }) {
                               type="button"
                               onClick={() => applyAction(row, action.to, action.label)}
                               aria-label={`${action.label} ${primaryLabel(row)}`}
-                              className={`whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors ${action.variant === 'primary' ? 'bg-[#3159ff] text-white hover:bg-[#2447d6]' : 'border border-[#111111]/20 text-[#111111]/70 hover:border-[#111111] hover:text-[#111111]'}`}
+                              className={`whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors ${action.variant === 'primary' ? 'bg-[#3159ff] text-white hover:bg-action-hover' : 'border border-[#111111]/20 text-[#111111]/70 hover:border-[#111111] hover:text-[#111111]'}`}
                             >
                               {action.label}
                             </button>
@@ -192,7 +192,7 @@ export function HrModuleView({ module }: { module: HrModule }) {
             </div>
             <div className="flex justify-end gap-2 border-t border-[#111111]/15 p-5">
               <button type="button" onClick={() => dialogRef.current?.close()} className="border border-[#111111]/20 px-4 py-2.5 text-sm font-semibold hover:border-[#111111]">Cancel</button>
-              <button type="submit" className="bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2447d6]">Save</button>
+              <button type="submit" className="bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white hover:bg-action-hover">Save</button>
             </div>
           </form>
         </dialog>

@@ -23,7 +23,7 @@ export default async function HelpPage({ params }: { params: Promise<{ role: str
   return (
     <>
       <PageIntro eyebrow="Support / Help & HR Support" title="Help & HR support" description="Find quick answers or reach the People team directly." />
-      <section className="grid gap-px border border-[#111111]/15 bg-[#111111]/15 sm:grid-cols-3" aria-label="Contact channels">
+      <section className="grid gap-px overflow-hidden rounded-xl border border-[#111111]/15 bg-[#111111]/15 sm:grid-cols-3" aria-label="Contact channels">
         {channels.map(({ icon: Icon, title, detail, hint }) => (
           <div key={title} className="flex flex-col gap-6 bg-[#f6f6f3] p-5 sm:p-6">
             <Icon aria-hidden="true" className="size-5 text-[#3159ff]" />

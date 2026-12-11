@@ -23,7 +23,7 @@ export function SignInForm({ defaults, label = 'Sign in', action, pending, onSub
           Password
           <input name="password" type="password" defaultValue={defaults?.password} autoComplete={defaults ? 'off' : 'current-password'} required className={inputClass} />
         </label>
-        <button type="submit" className="mt-3 inline-flex items-center justify-center gap-2 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white enabled:hover:bg-[#2447d9]">
+        <button type="submit" className="mt-3 inline-flex items-center justify-center gap-2 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white enabled:hover:bg-action-hover">
           {label} <ArrowUpRight aria-hidden="true" />
         </button>
       </fieldset>
