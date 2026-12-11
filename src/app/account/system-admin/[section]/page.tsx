@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { BackToUserAccess } from '@/features/system-admin/components/back-to-user-access'
 import { PlatformAuditLog } from '@/features/system-admin/components/platform-audit-log'
 import { PlatformSettingsOverview } from '@/features/system-admin/components/platform-settings-overview'
 import { getAccountAccess } from '@/lib/supabase/workspaces'
@@ -33,7 +34,11 @@ export default async function PlatformSectionPage({ params, searchParams }: Plat
           workspaceAccessUnavailable={unavailable}
         />
       ) : (
-        <WorkspaceSection role="system-admin" section={section} />
+        <WorkspaceSection
+          role="system-admin"
+          section={section}
+          action={section === 'sample-new-account' ? <BackToUserAccess className="order-first -mb-3 @xl:order-none @xl:mb-0" /> : undefined}
+        />
       )}
     </RoleDashboard>
   )
