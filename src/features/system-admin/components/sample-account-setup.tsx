@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { Circle, Upload, UserPlus } from 'lucide-react'
+import { BackToUserAccess } from './back-to-user-access'
 
 const inputClass = 'h-12 w-full rounded-lg border border-[#111111]/20 bg-white px-4 text-sm font-medium text-[#111111] outline-none transition placeholder:text-[#111111]/35 focus:border-[#111111] focus:ring-2 focus:ring-[#111111]/10'
 const labelClass = 'text-sm font-semibold text-[#111111]/75'
@@ -37,8 +38,11 @@ export function SampleAccountSetup() {
       </aside>
 
       <form onSubmit={submit} className="min-w-0 flex-1 rounded-2xl border border-[#111111]/10 bg-white p-6 shadow-[0_12px_35px_rgba(17,17,17,0.08)] sm:p-8 lg:p-10">
-        <div className="flex flex-col gap-2 border-b border-[#111111]/10 pb-7 sm:flex-row sm:items-end sm:justify-between">
-          <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#111111]">HR admin · New account</p><h1 className="mt-2 text-2xl font-bold tracking-[-0.04em] sm:text-3xl">New account</h1><p className="mt-2 text-sm font-semibold text-[#111111]/55">Company information</p></div>
+        <div className="flex flex-col gap-3 border-b border-[#111111]/10 pb-7">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <BackToUserAccess demo className="sm:order-last" />
+            <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#111111]">HR admin · New account</p><h1 className="mt-2 text-2xl font-bold tracking-[-0.04em] sm:text-3xl">New account</h1><p className="mt-2 text-sm font-semibold text-[#111111]/55">Company information</p></div>
+          </div>
           <p className="text-sm text-[#111111]/45">Required fields marked <span className="text-[#111111]">*</span></p>
         </div>
 

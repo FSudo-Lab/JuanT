@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import { PageIntro, Panel, StatGrid } from '@/components/dashboard/primitives'
 import { getWorkspaceSection } from '@/features/workspace/lib/workspace-section'
@@ -33,7 +34,7 @@ const rolePanels: Partial<Record<Role, Record<string, readonly string[]>>> = {
   },
 }
 
-export function WorkspaceSection({ role, section, email }: { role: Role; section: string; email?: string }) {
+export function WorkspaceSection({ role, section, email, action }: { role: Role; section: string; email?: string; action?: ReactNode }) {
   const details = getWorkspaceSection(role, section)
   if (!details) notFound()
   const { title, area, navLabel, hrModule } = details
@@ -41,7 +42,7 @@ export function WorkspaceSection({ role, section, email }: { role: Role; section
 
   return (
     <>
-      <PageIntro eyebrow={`${area} / ${navLabel}`} title={title} description={hrModule?.description ?? ''} />
+      <PageIntro eyebrow={`${area} / ${navLabel}`} title={title} description={hrModule?.description ?? ''} action={action} />
       {hrModule && (
         <>
           {hrModule.stats.length > 0 && <StatGrid label={`${title} summary`} stats={hrModule.stats.map(({ label }) => ({ label, value: 'Unavailable' }))} />}

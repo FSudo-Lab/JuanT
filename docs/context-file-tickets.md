@@ -429,6 +429,24 @@ Headless Edge saved each synthetic PDF at 1440 × 900 desktop and 390 × 844 mob
 - Follow-up files include `src/app/account/workspaces/[organizationId]/[role]/[section]/page.tsx`, `src/features/workspace/actions.ts`, `src/features/workspace/components/attendance-page.tsx`, `src/features/workspace/components/time-in-button.tsx`, and `src/lib/supabase/attendance.ts`. The original J-18 file list above covers the layout ticket.
 - Time Out is a separate attendance follow-up. Production rollout of the QA attendance setup is unverified.
 
+## J-19 — Add Back button to Sample New Account
+
+### Implementation
+
+- The signed-in Sample New Account page and the demo prototype share an outlined **Back to User Access** control. It sits beside the title on wide layouts and above it on narrow layouts with a 44 px minimum tap target.
+- The signed-in link opens `/account/system-admin/users`. The demo link opens `/demo/dashboard/system-admin/users`. Both use explicit destinations so direct visits can return to User Access.
+- The shared control lives in `src/features/system-admin/components/back-to-user-access.tsx`. The signed-in route passes it through the workspace header, and the demo's `sample-account-setup.tsx` renders it in the form header.
+
+### Verification and handoff
+
+- [x] TypeScript check passed.
+- [x] `git diff --check` passed.
+- [x] A signed-in mobile screenshot confirmed the control was readable and clear of the menu, title, and cards before the final spacing adjustment.
+- [x] The signed-out route redirected to Sign in.
+- [ ] Verify the final mobile spacing and desktop layout while signed in.
+- [ ] Click **Back to User Access** at mobile and desktop widths and confirm the destination.
+- [ ] Verify demo navigation when a demo entry point is available. The demo route currently returns 404.
+
 ## J-20 — Add Back button to Sign in page
 
 ### Completed
