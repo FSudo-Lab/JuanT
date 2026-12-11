@@ -6,7 +6,7 @@ import { ChevronDown } from 'lucide-react'
 import { Panel, PrimaryButton } from '@/components/dashboard/primitives'
 
 const scheduleFieldClass =
-  'h-11 w-full rounded-none border border-[#111111]/20 bg-white px-3 text-sm font-normal leading-none focus-visible:border-[#3159ff] focus-visible:outline-none'
+  'h-11 w-full rounded-lg border border-[#111111]/20 bg-white px-3 text-sm font-normal leading-none focus-visible:border-[#3159ff] focus-visible:outline-none'
 const scheduleSelectClass = `${scheduleFieldClass} appearance-none pr-10`
 
 const timeOptions = Array.from({ length: 48 }, (_, index) => {

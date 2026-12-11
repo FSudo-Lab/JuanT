@@ -88,7 +88,7 @@ function ScheduleForm({ organizationId, employeeId, employeeName, shifts, titleI
         )}
         <div className="flex flex-wrap gap-2 border-t border-[#111111]/10 pt-4">
           <button type="submit" name="operation" value="save" disabled={pending}
-            className={button + ' bg-[#3159ff] text-white hover:bg-[#2447d6]'}>{pending ? 'Saving…' : 'Save shift'}</button>
+            className={button + ' bg-[#3159ff] text-white enabled:hover:bg-action-hover'}>{pending ? 'Saving…' : 'Save shift'}</button>
           {current && (
             <button type="submit" name="operation" value="clear" formNoValidate disabled={pending}
               className={button + ' border border-[#111111]/15 text-[#943308] hover:bg-[#fff0e8]'}>Remove shift</button>

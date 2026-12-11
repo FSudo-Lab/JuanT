@@ -13,14 +13,14 @@ export function PageIntro({ eyebrow, title, description, action }: { eyebrow: st
 }
 
 export function EmployeeAvatar({ className = 'size-9 text-sm' }: { className?: string }) {
-  return <span aria-label="Alex Cruz" className={`inline-flex shrink-0 items-center justify-center bg-[#3159ff] font-semibold text-white ${className}`}>AC</span>
+  return <span aria-label="Alex Cruz" className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[#3159ff] font-semibold text-white ${className}`}>AC</span>
 }
 
 export function StatGrid({ stats, label }: { stats: { label: string; value: string; hint?: string }[]; label: string }) {
   return (
-    <section className="grid min-w-0 border-l border-t border-[#111111]/15 @md:grid-cols-2 @3xl:grid-cols-4" aria-label={label}>
+    <section className="grid min-w-0 gap-3 @md:grid-cols-2 @3xl:grid-cols-4" aria-label={label}>
       {stats.map((stat) => (
-        <div key={stat.label} className="min-w-0 border-b border-r border-[#111111]/15 p-4 [overflow-wrap:anywhere] @md:p-6">
+        <div key={stat.label} className="min-w-0 rounded-xl border border-[#111111]/15 p-4 [overflow-wrap:anywhere] @md:p-6">
           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#111111]/50">{stat.label}</p>
           <p className="mt-4 text-3xl font-semibold tracking-[-0.05em]">{stat.value}</p>
           {stat.hint && <p className="mt-1 text-xs text-[#111111]/50">{stat.hint}</p>}
@@ -32,7 +32,7 @@ export function StatGrid({ stats, label }: { stats: { label: string; value: stri
 
 export function Panel({ title, description, action, children }: { title: string; description?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="min-w-0 border border-[#111111]/15 bg-[#f6f6f3]">
+    <section className="min-w-0 rounded-xl border border-[#111111]/15 bg-[#f6f6f3]">
       <div className="flex min-w-0 flex-col gap-3 border-b border-[#111111]/15 p-4 @xl:flex-row @xl:items-center @xl:justify-between @xl:p-6">
         <div className="min-w-0 [overflow-wrap:anywhere]">
           <h2 className="text-xl font-semibold tracking-[-0.04em]">{title}</h2>
@@ -55,7 +55,7 @@ const tones = {
 export type BadgeTone = keyof typeof tones
 
 export function StatusBadge({ children, tone = 'neutral' }: { children: ReactNode; tone?: BadgeTone }) {
-  return <span className={`inline-flex items-center border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] ${tones[tone]}`}>{children}</span>
+  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] ${tones[tone]}`}>{children}</span>
 }
 
 const blueStatuses = ['Approved', 'On time', 'Completed', 'Resolved', 'Active', 'Complete', 'Published', 'Hired', 'Released', 'Remitted', 'Paid', 'Cleared', 'Ready', 'Enabled', 'Excused', 'Acknowledged']
@@ -71,7 +71,7 @@ export function statusTone(status: string): BadgeTone {
 
 export function PrimaryButton({ children, type = 'button' }: { children: ReactNode; type?: 'button' | 'submit' }) {
   return (
-    <button type={type} className="inline-flex items-center justify-center gap-2 bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2447d6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff]">
+    <button type={type} className="inline-flex items-center justify-center gap-2 bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff]">
       {children}
     </button>
   )
@@ -79,8 +79,8 @@ export function PrimaryButton({ children, type = 'button' }: { children: ReactNo
 
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   return (
-    <div className="h-1.5 w-full bg-[#111111]/10" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full bg-[#3159ff]" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+    <div className="h-1.5 w-full rounded-full bg-[#111111]/10" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full rounded-full bg-[#3159ff]" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
     </div>
   )
 }

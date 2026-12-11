@@ -33,7 +33,7 @@ export default async function AccountPage() {
         </ul>
       )}
       <form action={signOut}>
-        <button className="bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white">Sign out</button>
+        <button className="bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white enabled:hover:bg-action-hover">Sign out</button>
       </form>
     </main>
   )

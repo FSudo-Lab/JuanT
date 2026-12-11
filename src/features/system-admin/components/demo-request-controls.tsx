@@ -11,8 +11,8 @@ export function DemoRequestDecision({ requestId, canApprove }: { requestId: stri
   return (
     <form action={action} className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        <button name="decision" value="approved" disabled={pending || !canApprove} className={buttonClass + ' bg-[#3159ff] text-white'}>Approve</button>
-        <button name="decision" value="declined" disabled={pending} className={buttonClass}>Decline</button>
+        <button name="decision" value="approved" disabled={pending || !canApprove} className={buttonClass + ' bg-[#3159ff] text-white enabled:hover:bg-action-hover'}>Approve</button>
+        <button name="decision" value="declined" disabled={pending} className={buttonClass + ' enabled:hover:bg-surface-hover'}>Decline</button>
       </div>
       <p role="status" className="text-sm">{pending ? 'Saving decision…' : feedback || (!canApprove && 'The preferred time has passed.')}</p>
     </form>
@@ -24,7 +24,7 @@ export function DemoNotificationReadButton() {
 
   return (
     <form action={action}>
-      <button disabled={pending} className={buttonClass}>{pending ? 'Saving…' : 'Mark notifications as read'}</button>
+      <button disabled={pending} className={buttonClass + ' enabled:hover:bg-surface-hover'}>{pending ? 'Saving…' : 'Mark notifications as read'}</button>
       <p role="status" className="text-sm">{feedback}</p>
     </form>
   )

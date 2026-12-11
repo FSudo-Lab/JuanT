@@ -77,7 +77,7 @@ function ChartTooltip({
 }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="border border-[#111111]/15 bg-[#f6f6f3] px-3 py-2 shadow-sm">
+    <div className="rounded-lg border border-[#111111]/15 bg-[#f6f6f3] px-3 py-2 shadow-sm">
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#111111]/50">{label}</p>
       {payload.map((item) => (
         <p key={item.name} className="mt-1 flex items-center gap-2 text-sm font-semibold">
@@ -95,7 +95,7 @@ export function DashboardInsightsChart() {
   const current = views[view]
 
   return (
-    <section className="border border-[#111111]/15" aria-labelledby="insights-title">
+    <section className="rounded-xl border border-[#111111]/15" aria-labelledby="insights-title">
       <div className="flex flex-col gap-5 border-b border-[#111111]/15 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
         <div>
           <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#3159ff]">Insights</p>
@@ -103,7 +103,7 @@ export function DashboardInsightsChart() {
             {current.title}
           </h2>
         </div>
-        <div className="flex border border-[#111111]/15" role="tablist" aria-label="Chart view">
+        <div className="flex gap-1 rounded-xl border border-[#111111]/15 p-1" role="tablist" aria-label="Chart view">
           {(Object.keys(views) as View[]).map((key) => (
             <button
               key={key}
@@ -112,7 +112,7 @@ export function DashboardInsightsChart() {
               aria-selected={view === key}
               onClick={() => setView(key)}
               className={`px-4 py-2 font-mono text-xs font-bold uppercase tracking-[0.12em] transition-colors ${
-                view === key ? 'bg-[#111111] text-[#f6f6f3]' : 'text-[#111111]/60 hover:bg-[#111111]/[0.04]'
+                view === key ? 'bg-[#111111] text-[#f6f6f3]' : 'text-[#111111]/60 hover:bg-surface-hover'
               }`}
             >
               {views[key].label}

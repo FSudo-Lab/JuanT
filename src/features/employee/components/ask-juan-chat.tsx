@@ -93,7 +93,7 @@ export function AskJuanChat({ variant = 'employee' }: { variant?: keyof typeof v
   }
 
   return (
-    <section className="flex flex-col border border-[#111111]/15" aria-label="Chat with Juan">
+    <section className="flex flex-col rounded-xl border border-[#111111]/15" aria-label="Chat with Juan">
       <ol ref={listRef} className="flex h-[min(28rem,55vh)] flex-col gap-4 overflow-y-auto p-5 sm:p-6" aria-live="polite">
         {messages.map((message, index) => (
           <li key={index} className={`flex max-w-[85%] gap-3 ${message.role === 'user' ? 'self-end' : 'self-start'}`}>
@@ -102,7 +102,7 @@ export function AskJuanChat({ variant = 'employee' }: { variant?: keyof typeof v
                 <Bot aria-hidden="true" className="size-4" />
               </span>
             )}
-            <p className={`px-4 py-3 text-sm leading-relaxed ${message.role === 'user' ? 'bg-[#111111] text-[#f6f6f3]' : 'border border-[#111111]/15 bg-white'}`}>
+            <p className={`rounded-xl px-4 py-3 text-sm leading-relaxed ${message.role === 'user' ? 'bg-[#111111] text-[#f6f6f3]' : 'border border-[#111111]/15 bg-white'}`}>
               <span className="sr-only">{message.role === 'user' ? 'You: ' : 'Juan: '}</span>
               {message.text}
             </p>
@@ -127,7 +127,7 @@ export function AskJuanChat({ variant = 'employee' }: { variant?: keyof typeof v
           placeholder={config.placeholder}
           className="min-h-11 flex-1 resize-none border border-[#111111]/15 bg-white px-4 py-3 text-sm outline-none focus:border-[#3159ff]"
         />
-        <button type="submit" className="flex size-11 items-center justify-center bg-[#3159ff] text-white hover:bg-[#2447d6]">
+        <button type="submit" className="flex size-11 items-center justify-center bg-[#3159ff] text-white hover:bg-action-hover">
           <Send aria-hidden="true" className="size-4" />
           <span className="sr-only">Send</span>
         </button>

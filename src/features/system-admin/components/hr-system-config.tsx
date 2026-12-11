@@ -27,7 +27,7 @@ export function HrSystemConfig({ userId, userName, onSaved }: { userId: string; 
           const isLastEnabled = enabled && enabledCount === 1
           const switchId = `system-${userId}-${system.key}`
           return (
-            <div key={system.key} className={`flex flex-col gap-4 border bg-white p-4 ${enabled ? 'border-[#3159ff]/40' : 'border-[#111111]/15'}`}>
+            <div key={system.key} className={`flex flex-col gap-4 rounded-xl border bg-white p-4 ${enabled ? 'border-[#3159ff]/40' : 'border-[#111111]/15'}`}>
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <label htmlFor={switchId} className="font-semibold">{system.label}</label>

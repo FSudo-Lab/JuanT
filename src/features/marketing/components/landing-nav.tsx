@@ -30,7 +30,7 @@ export function LandingNav({ onBookingPage = false }: { onBookingPage?: boolean 
       }}
     >
       <a href={homePath + '#top'} className="flex items-center gap-3 font-mono text-sm font-bold tracking-[-0.04em]" aria-label="JuanT home">
-        <Image src="/JuanT%20Logo.jpeg" alt="" width={32} height={32} className="size-8" />
+        <Image src="/JuanT%20Logo.jpeg" alt="" width={32} height={32} className="size-8 rounded-lg" />
         <span>JUANT<span className="text-[#3159ff]">.</span></span>
       </a>
       <div className="hidden items-center gap-8 text-sm font-medium md:flex">
@@ -40,7 +40,7 @@ export function LandingNav({ onBookingPage = false }: { onBookingPage?: boolean 
       </div>
       <div className="flex items-center gap-3">
         <a href="/signin" aria-label="Sign in to JuanT" className="relative z-10 hidden cursor-pointer text-sm font-semibold underline-offset-4 transition-opacity hover:opacity-60 hover:underline md:block">Sign in</a>
-        <Link href="/demo-booking" aria-current={onBookingPage ? "page" : undefined} onClick={() => setExpanded(false)} className="inline-flex items-center gap-2 bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5">Book a demo <ArrowUpRight aria-hidden="true" /></Link>
+        <Link href="/demo-booking" aria-current={onBookingPage ? "page" : undefined} onClick={() => setExpanded(false)} className="inline-flex items-center gap-2 rounded-lg bg-[#3159ff] px-4 py-2.5 text-sm font-semibold text-white hover:bg-action-hover">Book a demo <ArrowUpRight aria-hidden="true" /></Link>
         <button
           ref={menuButton}
           type="button"
@@ -57,7 +57,7 @@ export function LandingNav({ onBookingPage = false }: { onBookingPage?: boolean 
         <ul className="mt-4 divide-y divide-[#111111]/10 border-y border-[#111111]/10 text-sm font-semibold">
           {[...links, { href: '/signin', label: 'Sign in' }].map(({ href, label }) => (
             <li key={href}>
-              <a href={href} onClick={() => setExpanded(false)} className="block px-2 py-3 hover:bg-[#111111]/5">{label}</a>
+              <a href={href} onClick={() => setExpanded(false)} className="block rounded-lg px-2 py-3 hover:bg-surface-hover">{label}</a>
             </li>
           ))}
         </ul>

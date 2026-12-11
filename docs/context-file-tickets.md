@@ -605,3 +605,27 @@ Headless Edge saved each synthetic PDF at 1440 × 900 desktop and 390 × 844 mob
 - Weekly schedule entries use compact, wrapping day-and-time pairs. Edge verified adjacent labels and no horizontal overflow from 320 to 1440 px.
 - Align the employee details and schedule panels on wide screens, center the details vertically, and stack both panels at narrow widths. Edge verified the signed-in HR roster layout, compact shift labels, and schedule editor at 320, 390, 900, 1024, and 1440 px.
 - Final PR preparation passed TypeScript, diff checks, and 31 tests for the signed-in workspace and existing employee request flows.
+
+## J-24 — Invitation-based HR Admin sign-up and company setup
+
+### Implemented
+
+- Active System Admins send invitations through **User access** using the configured Gmail sender. The email opens the live **New account** page at `/new-org`. Invitation tokens expire after 48 hours and are stored as SHA-256 digests. The page handles missing, invalid, expired, and previously used links.
+- New account collects a company name, HR hotline, address, PNG or JPEG logo up to 512 KB, and password with confirmation. Registration uses the email from the invitation. The page confirms completion and links to Sign in.
+- Supabase Auth creates the confirmed account. The migration provisions the organization, stores its setup details and logo, creates an active `HR` membership, and redeems the invitation in the Auth transaction. The existing workspace access checks use that membership when the user signs in.
+- The registration trigger matches the configured organization schema and ensures a user profile exists for the membership foreign key. Apply [the trigger repair](./j-24-fix-registration-trigger.sql) on projects that already installed the original J-24 migration.
+
+### Files and environment setup
+
+- `src/app/new-org/page.tsx`, `src/features/organization-onboarding/` — registration page, form, validation, and confirmation.
+- `src/app/account/system-admin/users/page.tsx`, `src/features/system-admin/components/hr-admin-invitation-form.tsx`, `src/features/system-admin/hr-invitation-actions.ts` — live System Admin invitation entry point and email delivery.
+- `src/lib/supabase/hr-admin-invitations.ts`, `docs/j-24-hr-admin-onboarding.sql` — server-side invitation and account provisioning and the reviewable database migration.
+- Apply the SQL to the designated Supabase project after verifying the table and column prerequisites listed at the top of the migration. Set the server variables `SUPABASE_SECRET_KEY`, `JUANT_APP_URL` (the deployment's HTTPS origin), `GMAIL_SMTP_USER`, and `GMAIL_SMTP_APP_PASSWORD`. Gmail sending uses Nodemailer over TLS with the team's Gmail account and Google App Password. See [J-24 QA Guide](./j-24-test-guide.md) for account setup and test steps.
+- The upload accepts PNG and JPEG. The screenshot's SVG option is outside this implementation. Shared Supabase schema compatibility and actual inbox delivery require a configured QA environment.
+
+### Verification
+
+- TypeScript passed in the active workspace and the isolated branch based on development `e8ae9fb`. The Next.js production build passed using fixture configuration, and all 12 existing workspace and employee request tests passed.
+- Local PostgreSQL and Edge checks passed for admin-only invitation sending, the email link, missing and expired links, mobile and desktop layout, field validation, persisted company and logo data, active HR access after sign-in, used-link handling, rollback, and concurrent submissions. The email and Supabase Auth checks used local fixtures.
+- After the Gmail switch, TypeScript, the production build, and frozen lockfile verification passed. A local TLS SMTP fixture verified the sender, recipient, registration link, authentication failures, and the existing access checks.
+- Final live checks confirmed Gmail SMTP authentication and one redeemed invitation with a confirmed account that had signed in. The configured invitation origin is localhost. Client invitations need the deployed HTTPS origin and a test from a separate device.

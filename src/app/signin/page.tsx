@@ -5,8 +5,8 @@ import { AccountSignIn } from '@/features/auth/components/account-sign-in'
 export default function SignInPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#f6f6f3] px-5 py-8 text-[#111111] sm:px-10 sm:py-10">
-      <section className="mx-auto w-full max-w-lg">
-        <header className="mt-5">
+      <section className="mx-auto w-full max-w-lg rounded-2xl border border-[#111111]/10 bg-white p-6 shadow-sm sm:p-8">
+        <header>
           <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#3159ff]">JuanT workspace</p>
           <h1 className="mt-5 text-5xl font-semibold leading-[0.9] tracking-[-0.08em]">Welcome<br />back.</h1>
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-[#111111]/70">Use your work email and password to sign in.</p>

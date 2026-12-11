@@ -24,7 +24,7 @@ export async function RequestsPage({ organizationId, userId, period, page }: { o
     <PageIntro eyebrow="Workspace / My Requests" title="My requests" description="Your requests and their current status." />
     <nav aria-label="Request reporting period" className="flex flex-wrap items-center gap-3 text-sm">
       <span className="font-semibold">Reporting period</span>
-      {(['30', 'all'] as const).map(value => <Link key={value} href={`${base}?period=${value}`} aria-current={period === value ? 'page' : undefined} className={`inline-flex min-h-11 items-center border px-4 ${period === value ? 'border-[#3159ff] bg-[#3159ff] text-white' : 'border-[#111111]/30'}`}>{value === '30' ? 'Last 30 days' : 'All time'}</Link>)}
+      {(['30', 'all'] as const).map(value => <Link key={value} href={`${base}?period=${value}`} aria-current={period === value ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-lg border px-4 ${period === value ? 'border-[#3159ff] bg-[#3159ff] text-white' : 'border-[#111111]/30'}`}>{value === '30' ? 'Last 30 days' : 'All time'}</Link>)}
     </nav>
     <StatGrid label={`Request summary — ${periodLabel}`} stats={['Total filed', 'Pending', 'Approved', 'Declined'].map((label, index) => ({ label, value: result.error ? 'Unavailable' : String(result.counts[index]), hint: periodLabel }))} />
     <NewRequest organizationId={organizationId} leavePolicy={policy.snapshot} />

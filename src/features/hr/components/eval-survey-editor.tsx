@@ -59,7 +59,7 @@ export function EvalSurveyEditor() {
               {scaleOptions.map((max) => <option key={max} value={max}>1 to {max}</option>)}
             </select>
           </div>
-          <label className="flex h-10 items-center gap-3 border border-[#111111]/15 bg-white px-3 text-sm font-medium">
+          <label className="flex h-10 items-center gap-3 rounded-lg border border-[#111111]/15 bg-white px-3 text-sm font-medium">
             <input type="checkbox" checked={survey.open} onChange={(e) => update({ open: e.target.checked })} className="size-4 accent-[#3159ff]" />
             Open for answers
           </label>
@@ -67,7 +67,7 @@ export function EvalSurveyEditor() {
       </Panel>
 
       {survey.categories.map((category, categoryIndex) => (
-        <section key={category.id} aria-label={`Category ${categoryIndex + 1}`} className="border border-[#111111]/15 bg-white">
+        <section key={category.id} aria-label={`Category ${categoryIndex + 1}`} className="rounded-xl border border-[#111111]/15 bg-white">
           <header className="flex items-end gap-3 border-b border-[#111111]/15 p-5 sm:p-6">
             <div className="flex flex-1 flex-col gap-1.5">
               <label htmlFor={`category-${category.id}`} className={labelClass}>Category {categoryIndex + 1}</label>
@@ -150,7 +150,7 @@ export function EvalSurveyEditor() {
         </ul>
       </Panel>
       <div className="flex justify-end">
-        <button type="button" onClick={save} disabled={!valid} className="bg-[#3159ff] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2447d6] disabled:cursor-not-allowed disabled:opacity-40">
+        <button type="button" onClick={save} disabled={!valid} className="bg-[#3159ff] px-5 py-2.5 text-sm font-semibold text-white enabled:hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-40">
           Save survey
         </button>
       </div>

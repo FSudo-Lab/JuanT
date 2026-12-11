@@ -141,13 +141,13 @@ function EvaluationDialog({ member, reviews, overall, survey, onClose }: { membe
       </header>
       <div className="flex max-h-[65vh] flex-col gap-5 overflow-y-auto p-5 sm:p-6">
         {reviews.length === 0 ? (
-          <p className="border border-dashed border-[#111111]/20 p-4 text-sm text-[#111111]/60">No co-workers in this department have reviewed {member.name} yet.</p>
+          <p className="rounded-xl border border-dashed border-[#111111]/20 p-4 text-sm text-[#111111]/60">No co-workers in this department have reviewed {member.name} yet.</p>
         ) : (
           <ol className="flex flex-col gap-4">
             {reviews.map((review, index) => {
               const score = reviewScore(review, survey)
               return (
-                <li key={review.reviewerId} className="border border-[#111111]/15 bg-white">
+                <li key={review.reviewerId} className="rounded-xl border border-[#111111]/15 bg-white">
                   <div className="flex items-center justify-between gap-4 border-b border-[#111111]/15 px-4 py-3">
                     <p className="font-semibold">{index + 1}. {nameOf(review.reviewerId)}</p>
                     <p className="font-mono text-sm">Avg <strong>{score?.toFixed(1) ?? '—'}</strong><span className="text-[#111111]/50"> / {survey.scaleMax}</span></p>
@@ -156,7 +156,7 @@ function EvaluationDialog({ member, reviews, overall, survey, onClose }: { membe
                     {survey.categories.map((category) => (
                       <div key={category.id} className="flex flex-col gap-2">
                         <p className={labelClass}>{category.name}</p>
-                        <ul className="flex flex-col divide-y divide-[#111111]/10 border border-[#111111]/10">
+                        <ul className="flex flex-col divide-y divide-[#111111]/10 rounded-xl border border-[#111111]/10">
                           {category.questions.map((question) => {
                             const value = review.answers[question.id]
                             return (

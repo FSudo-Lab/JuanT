@@ -43,7 +43,7 @@ export function AttendanceClock({ organizationId, initialTime, open }: {
         <form action={action} className="w-full min-w-0 @sm:w-auto">
           {open && <input type="hidden" name="attendanceId" value={open.id} />}
           <button type="submit" name="direction" value={open ? 'out' : 'in'} disabled={pending}
-            className={'inline-flex min-h-11 w-full items-center justify-center gap-2 px-5 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff] disabled:opacity-50 ' + (open ? 'bg-[#111111] hover:bg-[#333333]' : 'bg-[#3159ff] hover:bg-[#2447d6]')}>
+            className={'inline-flex min-h-11 w-full items-center justify-center gap-2 px-5 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff] disabled:opacity-50 ' + (open ? 'bg-[#111111] enabled:hover:bg-dark-action-hover' : 'bg-[#3159ff] enabled:hover:bg-action-hover')}>
             {open ? <LogOut className="size-4" aria-hidden="true" /> : <Clock3 className="size-4" aria-hidden="true" />}
             {pending ? 'Recording…' : open ? 'Time Out' : 'Time In'}
           </button>
