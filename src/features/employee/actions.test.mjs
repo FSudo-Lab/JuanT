@@ -48,6 +48,22 @@ test('server action trust boundary and failure states', async t => {
     assert.equal(context.calls[0].args.p_request_type, 'certificate_of_employment')
     assert.deepEqual(context.paths, [`/account/workspaces/${org}/employee/requests`])
   })
+  await t.test('Other leave requires a specification and sends it with the leave details', async () => {
+    const context = setup()
+    for (const fields of [{ leave_type: 'Other' }, { leave_type: 'Other', leave_type_other: '   ' }]) {
+      assert.ok((await invoke(form(fields))).errors.leave_type_other)
+    }
+    assert.equal(context.calls.length, 0)
+
+    assert.equal((await invoke(form({ leave_type: 'Other', leave_type_other: '  Study leave  ' }))).id, id)
+    assert.deepEqual(context.calls[0].args.p_details, {
+      leave_type: 'Study leave', start_date: '2026-12-04', end_date: '2026-12-05', reason: 'Family',
+    })
+
+    await invoke(form({ leave_type_other: 'Study leave' }))
+    assert.equal(context.calls[1].args.p_details.leave_type, 'Vacation')
+    assert.equal(context.calls[1].args.p_details.leave_type_other, undefined)
+  })
   for (const [label, options] of [['signed out', { auth: false }], ['wrong membership', { membership: false }], ['membership unavailable', { membershipError: { code: 'XX000' } }]]) {
     await t.test(label, async () => {
       const context = setup(options)
