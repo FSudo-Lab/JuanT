@@ -31,8 +31,7 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, close }:
   const feedback = useRef<HTMLDivElement>(null)
   const [state, action, pending] = useActionState(submitRequest.bind(null, organizationId, type), { message: '' } as RequestState)
   const [values, setValues] = useState<Record<string, string>>({ currency: 'PHP' })
-  const requestFields: readonly RequestField[] = requestForms[type].fields
-  const fields = requestFields.filter(field => !field.showWhen || values[field.showWhen.field] === field.showWhen.value)
+  const fields: readonly RequestField[] = requestForms[type].fields
   useEffect(() => { dialog.current?.showModal() }, [])
   useEffect(() => { if (state.message) feedback.current?.focus() }, [state])
   let leaveDays: number | null = null
