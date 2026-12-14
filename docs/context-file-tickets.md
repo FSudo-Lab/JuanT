@@ -353,6 +353,32 @@ Headless Edge saved each synthetic PDF at 1440 × 900 desktop and 390 × 844 mob
 - Both calendar buttons opened the native picker at 320 × 568 with touch emulation and at 1440 × 900 with mouse input. Submitted dates persisted in the filter fields and the Audit log rendered synthetic events.
 - The revision checks used a local synthetic Supabase service. Physical devices, shared Supabase data, and a new production build were outside this verification.
 
+## J-16 — Improve Forgot Password Functionality
+
+### Implemented
+
+- Added a Forgot password link to `/signin`, an email request form at `/forgot-password`, and a branded reset form at `/reset-password`.
+- Supabase Auth checks registration before sending email. The request form shows the same confirmation for registered and unregistered addresses.
+- The reset form validates the new password and its confirmation, handles invalid or expired links, and redirects to `/signin` with a confirmation after a successful update.
+- The default Supabase email uses PKCE and requires the same browser profile that requested the link. An optional custom email template supports opening the link on another device.
+
+### Files changed
+
+- `src/app/signin/page.tsx` adds the Forgot password entry point and the reset success message.
+- `src/app/forgot-password/page.tsx` renders the email request page and confirmation.
+- `src/app/reset-password/page.tsx` renders the password reset page and passes the PKCE code to the form.
+- `src/features/auth/components/recovery-form.tsx` provides the email and password forms, reads the custom template token, and displays validation feedback.
+- `src/features/auth/components/recovery-page.tsx` provides the shared responsive recovery layout.
+- `src/features/auth/recovery-actions.ts` requests recovery emails, verifies recovery credentials, validates passwords, and updates the password through Supabase Auth.
+- `README.md` documents recovery configuration and how to test both email link formats.
+- `docs/context-file-tickets.md` records the J-16 changes and verification status.
+
+### Verification
+
+- The user confirmed that the reset email arrived in Spam, the password change succeeded, and an old link was rejected.
+- TypeScript and local route checks passed, including rendering the reset form with a PKCE code.
+- Pending live checks include the confirmation and redirect after reset, sign-in with the new password, reuse of the exact link used for the successful reset, the unregistered-email flow, and the mobile layout.
+
 ## J-17 — Developmental Supabase Database Integration
 
 ### Completed
