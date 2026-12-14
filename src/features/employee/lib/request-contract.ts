@@ -1,4 +1,4 @@
-export type RequestField = { name: string; label: string; type: 'text' | 'date' | 'datetime-local' | 'number' | 'select'; optional?: boolean; options?: readonly string[]; showWhen?: { field: string; value: string }; saveAs?: string }
+export type RequestField = { name: string; label: string; type: 'text' | 'date' | 'datetime-local' | 'number' | 'select' | 'schedule-calendar'; optional?: boolean; options?: readonly string[]; showWhen?: { field: string; value: string }; saveAs?: string }
 export const requestForms = {
   leave: { label: 'Leave', fields: [
     { name: 'leave_type', label: 'Leave type', type: 'select', options: ['Vacation', 'Sick', 'Emergency', 'Maternity', 'Paternity', 'Bereavement', 'Unpaid', 'Other'] },
@@ -18,6 +18,7 @@ export const requestForms = {
     { name: 'reason', label: 'Reason', type: 'text' },
   ] },
   schedule_change: { label: 'Schedule change', fields: [
+    { name: 'current_schedule', label: 'Schedule to change', type: 'schedule-calendar' },
     { name: 'starts_at', label: 'Proposed shift start date and time', type: 'datetime-local' },
     { name: 'ends_at', label: 'Proposed shift end date and time', type: 'datetime-local' },
     { name: 'reason', label: 'Reason', type: 'text' },
@@ -67,7 +68,7 @@ export function validateRequest(type: RequestType, data: FormData) {
     }
     if (value.length > 2000) { errors[field.name] = 'Use 2,000 characters or fewer.'; continue }
     const normalized = field.name === 'currency' ? value.toUpperCase() : value
-    if (field.type === 'select' && !field.options?.includes(normalized)) errors[field.name] = `Choose a listed ${field.label.toLowerCase()}.`
+    if (field.options && !field.options.includes(normalized)) errors[field.name] = `Choose a listed ${field.label.toLowerCase()}.`
     if (field.type === 'date' && !validDate(value)) errors[field.name] = 'Enter a valid date.'
     if (field.type === 'datetime-local') {
       const timestamp = `${value}${offset}`

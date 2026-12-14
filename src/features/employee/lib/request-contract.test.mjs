@@ -11,7 +11,7 @@ const samples = {
   leave: { leave_type: 'Vacation', start_date: '2026-12-04', end_date: '2026-12-05', reason: 'Family' },
   overtime: { starts_at: '2026-12-04T22:00', ends_at: '2026-12-05T02:00', utc_offset: '+08:00', reason: 'Release' },
   attendance_correction: { attendance_date: '2026-12-04', corrected_time_in: '2026-12-04T22:00', corrected_time_out: '2026-12-05T06:00', utc_offset: '+08:00', reason: 'Missed punch' },
-  schedule_change: { starts_at: '2026-12-04T22:00', ends_at: '2026-12-05T06:00', utc_offset: '+08:00', reason: 'Shift swap' },
+  schedule_change: { current_schedule: '2026-12-04 16:00–00:00 (+1 day)', starts_at: '2026-12-04T22:00', ends_at: '2026-12-05T06:00', utc_offset: '+08:00', reason: 'Shift swap' },
   certificate_of_employment: { purpose: 'Housing', date_needed: '2026-12-10' },
   reimbursement: { expense_date: '2026-12-03', category: 'Transport', description: 'Client visit', amount: '123.45', currency: 'php' },
 }
@@ -25,6 +25,11 @@ test('overnight dates retain the explicit timezone', () => {
   assert.equal(validate('overtime', samples.overtime).details.ends_at, '2026-12-05T02:00+08:00')
   assert.ok(validate('overtime', { ...samples.overtime, ends_at: '2026-12-04T20:00' }).errors.ends_at)
   assert.ok(validate('overtime', { ...samples.overtime, utc_offset: '' }).errors.utc_offset)
+})
+test('schedule changes require and retain the selected shift', () => {
+  const { current_schedule, ...request } = samples.schedule_change
+  assert.ok(validate('schedule_change', request).errors.current_schedule)
+  assert.equal(validate('schedule_change', { ...request, current_schedule }).details.current_schedule, current_schedule)
 })
 test('calendar validation rejects normalized invalid dates and reversed leave', () => {
   assert.ok(validate('leave', { ...samples.leave, start_date: '2026-02-30' }).errors.start_date)

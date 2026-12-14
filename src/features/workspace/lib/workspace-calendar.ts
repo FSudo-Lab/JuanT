@@ -9,9 +9,23 @@ const dateLabel = new Intl.DateTimeFormat('en-PH', {
 const dateTimeLabel = new Intl.DateTimeFormat('en-PH', {
   timeZone: workspaceTimeZone, dateStyle: 'medium', timeStyle: 'short',
 })
+const manilaTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: workspaceTimeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
 
 export function workspaceDate(instant = new Date()) {
   return manilaDate.format(instant)
+}
+
+export function proposedShiftMinimums(start: string | undefined, now = new Date()) {
+  const tomorrow = workspaceDate(new Date(now.getTime() + 24 * 60 * 60_000))
+  const firstAllowedTime = Date.parse(`${tomorrow}T00:00+08:00`)
+  const minimum = (instant: Date) => `${workspaceDate(instant)}T${manilaTime.format(instant)}`
+  const startTime = start ? Date.parse(`${start}+08:00`) : NaN
+  return {
+    start: `${tomorrow}T00:00`,
+    end: startTime >= firstAllowedTime ? minimum(new Date(startTime + 60_000)) : `${tomorrow}T00:00`,
+  }
 }
 
 function civilDate(date: string) {
@@ -48,6 +62,11 @@ export type WorkspaceShift = { weekday: number; start: string; end: string }
 
 export function shiftHours(shift: WorkspaceShift) {
   return shift.start + '–' + shift.end + (shift.end < shift.start ? ' (+1 day)' : '')
+}
+
+export function assignedShiftOn(shifts: WorkspaceShift[] | null, date: string, firstDate: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < firstDate) return undefined
+  return shifts?.find(shift => shift.weekday === workspaceWeekday(date))
 }
 
 export function upcomingWorkspaceHolidays(holidays: { id: string; name: string; date: string }[], today: string) {

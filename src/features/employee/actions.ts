@@ -25,6 +25,14 @@ export async function submitRequest(organizationId: string, type: string, _previ
       ? await supabase.rpc('submit_leave_request', parameters)
       : await supabase.rpc('submit_employee_request', { ...parameters, p_request_type: type })
     if (error) {
+      if (type === 'schedule_change' && (error.code === 'P0032' || error.code === 'P0033')) return {
+        message: 'Check the highlighted fields.',
+        errors: { [error.code === 'P0032' ? 'starts_at' : 'ends_at']: 'Choose tomorrow or a later date (Philippine time).' },
+      }
+      if (type === 'schedule_change' && error.code === 'P0031') return {
+        message: 'Check the highlighted fields.',
+        errors: { current_schedule: 'This shift is no longer available. Reload and select a current schedule.' },
+      }
       if (type === 'leave' && error.code === 'P0014') return { message: 'Company leave policies are unavailable. Ask HR to save the company calendar, then reload and try again.' }
       if (type === 'leave' && (error.code === 'P0013' || error.code === 'P0015')) return {
         message: 'Check the highlighted fields.', errors: { end_date: error.code === 'P0013'

@@ -5,9 +5,10 @@ import { ArrowUpRight, CalendarDays, ChevronDown, Clock3, Plus, X } from 'lucide
 import { Panel } from '@/components/dashboard/primitives'
 import { countLeaveDays, type PolicySnapshot } from '@/features/hr/lib/policy-contract'
 import { submitRequest } from '@/features/employee/actions'
+import { assignedShiftOn, proposedShiftMinimums, shiftHours, type WorkspaceShift } from '@/features/workspace/lib/workspace-calendar'
 import { requestForms, type RequestField, type RequestState, type RequestType } from '../lib/request-contract'
 
-export function NewRequest({ organizationId, leavePolicy, leaveOnly = false }: { organizationId: string; leavePolicy?: PolicySnapshot | null; leaveOnly?: boolean }) {
+export function NewRequest({ organizationId, leavePolicy, leaveOnly = false, currentSchedules = null }: { organizationId: string; leavePolicy?: PolicySnapshot | null; leaveOnly?: boolean; currentSchedules?: WorkspaceShift[] | null }) {
   const [selected, setSelected] = useState<{ type: RequestType; submissionId: string } | null>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
   function close() { setSelected(null); trigger.current?.focus() }
@@ -21,11 +22,11 @@ export function NewRequest({ organizationId, leavePolicy, leaveOnly = false }: {
         </li>)}
       </ul>
     </Panel>}
-    {selected && <RequestForm key={selected.submissionId} {...selected} organizationId={organizationId} leavePolicy={leavePolicy} close={close} />}
+    {selected && <RequestForm key={selected.submissionId} {...selected} organizationId={organizationId} leavePolicy={leavePolicy} currentSchedules={currentSchedules} close={close} />}
   </>
 }
 
-function RequestForm({ type, submissionId, organizationId, leavePolicy, close }: { type: RequestType; submissionId: string; organizationId: string; leavePolicy?: PolicySnapshot | null; close: () => void }) {
+function RequestForm({ type, submissionId, organizationId, leavePolicy, currentSchedules, close }: { type: RequestType; submissionId: string; organizationId: string; leavePolicy?: PolicySnapshot | null; currentSchedules: WorkspaceShift[] | null; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   function dismiss() { dialog.current?.close(); close() }
   const feedback = useRef<HTMLDivElement>(null)
@@ -44,6 +45,8 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, close }:
     } catch (error) { leaveError = error instanceof Error ? error.message : 'Choose a valid date range.' }
   }
   const leaveUnavailable = type === 'leave' && !leavePolicy
+  const scheduleUnavailable = type === 'schedule_change' && !currentSchedules?.length
+  const shiftMinimums = type === 'schedule_change' ? proposedShiftMinimums(values.starts_at) : null
   const controlClass = 'mt-2 block min-h-11 w-full min-w-0 border border-[#111111]/40 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[#3159ff]'
   return <dialog ref={dialog} aria-labelledby="request-form-title" aria-describedby="request-form-help" onCancel={event => { event.preventDefault(); if (!pending) dismiss() }} className="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(calc(100%-1.5rem),40rem)] overflow-y-auto overscroll-y-contain border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] backdrop:bg-[#111111]/50">
     <div className="flex items-center justify-between gap-3 border-b border-[#111111]/15 p-4 sm:p-5">
@@ -69,9 +72,14 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, close }:
         <input type="hidden" name="submission_id" value={submissionId} />
         <fieldset disabled={pending} className="grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-5 disabled:opacity-60">
           <legend className="sr-only">Request details</legend>
-          {fields.map(field => field.type === 'datetime-local' ? <DateTimeField key={field.name} field={field} value={values[field.name] ?? ''}
+          {fields.map(field => field.type === 'schedule-calendar' ? <ScheduleCalendar key={field.name} field={field}
+            schedules={currentSchedules} firstDate={shiftMinimums?.start.slice(0, 10) ?? ''}
+            value={values[field.name] ?? ''} onChange={value => setValues(previous => ({ ...previous, [field.name]: value }))}
+            error={state.errors?.[field.name]} controlClass={controlClass} />
+            : field.type === 'datetime-local' ? <DateTimeField key={field.name} field={field} value={values[field.name] ?? ''}
             onChange={value => setValues(previous => ({ ...previous, [field.name]: value }))}
             minDate={field.name === 'ends_at' ? values.starts_at?.split('T')[0] : field.name === 'corrected_time_out' ? values.corrected_time_in?.split('T')[0] : undefined}
+            minDateTime={shiftMinimums ? (field.name === 'ends_at' ? shiftMinimums.end : shiftMinimums.start) : undefined}
             error={state.errors?.[field.name]} controlClass={controlClass} /> : <div key={field.name} className={`min-w-0 ${field.type === 'text' ? 'sm:col-span-2' : ''}`}>
             <label htmlFor={field.name} className="text-sm font-semibold">{field.label}{field.optional ? ' (optional)' : ' *'}</label>
             {field.type === 'select' ? <div className="relative">
@@ -105,7 +113,7 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, close }:
         </fieldset>
         <div className="mt-6 grid gap-2 min-[24rem]:flex min-[24rem]:flex-wrap min-[24rem]:justify-end">
           <button type="button" disabled={pending} onClick={dismiss} className="min-h-11 border border-[#111111]/30 px-5 py-3 text-sm font-semibold disabled:opacity-50">Cancel</button>
-          <button type="submit" disabled={pending || leaveUnavailable || Boolean(leaveError)} className="min-h-11 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white enabled:hover:bg-action-hover disabled:opacity-50">{pending ? 'Submitting…' : 'Submit request'}</button>
+          <button type="submit" disabled={pending || leaveUnavailable || Boolean(leaveError) || scheduleUnavailable} className="min-h-11 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white enabled:hover:bg-action-hover disabled:opacity-50">{pending ? 'Submitting…' : 'Submit request'}</button>
         </div>
       </form>}
   </dialog>
@@ -119,10 +127,44 @@ function openNativePicker(id: string) {
   }
 }
 
-function DateTimeField({ field, value, onChange, minDate, error, controlClass }: {
-  field: RequestField; value: string; onChange: (value: string) => void; minDate?: string; error?: string; controlClass: string
+function ScheduleCalendar({ field, schedules, firstDate, value, onChange, error, controlClass }: {
+  field: RequestField; schedules: WorkspaceShift[] | null; firstDate: string; value: string
+  onChange: (value: string) => void; error?: string; controlClass: string
+}) {
+  const selected = assignedShiftOn(schedules, value, firstDate)
+  const hours = selected ? shiftHours(selected) : ''
+  const unavailable = 'Choose a date with an assigned shift.'
+  const feedback = value && !selected ? unavailable : error
+  const feedbackId = `${field.name}-feedback`
+  return <div className="min-w-0">
+    <label htmlFor={field.name} className="text-sm font-semibold">{field.label} *</label>
+    <div className="relative">
+      <input id={field.name} type="date" value={value} min={firstDate} required disabled={!schedules?.length}
+        onChange={event => {
+          const date = event.currentTarget.value
+          event.currentTarget.setCustomValidity(date && !assignedShiftOn(schedules, date, firstDate) ? unavailable : '')
+          onChange(date)
+        }}
+        aria-invalid={Boolean(feedback)} aria-describedby={feedbackId}
+        className={`${controlClass} pr-12 [&::-webkit-calendar-picker-indicator]:hidden`} />
+      <button type="button" aria-label="Open calendar for schedule to change" disabled={!schedules?.length}
+        onClick={() => openNativePicker(field.name)}
+        className="absolute bottom-0 right-0 flex size-11 items-center justify-center text-[#3159ff] hover:bg-[#3159ff]/10 focus-visible:outline-2 focus-visible:outline-[#3159ff] disabled:opacity-50">
+        <CalendarDays aria-hidden="true" className="size-5" />
+      </button>
+    </div>
+    <input type="hidden" name={field.name} value={selected ? `${value} ${hours}` : ''} />
+    <p id={feedbackId} aria-live="polite" className={`mt-2 text-sm ${feedback ? 'text-[#9a3412]' : ''}`}>
+      {feedback || hours || (schedules?.length ? 'Choose an assigned shift.' : schedules ? 'No shifts are assigned.' : 'Assigned shifts could not be loaded. Reload to try again.')}
+    </p>
+  </div>
+}
+
+function DateTimeField({ field, value, onChange, minDate, minDateTime, error, controlClass }: {
+  field: RequestField; value: string; onChange: (value: string) => void; minDate?: string; minDateTime?: string; error?: string; controlClass: string
 }) {
   const [date = '', time = ''] = value.split('T')
+  const [earliestDate, earliestTime] = minDateTime?.split('T') ?? []
   const label = field.label.replace(' date and time', '')
   return <fieldset className="min-w-0 rounded-xl border border-[#111111]/20 p-4 sm:col-span-2">
     <legend className="px-1 text-sm font-semibold">{label}{field.optional ? ' (optional)' : ' *'}</legend>
@@ -131,7 +173,7 @@ function DateTimeField({ field, value, onChange, minDate, error, controlClass }:
       <div className="min-w-0">
         <label htmlFor={field.name} className="text-sm">Date</label>
         <div className="relative">
-          <input id={field.name} type="date" value={date} min={minDate} required={!field.optional || Boolean(time)}
+          <input id={field.name} type="date" value={date} min={earliestDate ?? minDate} required={!field.optional || Boolean(time)}
             onChange={event => onChange(`${event.target.value}T${time}`)}
             aria-invalid={Boolean(error)} aria-describedby={error ? `${field.name}-error` : undefined}
             className={`${controlClass} min-w-0 pr-12 [&::-webkit-calendar-picker-indicator]:hidden`} />
@@ -142,7 +184,7 @@ function DateTimeField({ field, value, onChange, minDate, error, controlClass }:
       <div className="min-w-0">
         <label htmlFor={`${field.name}-time`} className="text-sm">Time</label>
         <div className="relative">
-          <input id={`${field.name}-time`} type="time" value={time} required={!field.optional || Boolean(date)}
+          <input id={`${field.name}-time`} type="time" value={time} min={date === earliestDate ? earliestTime : undefined} required={!field.optional || Boolean(date)}
             onChange={event => onChange(`${date}T${event.target.value}`)}
             aria-invalid={Boolean(error)} aria-describedby={error ? `${field.name}-error` : undefined}
             className={`${controlClass} min-w-0 pr-12 [&::-webkit-calendar-picker-indicator]:hidden`} />
