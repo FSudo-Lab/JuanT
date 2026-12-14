@@ -624,6 +624,27 @@ Headless Edge saved each synthetic PDF at 1440 × 900 desktop and 390 × 844 mob
 - Align the employee details and schedule panels on wide screens, center the details vertically, and stack both panels at narrow widths. Edge verified the signed-in HR roster layout, compact shift labels, and schedule editor at 320, 390, 900, 1024, and 1440 px.
 - Final PR preparation passed TypeScript, diff checks, and 31 tests for the signed-in workspace and existing employee request flows.
 
+## J-23 — Employee invitation-based sign-up
+
+### Implemented
+
+- HR can create an employee record and send an invitation from **Employee management**. The record is saved before JuanT attempts delivery through the configured Gmail sender. HR can resend from the roster if delivery fails or the link expires.
+- The link opens `/employee-signup`, expires after 48 hours, and can be redeemed once. Resending replaces the previous link. The page handles missing, invalid, expired, and used links.
+- The activation page shows the employee name, work email, and company as read-only. New users set and confirm their password, see a confirmation, and are redirected to Sign In. Employees who already have a compatible account can sign in to link it to the invited employee record.
+- Redemption links the account to the employee record and creates an active Employee membership when needed. The HR roster badge reads **Pending activation** before redemption and **Active** once the workspace membership is active. Apply the [account-access migration](./j-23-employee-account-access.sql) after the invitation migration. Employment status remains on the employee record.
+- Apply the [J-23 migration](./j-23-employee-invitations.sql) to the designated Supabase environment and configure the existing Gmail settings, application URL, and server-side Supabase secret key before testing in another environment.
+
+### Verification and remaining QA
+
+- The user confirmed that they created an account through an employee invitation and signed in. They observed the employee roster showing **Probation** while the account could access the Employee workspace.
+- TypeScript and all 36 existing tests passed. The production build passed with fixture configuration. Isolated PostgreSQL checks covered HR workspace scope, expiry, resend, single-use redemption, Employee role assignment, and linking an existing account.
+- Complete manual QA for the activation confirmation and redirect, missing and invalid links, expired and reused links, resend after delivery failure, password validation, simultaneous redemption, and desktop and mobile layout. Verify the activated account is linked to the original roster record and that HR-only routes remain restricted.
+
+### Proposed follow-up — Probationary employee access
+
+- Confirm with HR and the product owner which Employee features should be available during probation and which should open after regularization. The current behavior allows an active Employee membership to use the Employee workspace while the employment status is **Probation**.
+- Once the access policy is approved, track it separately. Enforce the policy on the server for pages and actions, reflect it in navigation, and verify that changing employment status updates access on the employee's existing account.
+
 ## J-24 — Invitation-based HR Admin sign-up and company setup
 
 ### Implemented

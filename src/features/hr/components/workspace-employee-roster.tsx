@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { CalendarDays, Search } from 'lucide-react'
 import { PageIntro, statusTone } from '@/components/dashboard/primitives'
 import { shiftHours } from '@/features/workspace/lib/workspace-calendar'
-import { getWorkspaceRoster } from '@/lib/supabase/workspace-staff'
+import { getEmployeeAccountAccess, getWorkspaceRoster } from '@/lib/supabase/workspace-staff'
+import { EmployeeInvitationForm } from '@/features/employee-onboarding/invitation-form'
 import { WorkspaceShiftEditor } from './workspace-shift-editor'
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -18,6 +19,7 @@ export async function WorkspaceEmployeeRoster({ organizationId, page, search }: 
   organizationId: string; page: number; search: string
 }) {
   const roster = await getWorkspaceRoster(organizationId, page, search)
+  const accountAccess = roster && await getEmployeeAccountAccess(organizationId, roster.rows.map(({ employee_id }) => employee_id))
   const base = '/account/workspaces/' + organizationId + '/hr/employee-management'
   const pageHref = (number: number) => base + '?' + new URLSearchParams({ q: search, page: String(number) }).toString()
 
@@ -41,6 +43,11 @@ export async function WorkspaceEmployeeRoster({ organizationId, page, search }: 
               className={'inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[#2447ad] hover:bg-[#eef2ff] ' + focus}>Clear search</Link>}
           </form>
         </div>
+        {accountAccess && (
+          <div className="border-b border-[#111111]/10 p-4 @md:p-6">
+            <EmployeeInvitationForm organizationId={organizationId} />
+          </div>
+        )}
         {!roster ? (
           <p role="status" className="p-4 text-sm @md:p-6">Employee records could not be loaded. Ask the workspace administrator to verify setup.</p>
         ) : !roster.rows.length ? (
@@ -51,7 +58,7 @@ export async function WorkspaceEmployeeRoster({ organizationId, page, search }: 
           <ul aria-label="Employees" className="grid min-w-0 gap-4 p-4 @md:p-6">
             {roster.rows.map((employee) => {
               const name = employee.full_name ?? employee.employee_number
-              const status = employee.status ?? 'Not recorded'
+              const status = accountAccess?.get(employee.employee_id) ?? 'Unavailable'
               const fields = [
                 ['Department', employee.department ?? 'Not recorded'],
                 ['Position', employee.position ?? 'Not recorded'],
@@ -68,6 +75,7 @@ export async function WorkspaceEmployeeRoster({ organizationId, page, search }: 
                         {employee.full_name && <p className="mt-0.5 text-sm tabular-nums text-[#111111]/65">{employee.employee_number}</p>}
                       </div>
                       <span className={'rounded-full px-2.5 py-1 text-xs font-semibold ' + statusStyles[statusTone(status)]}>{status}</span>
+                      {status === 'Pending activation' && <EmployeeInvitationForm organizationId={organizationId} employeeId={employee.employee_id} />}
                     </header>
                     <dl className="grid min-w-0 grid-cols-2 content-center gap-3 rounded-xl bg-[#f6f6f3] p-3 @md:p-4">
                       {fields.map(([label, value]) => (
@@ -116,4 +124,3 @@ export async function WorkspaceEmployeeRoster({ organizationId, page, search }: 
     </>
   )
 }
-

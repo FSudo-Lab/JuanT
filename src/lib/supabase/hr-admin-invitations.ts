@@ -1,18 +1,8 @@
 import 'server-only'
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import { createClient } from '@supabase/supabase-js'
+import { createAdminClient } from './admin'
 import type { InvitationStatus } from '@/features/organization-onboarding/lib/registration'
-
-function createAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SECRET_KEY
-  if (!url || !key?.startsWith('sb_secret_')) throw new Error('Supabase admin access is not configured.')
-
-  return createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-  })
-}
 
 function hashToken(token: string) {
   return createHash('sha256').update(token).digest('hex')
