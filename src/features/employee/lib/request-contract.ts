@@ -2,6 +2,7 @@ export type RequestField = { name: string; label: string; type: 'text' | 'date' 
 export const requestForms = {
   leave: { label: 'Leave', fields: [
     { name: 'leave_type', label: 'Leave type', type: 'select', options: ['Vacation', 'Sick', 'Emergency', 'Maternity', 'Paternity', 'Bereavement', 'Unpaid', 'Other'] },
+    { name: 'leave_type_other', label: 'Please Specify', type: 'text', showWhen: { field: 'leave_type', value: 'Other' }, saveAs: 'leave_type' },
     { name: 'start_date', label: 'Start date', type: 'date' },
     { name: 'end_date', label: 'End date', type: 'date' },
     { name: 'reason', label: 'Reason', type: 'text' },
