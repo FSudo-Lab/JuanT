@@ -1,4 +1,4 @@
-export type RequestField = { name: string; label: string; type: 'text' | 'date' | 'datetime-local' | 'number' | 'select'; optional?: boolean; options?: readonly string[] }
+export type RequestField = { name: string; label: string; type: 'text' | 'date' | 'datetime-local' | 'number' | 'select'; optional?: boolean; options?: readonly string[]; showWhen?: { field: string; value: string }; saveAs?: string }
 export const requestForms = {
   leave: { label: 'Leave', fields: [
     { name: 'leave_type', label: 'Leave type', type: 'select', options: ['Vacation', 'Sick', 'Emergency', 'Maternity', 'Paternity', 'Bereavement', 'Unpaid', 'Other'] },
@@ -24,6 +24,7 @@ export const requestForms = {
   ] },
   certificate_of_employment: { label: 'Certificate of Employment', fields: [
     { name: 'purpose', label: 'Purpose', type: 'select', options: ['Employment', 'Housing', 'Loan application', 'Visa application', 'Bank account', 'Other'] },
+    { name: 'purpose_other', label: 'Please Specify', type: 'text', showWhen: { field: 'purpose', value: 'Other' }, saveAs: 'purpose' },
     { name: 'date_needed', label: 'Date needed', type: 'date' },
     { name: 'remarks', label: 'Remarks', type: 'text', optional: true },
   ] },
@@ -57,6 +58,7 @@ export function validateRequest(type: RequestType, data: FormData) {
   const hasTimes = fields.some(field => field.type === 'datetime-local')
   if (hasTimes && !/^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(offset)) errors.utc_offset = 'Enter an offset such as +08:00.'
   for (const field of fields) {
+    if (field.showWhen && details[field.showWhen.field] !== field.showWhen.value) continue
     const raw = data.get(field.name)
     const value = typeof raw === 'string' ? raw.trim() : ''
     if (!value) {
@@ -76,7 +78,7 @@ export function validateRequest(type: RequestType, data: FormData) {
     } else if (field.type === 'number') {
       if (!/^\d+(\.\d{1,2})?$/.test(value) || Number(value) <= 0 || Number(value) > 9999999999.99) errors[field.name] = 'Enter a positive amount with at most two decimal places.'
       details[field.name] = Number(value)
-    } else details[field.name] = normalized
+    } else details[field.saveAs ?? field.name] = normalized
   }
   if (type === 'reimbursement' && !/^[A-Z]{3}$/.test(String(details.currency ?? ''))) errors.currency = 'Use a three-letter currency code, such as PHP.'
   if (type === 'leave' && details.start_date && details.end_date && details.end_date < details.start_date) errors.end_date = 'End date must be on or after start date.'

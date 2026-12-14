@@ -49,6 +49,21 @@ test('fixed dropdown options validate on the server and include Other where appl
     if (field !== 'currency') assert.equal(validate(type, { ...samples[type], [field]: 'Other' }).errors[field], undefined)
   }
 })
+test('COE Other requires a custom purpose and stores it in the existing purpose field', () => {
+  const other = { ...samples.certificate_of_employment, purpose: 'Other' }
+  for (const purpose_other of [undefined, '', '   ', 'a'.repeat(2001)]) {
+    assert.ok(validate('certificate_of_employment', purpose_other === undefined ? other : { ...other, purpose_other }).errors.purpose_other)
+  }
+
+  assert.deepEqual(validate('certificate_of_employment', { ...other, purpose_other: '  Professional registration  ' }), {
+    details: { ...other, purpose: 'Professional registration' },
+    errors: {},
+  })
+  assert.deepEqual(
+    validate('certificate_of_employment', { ...samples.certificate_of_employment, purpose_other: 'Ignored' }).details,
+    samples.certificate_of_employment,
+  )
+})
 test('ignores caller-supplied identity/status and rejects unknown types', () => {
   const result = validate('leave', { ...samples.leave, status: 'Approved', requester_user_id: 'other' })
   assert.equal(result.details.status, undefined)
