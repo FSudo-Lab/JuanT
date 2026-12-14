@@ -39,3 +39,31 @@ export async function getWorkspaceRoster(organizationId: string, page: number, s
   const rows = await readWorkspaceStaff(organizationId, true, (page - 1) * rosterPageSize, search)
   return rows ? { rows: rows.slice(0, rosterPageSize), hasMore: rows.length > rosterPageSize } : null
 }
+
+export async function getPendingEmployeeInvitations(organizationId: string, employeeIds: string[]) {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('list_pending_employee_invitations', {
+      p_org: organizationId, p_employees: employeeIds,
+    })
+    return error || !Array.isArray(data) ? null : new Set<string>(data)
+  } catch {
+    return null
+  }
+}
+
+export async function getEmployeeAccountAccess(organizationId: string, employeeIds: string[]) {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('read_employee_account_access', {
+      p_org: organizationId, p_employees: employeeIds,
+    })
+    if (!error && Array.isArray(data)) {
+      return new Map<string, string>(data.map(({ employee_id, account_access }) => [employee_id, account_access]))
+    }
+  } catch {
+    // Keep pending invitations available during the account-access SQL rollout.
+  }
+  const pending = await getPendingEmployeeInvitations(organizationId, employeeIds)
+  return pending && new Map<string, string>([...pending].map((id) => [id, 'Pending activation']))
+}
