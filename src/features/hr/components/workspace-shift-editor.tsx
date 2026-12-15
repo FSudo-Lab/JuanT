@@ -49,7 +49,7 @@ function ScheduleForm({ organizationId, employeeId, employeeName, shifts, titleI
           <p className="mt-1 text-sm text-[#111111]/70 [overflow-wrap:anywhere]">{employeeName} · Asia/Manila</p>
         </div>
         <button type="button" onClick={close} aria-label="Close schedule editor"
-          className={'grid size-11 shrink-0 place-items-center rounded-full text-[#111111]/75 hover:bg-[#f1f3f7] ' + focus}>
+          className={'grid size-11 shrink-0 place-items-center text-[#111111]/75 hover:bg-[#f1f3f7] ' + focus}>
           <X aria-hidden="true" className="size-5" />
         </button>
       </div>

@@ -95,7 +95,7 @@ function RegistrationForm({ email, token }: { email: string; token: string }) {
           }}
         />
         <label htmlFor="org-logo" className="flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#111111]/25 bg-[#f6f6f3] p-4 text-center transition-colors hover:border-[#111111]/60 hover:bg-surface-hover peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4">
-          <span className="mb-1 grid size-12 place-items-center rounded-full border border-[#111111]/20 bg-white shadow-sm">
+          <span className="mb-1 grid size-12 place-items-center border border-[#111111]/20 bg-white shadow-sm">
             <Upload aria-hidden="true" className="size-5" />
           </span>
           <span className="font-bold">Upload logo *</span>

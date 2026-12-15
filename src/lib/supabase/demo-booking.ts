@@ -1,7 +1,21 @@
 import type { DemoBookingInput } from '@/features/demo-booking/lib/booking'
 import { createClient } from './server'
 
-export type DemoBookingDecision = 'approved' | 'declined'
+import type { DemoBookingDecision } from '@/features/system-admin/lib/demo-request-review'
+
+export type DemoResultEmailState = 'queued' | 'sending' | 'sent' | 'failed'
+
+export type DemoResultEmail = {
+  claim_id: string
+  email: string
+  full_name: string
+  company_name: string
+  starts_at: string
+  ends_at: string
+} & (
+  | { decision: 'approved'; meeting_link: string; rejection_reason: null }
+  | { decision: 'declined'; meeting_link: null; rejection_reason: string }
+)
 
 type DemoRequest = {
   id: string
@@ -13,6 +27,10 @@ type DemoRequest = {
   position: string
   employee_count: number
   starts_at: string
+  ends_at: string
+  meeting_link: string | null
+  rejection_reason: string | null
+  result_email_state: DemoResultEmailState | null
   status: 'pending' | DemoBookingDecision
   created_at: string
   reviewed_at: string | null
@@ -59,7 +77,7 @@ export async function readDemoRequests(page: number): Promise<{ requests: DemoRe
     const supabase = await createClient()
     const offset = (page - 1) * demoRequestsPageSize
     const { data, count, error } = await supabase.from('demo_booking_requests')
-      .select('id, full_name, email, contact_number, company_name, company_address, position, employee_count, starts_at, status, created_at, reviewed_at, demo_booking_notifications(read_at)', { count: 'exact' })
+      .select('id, full_name, email, contact_number, company_name, company_address, position, employee_count, starts_at, ends_at, status, created_at, reviewed_at, meeting_link, rejection_reason, result_email_state, demo_booking_notifications(read_at)', { count: 'exact' })
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(offset, offset + demoRequestsPageSize - 1)
@@ -83,9 +101,27 @@ export async function getUnreadDemoNotifications(): Promise<number | null> {
   return null
 }
 
-export async function reviewDemoRequest(id: string, decision: DemoBookingDecision) {
+export async function reviewDemoRequest(id: string, decision: DemoBookingDecision, detail: string) {
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc('review_demo_booking', { p_booking_id: id, p_decision: decision })
+  const { data, error } = await supabase.rpc('review_demo_booking', {
+    p_booking_id: id, p_decision: decision, p_detail: detail,
+  })
+  if (error) throw error
+  return data === true
+}
+
+export async function claimDemoResultEmail(id: string) {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('claim_demo_result_email', { p_booking_id: id }).maybeSingle<DemoResultEmail>()
+  if (error) throw error
+  return data
+}
+
+export async function finishDemoResultEmail(id: string, claimId: string, sent: boolean) {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('finish_demo_result_email', {
+    p_booking_id: id, p_claim_id: claimId, p_sent: sent,
+  })
   if (error) throw error
   return data === true
 }

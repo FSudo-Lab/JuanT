@@ -74,7 +74,7 @@ export async function WorkspaceEmployeeRoster({ organizationId, page, search }: 
                         <h3 className="text-lg font-semibold tracking-tight [overflow-wrap:anywhere]">{name}</h3>
                         {employee.full_name && <p className="mt-0.5 text-sm tabular-nums text-[#111111]/65">{employee.employee_number}</p>}
                       </div>
-                      <span className={'rounded-full px-2.5 py-1 text-xs font-semibold ' + statusStyles[statusTone(status)]}>{status}</span>
+                      <span className={'px-2.5 py-1 text-xs font-semibold ' + statusStyles[statusTone(status)]}>{status}</span>
                       {status === 'Pending activation' && <EmployeeInvitationForm organizationId={organizationId} employeeId={employee.employee_id} />}
                     </header>
                     <dl className="grid min-w-0 grid-cols-2 content-center gap-3 rounded-xl bg-[#f6f6f3] p-3 @md:p-4">
