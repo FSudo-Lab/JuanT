@@ -768,3 +768,41 @@ Headless Edge saved each synthetic PDF at 1440 × 900 desktop and 390 × 844 mob
 - `src/features/hr/components/request-approvals.tsx`, `approval-queue-table.tsx`, and `request-decision.tsx` add the reimbursement queue tab and decline reason input.
 - `src/features/employee/components/new-request.tsx`, `requests-page.tsx`, `src/features/employee/actions.ts`, and `src/features/employee/lib/request-contract.ts` show the minimum, report validation errors, and display decline reasons.
 - `src/lib/supabase/reimbursement-settings.ts`, `src/lib/supabase/employee-requests.ts`, `docs/j-33-reimbursements.sql`, and `docs/j-33-reimbursement-currencies.sql` handle settings and history reads, database enforcement, and decline reason storage.
+
+## J-25 — Implement SysAd Demo Request Management Page
+
+- Medium priority feature. Branch `feature/J-25` starts at verified `origin/development` commit `2d82847`.
+- The existing J-07 System Admin queue already listed submissions and persisted review status. J-25 adds the client-facing review details and result email using the same requests, notifications, and booking schedule.
+
+### Implementation
+
+- Active System Admins can view client, company, and preferred schedule details in `/account/system-admin/demo-requests`. The queue shows the full reserved time range in Philippine time.
+- Approving requires an HTTPS meeting link. Rejecting requires a reason. A future slot remains reserved when approved and becomes available when rejected. The database records the reviewer and enforces a single decision. Existing reviewed requests keep their original status.
+- A decision queues the result email in the same database update. The server attempts delivery using the existing Gmail SMTP configuration. Approved messages contain the time and meeting link. Rejected messages contain the requested time and reason.
+- The queue displays the email status separately from the booking status. Failed or interrupted attempts can be retried. An atomic claim prevents simultaneous sends for the same request, expires after five minutes, and blocks retries after SMTP acceptance is recorded. If SMTP accepted a message but recording the result failed, check the sender’s Sent folder before retrying.
+
+### Files changed
+
+- `src/features/system-admin/components/demo-requests.tsx` displays time ranges, review details, and delivery state.
+- `src/features/system-admin/components/demo-request-controls.tsx` handles the decision form and manual email retry.
+- `src/features/system-admin/demo-request-actions.ts` authorizes and coordinates review, delivery, and retry.
+- `src/features/system-admin/lib/demo-request-review.ts` validates review input and formats Philippine dates.
+- `src/features/system-admin/lib/demo-result-email.ts` builds and sends the two result emails on the server.
+- `src/lib/supabase/demo-booking.ts` connects the existing queue to the review and email RPCs.
+- `docs/j-25-demo-request-review.sql` adds review metadata, delivery state, and guarded RPCs.
+- `docs/context-file-tickets.md` records the implementation and review handoff.
+
+### Verification and handoff
+
+- Passed Next.js route type generation, TypeScript with `--noEmit --incremental false`, `git diff --check`, and all 43 existing automated tests.
+- Applied J-07 and then applied the J-25 draft twice in local PostgreSQL. Verified legacy rows, single decisions, expired approvals, slot release, role enforcement, email claim concurrency, failed attempts, stale claim recovery, and persistence.
+- Edge verified the queue at 320, 390, 768, and 1440 px using synthetic requests. Verified signed-out and HR denial, required inputs, persisted decisions, approval delivery, a simulated rejection-email failure, and retry after reload. Both messages reached the loopback SMTP inbox with the expected recipient and contents.
+- Before shared QA, have the database owner apply the reviewed J-25 SQL to the approved environment after J-07 is installed. Coordinate app deployment with the SQL change because it replaces the old review RPC signature. The app uses `GMAIL_SMTP_USER` and `GMAIL_SMTP_APP_PASSWORD` server-side.
+- To verify shared delivery, submit two synthetic requests from the public booking form using authorized test recipients. Approve one with a test meeting link and reject the other with a reason. Confirm both inboxes, status after reload, and case-specific email contents. Shared database deployment, Gmail delivery, and physical-device checks are pending.
+
+### App-wide corner styling
+
+- Square corners are the shared default for panels, buttons, dialogs, badges, switches, and mobile table cards across the Employee, HR, and System Admin portals and public pages.
+- Text, date, time, select, and textarea controls retain rounded corners. The J-25 rejection textarea starts at the Decision dropdown height and grows with its content.
+- Main styles live in `src/app/globals.css`, `src/components/dashboard/primitives.tsx`, and `src/components/dashboard/responsive-table.module.css`. The remaining pill-shaped styles were removed from the dashboard sidebar, Employee Settings, HR Appearance and Employee Management, organization onboarding, System Admin account setup, and the public homepage.
+- Passed TypeScript, diff checks, and all 43 existing tests. Edge checked rendered components for Employee, HR, and System Admin at 320, 390, 768, and 1440 px and verified the live homepage, Sign in, and Book a demo pages.

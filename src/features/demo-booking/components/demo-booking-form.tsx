@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from 'react'
 import { submitDemoBooking } from '../actions'
 import { enquiryFields, type BookingErrors, type BookingResult } from '../lib/booking'
+import type { DemoContactCountry } from '../lib/contact-number'
 
 const fieldGroupClassName = 'flex min-w-0 flex-col gap-1.5 text-sm font-semibold'
 const fieldClassName = 'block h-12 w-full min-w-0 shrink-0 rounded-lg border border-[#111111]/25 bg-white px-3 text-base font-normal text-[#111111] focus-visible:outline-2 focus-visible:outline-[#3159ff] aria-invalid:border-[#a12b13] aria-invalid:bg-[#fff8f6] disabled:bg-[#111111]/5'
@@ -16,7 +17,11 @@ function FieldError({ name, errors }: { name: keyof BookingErrors; errors: Booki
   return message ? <p id={name + '-error'} className="text-sm font-normal text-[#a12b13]">{message}</p> : null
 }
 
-export function DemoBookingForm({ minDate, maxDate }: { minDate: string; maxDate: string }) {
+export function DemoBookingForm({ minDate, maxDate, contactCountries }: {
+  minDate: string
+  maxDate: string
+  contactCountries: readonly DemoContactCountry[]
+}) {
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
   const [slots, setSlots] = useState<Availability | null>(null)
@@ -68,7 +73,7 @@ export function DemoBookingForm({ minDate, maxDate }: { minDate: string; maxDate
   }
 
   function clearEditedFieldError(event: ChangeEvent<HTMLFormElement>) {
-    const name = event.target.name as keyof BookingErrors
+    const name = event.target.name === 'contactCountry' ? 'contactNumber' : event.target.name as keyof BookingErrors
     if (!Object.hasOwn(errors, name)) return
 
     setErrors((current) => {
@@ -117,15 +122,28 @@ export function DemoBookingForm({ minDate, maxDate }: { minDate: string; maxDate
       )}
       <fieldset disabled={submitting} className="grid min-w-0 items-start gap-x-5 gap-y-4 @lg:grid-cols-2">
         <legend className="mb-4 text-xl font-semibold tracking-tight">Your details</legend>
-        {enquiryFields.map(({ name, label, type, autoComplete, maxLength }) => (
-          <div key={name} className={fieldGroupClassName + (name === 'companyAddress' ? ' @lg:col-span-2' : '')}>
-            <label htmlFor={name}>{label}</label>
+        {enquiryFields.map(({ name, label, type, autoComplete, maxLength }) => {
+          const input = (
             <input id={name} name={name} type={type} autoComplete={autoComplete} maxLength={maxLength}
               className={fieldClassName} required aria-invalid={Boolean(errors[name])}
               aria-describedby={errors[name] ? name + '-error' : undefined} />
-            <FieldError name={name} errors={errors} />
-          </div>
-        ))}
+          )
+          return (
+            <div key={name} className={fieldGroupClassName + (name === 'companyAddress' ? ' @lg:col-span-2' : '')}>
+              <label htmlFor={name}>{label}</label>
+              {name === 'contactNumber' ? (
+                <div className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
+                  <select name="contactCountry" defaultValue="PH" aria-label="Country calling code"
+                    className={fieldClassName}>
+                    {contactCountries.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+                  </select>
+                  {input}
+                </div>
+              ) : input}
+              <FieldError name={name} errors={errors} />
+            </div>
+          )
+        })}
         <div className={fieldGroupClassName}>
           <label htmlFor="employeeCount">Number of employees</label>
           <input id="employeeCount" name="employeeCount" type="number" inputMode="numeric" min={1} max={1000000} step={1}

@@ -1,15 +1,12 @@
 import Link from 'next/link'
 import { DashboardHeading } from '@/components/dashboard/dashboard-heading'
 import { Panel, StatusBadge } from '@/components/dashboard/primitives'
-import { bookingTimeZone } from '@/features/demo-booking/lib/booking'
+import { formatDemoRequestDate, formatDemoSchedule } from '../lib/demo-request-review'
 import { demoRequestsPageSize, getUnreadDemoNotifications, readDemoRequests } from '@/lib/supabase/demo-booking'
-import { DemoNotificationReadButton, DemoRequestDecision } from './demo-request-controls'
+import { DemoNotificationReadButton, DemoRequestDecision, DemoResultEmailStatus } from './demo-request-controls'
 
 const queueHref = '/account/system-admin/demo-requests'
-const dateFormat = new Intl.DateTimeFormat('en-PH', {
-  timeZone: bookingTimeZone, dateStyle: 'medium', timeStyle: 'short',
-})
-const statusLabels = { pending: 'Pending review', approved: 'Approved', declined: 'Declined' }
+const statusLabels = { pending: 'Pending review', approved: 'Approved', declined: 'Rejected' }
 const linkClass = 'inline-flex min-h-11 items-center font-semibold text-[#3159ff] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff]'
 
 export async function DemoRequestNotice() {
@@ -33,7 +30,7 @@ export async function DemoRequests({ page }: { page: number }) {
   return (
     <>
       <DashboardHeading eyebrow="System / Demo requests" title="Demo requests"
-        description="Review requests and email each contact to confirm the demo or propose another time. Scheduled times use Philippine time (UTC+8)." />
+        description="Review submitted demo requests and send clients a decision. Schedules use Philippine time (UTC+8)." />
       {unread === null ? (
         <p role="status">Demo notifications are temporarily unavailable.</p>
       ) : (
@@ -57,19 +54,32 @@ export async function DemoRequests({ page }: { page: number }) {
                     <StatusBadge tone={request.status === 'approved' ? 'blue' : request.status === 'declined' ? 'amber' : 'neutral'}>{statusLabels[request.status]}</StatusBadge>
                   </div>
                 }>
-                  <div className="space-y-4 p-4 text-sm [overflow-wrap:anywhere] @md:p-6">
-                    <dl className="grid gap-3 @md:grid-cols-2">
+                  <div className="min-w-0 space-y-4 p-4 text-sm [overflow-wrap:anywhere] @md:p-6">
+                    <dl className="grid min-w-0 gap-3 @md:grid-cols-2">
                       <div><dt className="font-semibold">Full name</dt><dd>{request.full_name}</dd></div>
                       <div><dt className="font-semibold">Position</dt><dd>{request.position}</dd></div>
                       <div><dt className="font-semibold">Email address</dt><dd>{request.email}</dd></div>
                       <div><dt className="font-semibold">Contact number</dt><dd>{request.contact_number}</dd></div>
                       <div><dt className="font-semibold">Company address</dt><dd>{request.company_address}</dd></div>
-                      <div><dt className="font-semibold">Number of employees</dt><dd>{request.employee_count}</dd></div>
-                      <div><dt className="font-semibold">Preferred schedule</dt><dd><time dateTime={request.starts_at}>{dateFormat.format(new Date(request.starts_at))}</time></dd></div>
-                      <div><dt className="font-semibold">Received</dt><dd><time dateTime={request.created_at}>{dateFormat.format(new Date(request.created_at))}</time></dd></div>
-                      {request.reviewed_at && <div><dt className="font-semibold">Reviewed</dt><dd><time dateTime={request.reviewed_at}>{dateFormat.format(new Date(request.reviewed_at))}</time></dd></div>}
+                      <div><dt className="font-semibold">Number of employees</dt><dd className="tabular-nums">{request.employee_count}</dd></div>
+                      <div><dt className="font-semibold">Preferred schedule</dt><dd><time className="tabular-nums" dateTime={request.starts_at}>{formatDemoSchedule(request.starts_at, request.ends_at)}</time></dd></div>
+                      <div><dt className="font-semibold">Received</dt><dd><time className="tabular-nums" dateTime={request.created_at}>{formatDemoRequestDate(request.created_at)}</time></dd></div>
+                      {request.reviewed_at && <div><dt className="font-semibold">Reviewed</dt><dd><time className="tabular-nums" dateTime={request.reviewed_at}>{formatDemoRequestDate(request.reviewed_at)}</time></dd></div>}
+                      {request.meeting_link && (
+                        <div>
+                          <dt className="font-semibold">Meeting link</dt>
+                          <dd><a className={linkClass} href={request.meeting_link} target="_blank" rel="noreferrer">{request.meeting_link}</a></dd>
+                        </div>
+                      )}
+                      {request.rejection_reason && (
+                        <div className="@md:col-span-2">
+                          <dt className="font-semibold">Rejection reason</dt>
+                          <dd className="whitespace-pre-wrap">{request.rejection_reason}</dd>
+                        </div>
+                      )}
                     </dl>
                     {request.status === 'pending' && <DemoRequestDecision requestId={request.id} canApprove={new Date(request.starts_at).valueOf() > Date.now()} />}
+                    {request.result_email_state && <DemoResultEmailStatus requestId={request.id} state={request.result_email_state} />}
                   </div>
                 </Panel>
               </li>

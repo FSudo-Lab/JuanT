@@ -13,7 +13,7 @@ export default function Page() {
       <section id="top" className="mx-auto grid max-w-[1320px] overflow-hidden rounded-2xl border-x border-[#111111]/10 lg:grid-cols-[1.04fr_.96fr]">
         <div className="flex min-h-[580px] flex-col justify-between border-b border-[#111111]/10 px-5 pb-10 pt-20 sm:px-8 lg:border-b-0 lg:border-r lg:px-10 lg:pb-14 lg:pt-28">
           <div>
-            <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-[#3159ff]/30 bg-[#3159ff]/5 px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#3159ff]"><span className="size-1.5 rounded-full bg-[#3159ff]" /> The human operating system</div>
+            <div className="mb-8 inline-flex items-center gap-2 border border-[#3159ff]/30 bg-[#3159ff]/5 px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#3159ff]"><span className="size-1.5 rounded-full bg-[#3159ff]" /> The human operating system</div>
             <h1 className="max-w-[720px] text-[clamp(3.8rem,8vw,7.8rem)] font-semibold leading-[0.88] tracking-[-0.09em]">People work<br /><span className="text-[#3159ff]">better</span> here.</h1>
             <p className="mt-9 max-w-[500px] text-lg leading-relaxed text-[#111111]/65 sm:text-xl">JuanT is an HR workspace for Philippine teams. Preview how employee records, everyday work, and payslip records can fit in one place.</p>
           </div>

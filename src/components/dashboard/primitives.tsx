@@ -13,7 +13,7 @@ export function PageIntro({ eyebrow, title, description, action }: { eyebrow: st
 }
 
 export function EmployeeAvatar({ className = 'size-9 text-sm' }: { className?: string }) {
-  return <span aria-label="Alex Cruz" className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[#3159ff] font-semibold text-white ${className}`}>AC</span>
+  return <span aria-label="Alex Cruz" className={`inline-flex shrink-0 items-center justify-center bg-[#3159ff] font-semibold text-white ${className}`}>AC</span>
 }
 
 export function StatGrid({ stats, label }: { stats: { label: string; value: string; hint?: string }[]; label: string }) {
@@ -55,7 +55,7 @@ const tones = {
 export type BadgeTone = keyof typeof tones
 
 export function StatusBadge({ children, tone = 'neutral' }: { children: ReactNode; tone?: BadgeTone }) {
-  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] ${tones[tone]}`}>{children}</span>
+  return <span className={`inline-flex items-center border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] ${tones[tone]}`}>{children}</span>
 }
 
 const blueStatuses = ['Approved', 'On time', 'Completed', 'Resolved', 'Active', 'Complete', 'Published', 'Hired', 'Released', 'Remitted', 'Paid', 'Cleared', 'Ready', 'Enabled', 'Excused', 'Acknowledged']
@@ -79,8 +79,8 @@ export function PrimaryButton({ children, type = 'button' }: { children: ReactNo
 
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   return (
-    <div className="h-1.5 w-full rounded-full bg-[#111111]/10" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full bg-[#3159ff]" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+    <div className="h-1.5 w-full bg-[#111111]/10" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full bg-[#3159ff]" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
     </div>
   )
 }

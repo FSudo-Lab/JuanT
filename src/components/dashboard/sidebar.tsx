@@ -349,7 +349,7 @@ function WorkspaceSidebar({ role, navigation, accountLabel, onLogout, logoutActi
                           <Icon aria-hidden="true" className="size-4 shrink-0" />
                           {label}
                         </span>
-                        {badge && <span className="rounded-full bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#111111]">{badge}</span>}
+                        {badge && <span className="bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#111111]">{badge}</span>}
                       </Link>
                       {guideShowsSidebar && href === guideTarget && (
                         <div ref={inlineGuideRef} className="mt-1 mb-3 px-1 lg:hidden" />

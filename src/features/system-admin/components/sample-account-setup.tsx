@@ -22,14 +22,14 @@ export function SampleAccountSetup() {
     <div className="mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-7xl flex-col justify-center gap-6 py-1 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:place-content-center lg:items-stretch">
       <aside className="w-full rounded-2xl border border-[#111111]/10 bg-white p-5 shadow-[0_12px_35px_rgba(17,17,17,0.08)] lg:p-6">
         <label htmlFor="account-logo" className="flex h-52 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#111111]/25 bg-[#f6f6f3] text-center transition hover:border-[#111111]/60 hover:bg-surface-hover">
-          <span className="mb-3 flex size-14 items-center justify-center rounded-full border border-[#111111]/20 bg-white text-[#111111] shadow-sm"><Upload aria-hidden="true" /></span>
+          <span className="mb-3 flex size-14 items-center justify-center border border-[#111111]/20 bg-white text-[#111111] shadow-sm"><Upload aria-hidden="true" /></span>
           <span className="text-base font-bold">{logoName ? 'Logo selected' : 'Upload logo'}</span>
           <span className="mt-1 text-sm text-[#111111]/45">PNG, JPG or SVG</span>
         </label>
         <input id="account-logo" type="file" accept="image/*" className="sr-only" onChange={(event) => setLogoName(event.target.files?.[0]?.name ?? '')} />
         <div className="mt-7">
           <p className="text-2xl font-bold tracking-[-0.04em]">New account</p>
-          <p className="sticky top-4 z-10 mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-[#111111]/10 px-3 py-1.5 text-sm font-semibold text-[#111111] shadow-sm"><Circle aria-hidden="true" className="size-2.5 fill-current" /> Draft · {companyComplete ? '1' : '0'} of 1 complete</p>
+          <p className="sticky top-4 z-10 mt-2 inline-flex w-fit items-center gap-2 bg-[#111111]/10 px-3 py-1.5 text-sm font-semibold text-[#111111] shadow-sm"><Circle aria-hidden="true" className="size-2.5 fill-current" /> Draft · {companyComplete ? '1' : '0'} of 1 complete</p>
         </div>
         <div className="mt-8 flex flex-col gap-2">
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-[#111111]/45">Sections</p>
