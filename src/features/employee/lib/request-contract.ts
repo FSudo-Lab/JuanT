@@ -1,3 +1,19 @@
+export const reimbursementCurrencies = {
+  PHP: 'Philippine peso',
+  USD: 'US dollar',
+  EUR: 'Euro',
+  SGD: 'Singapore dollar',
+  AUD: 'Australian dollar',
+} as const
+
+export type ReimbursementCurrency = keyof typeof reimbursementCurrencies
+export type ReimbursementMinimums = Partial<Record<ReimbursementCurrency, number>>
+export const reimbursementCurrencyCodes = Object.keys(reimbursementCurrencies) as ReimbursementCurrency[]
+
+export function formatReimbursementMinimum(amount: number, currency: ReimbursementCurrency) {
+  return new Intl.NumberFormat('en-PH', { style: 'currency', currency, currencyDisplay: 'code' }).format(amount)
+}
+
 export type RequestField = { name: string; label: string; type: 'text' | 'date' | 'datetime-local' | 'number' | 'select' | 'schedule-calendar'; optional?: boolean; options?: readonly string[]; showWhen?: { field: string; value: string }; saveAs?: string }
 export const requestForms = {
   leave: { label: 'Leave', fields: [
@@ -33,15 +49,16 @@ export const requestForms = {
   reimbursement: { label: 'Reimbursement', fields: [
     { name: 'expense_date', label: 'Expense date', type: 'date' },
     { name: 'category', label: 'Expense category', type: 'select', options: ['Transport', 'Meals', 'Accommodation', 'Office supplies', 'Communication', 'Training', 'Other'] },
+    { name: 'category_other', label: 'Please Specify', type: 'text', showWhen: { field: 'category', value: 'Other' }, saveAs: 'category' },
     { name: 'description', label: 'Description', type: 'text' },
+    { name: 'currency', label: 'Currency', type: 'select', options: reimbursementCurrencyCodes },
     { name: 'amount', label: 'Amount', type: 'number' },
-    { name: 'currency', label: 'Currency', type: 'select', options: ['PHP', 'USD', 'EUR', 'SGD', 'AUD'] },
   ] },
 } satisfies Record<string, { label: string; fields: RequestField[] }>
 
 export type RequestType = keyof typeof requestForms
 export type RequestDetails = Record<string, string | number>
-export type RequestState = { message: string; errors?: Record<string, string>; id?: string }
+export type RequestState = { message: string; errors?: Record<string, string>; id?: string; reimbursementMinimums?: ReimbursementMinimums; amountErrorCurrency?: string }
 export function isRequestType(value: string): value is RequestType {
   return Object.hasOwn(requestForms, value)
 }

@@ -4,6 +4,7 @@ import type { RequestDetails, RequestType } from '@/features/employee/lib/reques
 export type EmployeeRequest = {
   id: string; request_type: RequestType; details: RequestDetails; filed_at: string
   leave_days?: number | null; leave_policy_revision?: number | null
+  decline_reason?: string | null
   approver_user_id: string | null; status: 'Pending' | 'Approved' | 'Declined'
 }
 
@@ -24,7 +25,7 @@ export async function getEmployeeRequests(organizationId: string, userId: string
     const table = supabase.from('employee_requests')
     let query = (leaveOnly
       ? table.select('id,request_type,details,filed_at,approver_user_id,status,leave_days,leave_policy_revision')
-      : table.select('id,request_type,details,filed_at,approver_user_id,status'))
+      : table.select('id,request_type,details,filed_at,approver_user_id,status,decline_reason'))
       .eq('organization_id', organizationId).eq('requester_user_id', userId)
       .order('filed_at', { ascending: false }).order('id', { ascending: false }).range((page - 1) * 5, page * 5 - 1)
     if (leaveOnly) query = query.eq('request_type', 'leave')

@@ -2,12 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { isRequestType, uuidPattern, validateRequest, type RequestState } from './lib/request-contract'
+import { formatReimbursementMinimum, isRequestType, reimbursementCurrencyCodes, uuidPattern, validateRequest, type ReimbursementCurrency, type RequestState } from './lib/request-contract'
 
-export async function submitRequest(organizationId: string, type: string, _previous: RequestState, form: FormData): Promise<RequestState> {
+export async function submitRequest(organizationId: string, type: string, previous: RequestState, form: FormData): Promise<RequestState> {
   if (!uuidPattern.test(organizationId) || !isRequestType(type)) return { message: 'Invalid request.' }
   const { details, errors } = validateRequest(type, form)
-  if (Object.keys(errors).length) return { message: 'Check the highlighted fields.', errors }
+  if (Object.keys(errors).length) return { message: 'Check the highlighted fields.', errors, reimbursementMinimums: previous.reimbursementMinimums }
   const submissionId = String(form.get('submission_id') ?? '')
   if (!uuidPattern.test(submissionId)) return { message: 'Close and reopen the form, then try again.' }
   let id: string
@@ -25,6 +25,16 @@ export async function submitRequest(organizationId: string, type: string, _previ
       ? await supabase.rpc('submit_leave_request', parameters)
       : await supabase.rpc('submit_employee_request', { ...parameters, p_request_type: type })
     if (error) {
+      if (type === 'reimbursement' && error.code === 'P0034') {
+        const minimum = Number(error.details)
+        const currency = details.currency as ReimbursementCurrency
+        if (Number.isFinite(minimum) && minimum > 0 && reimbursementCurrencyCodes.includes(currency)) return {
+          message: 'Check the highlighted fields.',
+          reimbursementMinimums: { ...previous.reimbursementMinimums, [currency]: minimum },
+          amountErrorCurrency: currency,
+          errors: { amount: `Enter at least ${formatReimbursementMinimum(minimum, currency)}.` },
+        }
+      }
       if (type === 'schedule_change' && (error.code === 'P0032' || error.code === 'P0033')) return {
         message: 'Check the highlighted fields.',
         errors: { [error.code === 'P0032' ? 'starts_at' : 'ends_at']: 'Choose tomorrow or a later date (Philippine time).' },
@@ -50,6 +60,7 @@ export async function submitRequest(organizationId: string, type: string, _previ
     return { message: 'The request service is unavailable. Retry this form to safely check or complete the same request.' }
   }
   revalidatePath(`/account/workspaces/${organizationId}/employee/requests`)
+  if (type === 'reimbursement') revalidatePath(`/account/workspaces/${organizationId}/hr/approval-center`)
   if (type === 'leave') revalidatePath(`/account/workspaces/${organizationId}/employee/leave`)
   return { message: 'Request submitted. Status: Pending. HR — awaiting assignment.', id }
 }

@@ -92,7 +92,7 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
               </> : <td role="cell" className="px-3 py-4 text-[#111111]/70"><TableCellLabel>Filed</TableCellLabel>{dateFormat.format(date)}</td>}
               <td role="cell" className="px-3 py-4 text-[#111111]/70"><TableCellLabel>Status</TableCellLabel><StatusBadge tone={statusTone(row.status)}>{row.status}</StatusBadge></td>
               <td role="cell" data-wide className="px-3 py-4 text-right">{row.status === 'Pending'
-                ? <RequestDecision organizationId={organizationId} requestId={row.id} />
+                ? <RequestDecision organizationId={organizationId} requestId={row.id} requireDeclineReason={row.request_type === 'reimbursement'} />
                 : <span aria-label="Decision recorded">-</span>}</td>
             </tr>
           })}

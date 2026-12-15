@@ -69,6 +69,16 @@ test('COE Other requires a custom purpose and stores it in the existing purpose 
     samples.certificate_of_employment,
   )
 })
+test('reimbursement Other requires a custom category and stores it as the expense category', () => {
+  const other = { ...samples.reimbursement, category: 'Other' }
+  assert.ok(validate('reimbursement', other).errors.category_other)
+  assert.ok(validate('reimbursement', { ...other, category_other: '   ' }).errors.category_other)
+  assert.deepEqual(validate('reimbursement', { ...other, category_other: '  Professional dues  ' }), {
+    details: { ...other, category: 'Professional dues', currency: 'PHP', amount: 123.45 },
+    errors: {},
+  })
+  assert.equal(validate('reimbursement', { ...samples.reimbursement, category_other: 'Ignored' }).details.category, 'Transport')
+})
 test('ignores caller-supplied identity/status and rejects unknown types', () => {
   const result = validate('leave', { ...samples.leave, status: 'Approved', requester_user_id: 'other' })
   assert.equal(result.details.status, undefined)
