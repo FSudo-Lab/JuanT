@@ -2,7 +2,35 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { reimbursementCurrencyCodes, type ReimbursementCurrency } from '@/features/employee/lib/request-contract'
 import { policyUuid, validatePolicies, type PolicyState } from './lib/policy-contract'
+
+export async function saveReimbursementMinimums(organizationId: string, form: FormData) {
+  if (!policyUuid.test(organizationId)) return { message: 'Invalid company.' }
+  const changes: Partial<Record<ReimbursementCurrency, number | null>> = {}
+  for (const currency of reimbursementCurrencyCodes) {
+    const value = form.get(currency)
+    if (value === null) continue
+    if (typeof value !== 'string' || (value !== '' && (!/^\d{1,10}(\.\d{1,2})?$/.test(value) || Number(value) <= 0))) {
+      return { message: `Enter a positive ${currency} amount with at most two decimal places.` }
+    }
+    changes[currency] = value === '' ? null : Number(value)
+  }
+  if (!Object.keys(changes).length) return { message: 'There are no changes to save.' }
+  try {
+    const supabase = await createClient(true)
+    const { error } = await supabase.rpc('save_reimbursement_minimums', {
+      p_organization_id: organizationId, p_changes: changes,
+    })
+    if (error?.code === '42501') return { message: 'Only active HR members of this company can change its minimums.' }
+    if (error) return { message: 'Could not save the reimbursement minimums. Try again.' }
+    revalidatePath(`/account/workspaces/${organizationId}/hr/loans-reimbursements`)
+    revalidatePath(`/account/workspaces/${organizationId}/employee/requests`)
+    return { message: 'Reimbursement minimums saved.', saved: true }
+  } catch {
+    return { message: 'Could not save the reimbursement minimums. Try again.' }
+  }
+}
 
 export async function saveCompanyPolicies(organizationId: string, _previous: PolicyState, form: FormData): Promise<PolicyState> {
   if (!policyUuid.test(organizationId)) return { message: 'Invalid company.' }
@@ -48,9 +76,19 @@ export async function decideEmployeeRequest(organizationId: string, requestId: s
     const supabase = await createClient(true)
     const { data: { user }, error: authError } = await supabase.auth.getUser()
     if (authError || !user) return 'Sign in again before reviewing requests.'
-    const { data, error } = await supabase.rpc('decide_employee_request', {
+    const rawReason = form.get('decline_reason')
+    const reason = typeof rawReason === 'string' ? rawReason.trim() : ''
+    if (decision === 'Declined' && rawReason !== null && (!reason || reason.length > 2000)) {
+      return 'Enter a decline reason of up to 2,000 characters.'
+    }
+    const { data, error } = decision === 'Declined' && reason
+      ? await supabase.rpc('decline_reimbursement_request', {
+        p_organization_id: organizationId, p_request_id: requestId, p_reason: reason,
+      })
+      : await supabase.rpc('decide_employee_request', {
       p_organization_id: organizationId, p_request_id: requestId, p_decision: decision,
     })
+    if (error?.code === 'P0035') return 'Enter a decline reason of up to 2,000 characters.'
     if (error?.code === '42501') return 'Only active HR members of this company can decide requests.'
     if (error || !['saved', 'already_decided', 'missing'].includes(data)) return 'Could not confirm the decision. Try again.'
     if (data === 'missing') return 'This request is no longer available.'

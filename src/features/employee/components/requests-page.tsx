@@ -6,6 +6,7 @@ import { requestForms } from '../lib/request-contract'
 import { getCompanyPolicies } from '@/lib/supabase/company-policies'
 import { NewRequest } from './new-request'
 import { getWorkspaceEmployee } from '@/lib/supabase/workspace-staff'
+import { getReimbursementMinimums } from '@/lib/supabase/reimbursement-settings'
 
 function requestSummary(request: EmployeeRequest) {
   const { details, request_type: type } = request
@@ -18,10 +19,11 @@ function requestSummary(request: EmployeeRequest) {
 }
 
 export async function RequestsPage({ organizationId, userId, period, page }: { organizationId: string; userId: string; period: '30' | 'all'; page: number }) {
-  const [result, policy, staff] = await Promise.all([
+  const [result, policy, staff, reimbursement] = await Promise.all([
     getEmployeeRequests(organizationId, userId, period, page),
     getCompanyPolicies(organizationId),
     getWorkspaceEmployee(organizationId),
+    getReimbursementMinimums(organizationId),
   ])
   const base = `/account/workspaces/${organizationId}/employee/requests`
   const periodLabel = period === '30' ? 'Last 30 days' : 'All time'
@@ -33,6 +35,7 @@ export async function RequestsPage({ organizationId, userId, period, page }: { o
     </nav>
     <StatGrid label={`Request summary — ${periodLabel}`} stats={['Total filed', 'Pending', 'Approved', 'Declined'].map((label, index) => ({ label, value: result.error ? 'Unavailable' : String(result.counts[index]), hint: periodLabel }))} />
     <NewRequest organizationId={organizationId} leavePolicy={policy.snapshot}
+      reimbursementMinimums={reimbursement.minimums} reimbursementUnavailable={reimbursement.error}
       currentSchedules={staff.error ? null : staff.employee?.shifts ?? []} />
     <Panel title="Request history" description={`${periodLabel} · Newest first`}>
       {result.error ? <div role="alert" className="p-5"><p>We could not load your requests. Please try again.</p><Link href={`${base}?period=${period}&page=${page}`} className="mt-3 inline-flex min-h-11 items-center font-semibold text-[#3159ff] underline">Retry loading history</Link></div> : <>
@@ -55,6 +58,10 @@ export async function RequestsPage({ organizationId, userId, period, page }: { o
                 <div className="sm:col-span-2"><dt className="font-semibold">Request ID</dt><dd className="break-all font-mono text-xs leading-6">{request.id}</dd></div>
                 <div className="sm:col-span-2"><dt className="font-semibold">Date filed</dt><dd>{new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }).format(new Date(request.filed_at))} (Manila)</dd></div>
                 {Object.entries(request.details).map(([key, value]) => <div key={key}><dt className="font-semibold">{requestForms[request.request_type]?.fields.find(field => field.name === key)?.label ?? key}</dt><dd className="whitespace-pre-wrap break-words">{String(value)}</dd></div>)}
+                {request.status === 'Declined' && request.decline_reason && <div className="sm:col-span-2">
+                  <dt className="font-semibold">Decline reason</dt>
+                  <dd className="whitespace-pre-wrap break-words">{request.decline_reason}</dd>
+                </div>}
               </dl>
             </details>
           </li>)}

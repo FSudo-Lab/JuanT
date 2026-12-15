@@ -6,9 +6,12 @@ import { Panel } from '@/components/dashboard/primitives'
 import { countLeaveDays, type PolicySnapshot } from '@/features/hr/lib/policy-contract'
 import { submitRequest } from '@/features/employee/actions'
 import { assignedShiftOn, proposedShiftMinimums, shiftHours, type WorkspaceShift } from '@/features/workspace/lib/workspace-calendar'
-import { requestForms, type RequestField, type RequestState, type RequestType } from '../lib/request-contract'
+import { formatReimbursementMinimum, requestForms, type ReimbursementCurrency, type ReimbursementMinimums, type RequestField, type RequestState, type RequestType } from '../lib/request-contract'
 
-export function NewRequest({ organizationId, leavePolicy, leaveOnly = false, currentSchedules = null }: { organizationId: string; leavePolicy?: PolicySnapshot | null; leaveOnly?: boolean; currentSchedules?: WorkspaceShift[] | null }) {
+export function NewRequest({ organizationId, leavePolicy, leaveOnly = false, currentSchedules = null, reimbursementMinimums = {}, reimbursementUnavailable = false }: {
+  organizationId: string; leavePolicy?: PolicySnapshot | null; leaveOnly?: boolean; currentSchedules?: WorkspaceShift[] | null
+  reimbursementMinimums?: ReimbursementMinimums; reimbursementUnavailable?: boolean
+}) {
   const [selected, setSelected] = useState<{ type: RequestType; submissionId: string } | null>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
   function close() { setSelected(null); trigger.current?.focus() }
@@ -22,11 +25,15 @@ export function NewRequest({ organizationId, leavePolicy, leaveOnly = false, cur
         </li>)}
       </ul>
     </Panel>}
-    {selected && <RequestForm key={selected.submissionId} {...selected} organizationId={organizationId} leavePolicy={leavePolicy} currentSchedules={currentSchedules} close={close} />}
+    {selected && <RequestForm key={selected.submissionId} {...selected} organizationId={organizationId} leavePolicy={leavePolicy} currentSchedules={currentSchedules}
+      reimbursementMinimums={reimbursementMinimums} reimbursementUnavailable={reimbursementUnavailable} close={close} />}
   </>
 }
 
-function RequestForm({ type, submissionId, organizationId, leavePolicy, currentSchedules, close }: { type: RequestType; submissionId: string; organizationId: string; leavePolicy?: PolicySnapshot | null; currentSchedules: WorkspaceShift[] | null; close: () => void }) {
+function RequestForm({ type, submissionId, organizationId, leavePolicy, currentSchedules, reimbursementMinimums, reimbursementUnavailable, close }: {
+  type: RequestType; submissionId: string; organizationId: string; leavePolicy?: PolicySnapshot | null; currentSchedules: WorkspaceShift[] | null
+  reimbursementMinimums: ReimbursementMinimums; reimbursementUnavailable: boolean; close: () => void
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   function dismiss() { dialog.current?.close(); close() }
   const feedback = useRef<HTMLDivElement>(null)
@@ -46,6 +53,11 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
   }
   const leaveUnavailable = type === 'leave' && !leavePolicy
   const scheduleUnavailable = type === 'schedule_change' && !currentSchedules?.length
+  const currency = values.currency as ReimbursementCurrency
+  const minimum = type === 'reimbursement' ? state.reimbursementMinimums?.[currency] ?? reimbursementMinimums[currency] ?? null : null
+  const fieldErrors = state.amountErrorCurrency && state.amountErrorCurrency !== currency ? undefined : state.errors
+  const reimbursementBlocked = type === 'reimbursement' && reimbursementUnavailable
+  const amountBelowMinimum = minimum !== null && Boolean(values.amount) && Number(values.amount) < minimum
   const shiftMinimums = type === 'schedule_change' ? proposedShiftMinimums(values.starts_at) : null
   const controlClass = 'mt-2 block min-h-11 w-full min-w-0 border border-[#111111]/40 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[#3159ff]'
   return <dialog ref={dialog} aria-labelledby="request-form-title" aria-describedby="request-form-help" onCancel={event => { event.preventDefault(); if (!pending) dismiss() }} className="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(calc(100%-1.5rem),40rem)] overflow-y-auto overscroll-y-contain border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] backdrop:bg-[#111111]/50">
@@ -54,13 +66,14 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
       <button type="button" aria-label="Close request form" disabled={pending} onClick={dismiss} className="flex size-11 shrink-0 items-center justify-center border border-[#111111]/30 disabled:opacity-50"><X aria-hidden="true" className="size-5" /></button>
     </div>
     <p id="request-form-help" className="px-4 pt-4 text-sm sm:px-5">Required fields are marked *. Requests are sent to HR for review.</p>
-    {state.message && <div ref={feedback} tabIndex={-1} role={state.id ? 'status' : 'alert'} className="m-5 rounded-lg border border-[#111111]/30 p-4 text-sm focus:outline-2 focus:outline-[#3159ff]">
+    {state.message && (!state.errors || fieldErrors) && <div ref={feedback} tabIndex={-1} role={state.id ? 'status' : 'alert'} className="m-5 rounded-lg border border-[#111111]/30 p-4 text-sm focus:outline-2 focus:outline-[#3159ff]">
       <p>{state.message}</p>
       {state.errors && <ul className="mt-2 list-inside list-disc">{Object.entries(state.errors).map(([field, error]) => <li key={field}><a className="underline" href={`#${field}`} onClick={event => { event.preventDefault(); document.getElementById(field)?.focus() }}>{error}</a></li>)}</ul>}
       {state.id && <p className="mt-2 break-all">Request ID: {state.id}</p>}
     </div>}
     {state.id ? <div className="p-5"><button type="button" onClick={dismiss} className="min-h-11 bg-[#3159ff] px-5 py-3 font-semibold text-white hover:bg-action-hover">Done</button></div> :
       <form action={action} onReset={event => event.preventDefault()} className="p-4 sm:p-5">
+        {type === 'reimbursement' && reimbursementBlocked && <p role="alert" className="mb-4 text-sm">Could not load the reimbursement minimum. Reload to try again.</p>}
         {type === 'leave' && <div className="mb-5 rounded-lg border border-[#111111]/20 p-4 text-sm" role="status" aria-live="polite">
           {leavePolicy ? <>
             <p className="font-semibold">Leave days: {leaveDays === null ? 'Select dates' : leaveDays}</p>
@@ -94,14 +107,18 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
             </div> : <div className="relative">
             <input id={field.name} name={field.name} type={field.type} required={!field.optional} maxLength={2000}
               value={values[field.name] ?? ''} onChange={event => setValues(previous => ({ ...previous, [field.name]: event.target.value }))}
-              min={field.type === 'number' ? '0.01' : field.name === 'end_date' ? values.start_date : undefined} max={field.type === 'number' ? '9999999999.99' : undefined}
+              min={field.type === 'number' ? minimum ?? '0.01' : field.name === 'end_date' ? values.start_date : undefined} max={field.type === 'number' ? '9999999999.99' : undefined}
               step={field.type === 'number' ? '0.01' : undefined}
-              aria-invalid={Boolean(state.errors?.[field.name])} aria-describedby={state.errors?.[field.name] ? `${field.name}-error` : undefined}
+              aria-invalid={Boolean(fieldErrors?.[field.name]) || (field.name === 'amount' && amountBelowMinimum)}
+              aria-describedby={[field.name === 'amount' && minimum !== null && 'amount-minimum', fieldErrors?.[field.name] && `${field.name}-error`].filter(Boolean).join(' ') || undefined}
               className={`${controlClass} ${field.type === 'date' ? 'pr-12 [&::-webkit-calendar-picker-indicator]:hidden' : ''}`} />
               {field.type === 'date' && <button type="button" aria-label={`Open calendar for ${field.label.toLowerCase()}`} className="absolute bottom-0 right-0 flex size-11 items-center justify-center text-[#3159ff] hover:bg-[#3159ff]/10 focus-visible:outline-2 focus-visible:outline-[#3159ff]"
                 onClick={() => openNativePicker(field.name)}><CalendarDays aria-hidden="true" className="size-5" /></button>}
             </div>}
-            {state.errors?.[field.name] && <p id={`${field.name}-error`} className="mt-2 text-sm text-[#9a3412]">{state.errors[field.name]}</p>}
+            {field.name === 'amount' && minimum !== null && <p id="amount-minimum" className={`mt-2 text-sm ${amountBelowMinimum ? 'text-[#9a3412]' : 'text-[#111111]/65'}`}>
+              {amountBelowMinimum ? 'Enter at least' : 'Company minimum'} {formatReimbursementMinimum(minimum, currency)}.
+            </p>}
+            {fieldErrors?.[field.name] && <p id={`${field.name}-error`} className="mt-2 text-sm text-[#9a3412]">{fieldErrors[field.name]}</p>}
           </div>)}
           {fields.some(field => field.type === 'datetime-local') && <div id="utc_offset" tabIndex={-1} className="sm:col-span-2">
             <input type="hidden" name="utc_offset" value="+08:00" />
@@ -113,7 +130,7 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
         </fieldset>
         <div className="mt-6 grid gap-2 min-[24rem]:flex min-[24rem]:flex-wrap min-[24rem]:justify-end">
           <button type="button" disabled={pending} onClick={dismiss} className="min-h-11 border border-[#111111]/30 px-5 py-3 text-sm font-semibold disabled:opacity-50">Cancel</button>
-          <button type="submit" disabled={pending || leaveUnavailable || Boolean(leaveError) || scheduleUnavailable} className="min-h-11 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white enabled:hover:bg-action-hover disabled:opacity-50">{pending ? 'Submitting…' : 'Submit request'}</button>
+          <button type="submit" disabled={pending || leaveUnavailable || Boolean(leaveError) || scheduleUnavailable || reimbursementBlocked} className="min-h-11 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white enabled:hover:bg-action-hover disabled:opacity-50">{pending ? 'Submitting…' : 'Submit request'}</button>
         </div>
       </form>}
   </dialog>

@@ -94,4 +94,14 @@ test('server action trust boundary and failure states', async t => {
     assert.equal((await invoke(form({ submission_id: 'invalid' }))).id, undefined)
     assert.equal(context.calls.length, 0)
   })
+  await t.test('a stale reimbursement minimum is returned for the submitted currency', async () => {
+    const context = setup({ rpcError: { code: 'P0034', details: '15.00' } })
+    const result = await submitRequest(org, 'reimbursement', { message: '', reimbursementMinimums: { PHP: 500 } },
+      form({ expense_date: '2026-12-04', category: 'Meals', description: 'Lunch', amount: '10', currency: 'USD' }))
+    assert.equal(context.calls[0].args.p_details.currency, 'USD')
+    assert.deepEqual(result.reimbursementMinimums, { PHP: 500, USD: 15 })
+    assert.equal(result.amountErrorCurrency, 'USD')
+    assert.match(result.errors.amount, /USD\s+15\.00/)
+    assert.equal(context.paths.length, 0)
+  })
 })

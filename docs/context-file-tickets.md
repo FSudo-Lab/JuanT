@@ -736,3 +736,35 @@ Headless Edge saved each synthetic PDF at 1440 × 900 desktop and 390 × 844 mob
 - `src/features/employee/lib/request-contract.ts` validates and stores the custom COE purpose.
 - `src/features/employee/lib/request-contract.test.mjs` covers standard purposes and valid and invalid custom answers.
 - `docs/context-file-tickets.md` records the three tickets and their verification status.
+
+## J-33 — Implement Reimbursement Configuration and Request Management
+
+- Implementation prepared locally on `task/J-33`.
+- In **Loans & Reimbursements**, HR Admins can see the current settings and set, update, or clear an optional company minimum for each supported currency (PHP, USD, EUR, SGD, and AUD). Each minimum applies across all expense categories. Currencies without a minimum retain the existing amount validation.
+- The employee form keeps all five currencies and displays the minimum for the selected currency. The database checks the current minimum at submission, including when the employee opened the form before HR changed the setting. Requests already submitted continue through review at their original amounts.
+- When an employee selects **Other** as the expense category, the form requires **Please Specify**. The trimmed answer is saved as the expense category and shown in the HR review details and employee Request History.
+- In **Approval Center → Reimbursements**, HR can approve or decline pending requests. A decline requires a reason. **Request History** shows the saved status and the decline reason.
+- TypeScript, the diff check, and all 43 application tests passed. Isolated PostgreSQL checks covered submissions at and below the minimum, minimum changes, retries, approval queue visibility, decline reasons, and company access. Currency upgrade checks confirmed PHP setting preservation, independent minimums, removal, and rollback.
+- Apply the [J-33 migration](./j-33-reimbursements.sql) after the employee-request schema and J-03 approval RPCs are in place, then apply the [currency upgrade](./j-33-reimbursement-currencies.sql). The upgrade preserves existing settings as PHP minimums. Shared-environment migration and signed-in browser QA remain pending.
+
+### Acceptance criteria review
+
+| Ticket requirement | Current evidence |
+| --- | --- |
+| HR can set and update a minimum | The company settings form saves amounts per currency through an HR-only RPC. Isolated PostgreSQL verified saves, updates, removals, and company access. |
+| The Employee form shows and enforces the minimum | The form displays the minimum for the selected currency. Isolated PostgreSQL verified enforcement at submission, including when HR updates the minimum after an employee opened the form. |
+| Below-minimum submissions show a validation message | The form shows the required amount and blocks an amount below it. The server-action test verifies that a database rejection returns the updated minimum for the submitted currency as a field error. |
+| Submitted requests appear in the HR Approval Center | The Reimbursements tab filters the existing company approval queue. Isolated PostgreSQL verified pending requests in that queue. |
+| HR can approve or decline a pending request | Isolated PostgreSQL verified both decisions, access checks, and the required decline reason. |
+| Employee Request History shows the updated status | History reads the stored status and decline reason. Isolated PostgreSQL verified employee access to their own decision and reason. |
+
+- The six acceptance criteria are implemented locally. Shared-environment QA should save a minimum as HR, verify a below-minimum attempt and an exact-minimum submission as an employee, approve one request and decline another, and confirm both outcomes in Request History. Include an **Other** category submission and check the custom category in HR and Employee views.
+- Track company-specific allowed currencies in a separate ticket. J-33 sets thresholds per currency. The reimbursement form continues to offer PHP, USD, EUR, SGD, and AUD.
+
+### Files changed in the local implementation
+
+- `src/app/account/workspaces/[organizationId]/[role]/[section]/page.tsx` adds the live HR settings entry point.
+- `src/features/hr/components/reimbursement-settings.tsx`, `reimbursement-minimum-form.tsx`, and `src/features/hr/actions.ts` handle company configuration and decision submission.
+- `src/features/hr/components/request-approvals.tsx`, `approval-queue-table.tsx`, and `request-decision.tsx` add the reimbursement queue tab and decline reason input.
+- `src/features/employee/components/new-request.tsx`, `requests-page.tsx`, `src/features/employee/actions.ts`, and `src/features/employee/lib/request-contract.ts` show the minimum, report validation errors, and display decline reasons.
+- `src/lib/supabase/reimbursement-settings.ts`, `src/lib/supabase/employee-requests.ts`, `docs/j-33-reimbursements.sql`, and `docs/j-33-reimbursement-currencies.sql` handle settings and history reads, database enforcement, and decline reason storage.

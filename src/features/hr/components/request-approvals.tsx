@@ -9,6 +9,7 @@ const categories: { id: string; label: string; type?: RequestType }[] = [
   { id: 'attendance', label: 'Attendance', type: 'attendance_correction' },
   { id: 'leave', label: 'Leave', type: 'leave' },
   { id: 'overtime', label: 'Overtime & holiday work', type: 'overtime' },
+  { id: 'reimbursement', label: 'Reimbursements', type: 'reimbursement' },
 ]
 export async function RequestApprovals({ organizationId, tab, page }: { organizationId: string; tab?: string | string[]; page: number }) {
   const active = categories.find(category => category.id === tab) ?? categories[0]
@@ -19,8 +20,8 @@ export async function RequestApprovals({ organizationId, tab, page }: { organiza
   const base = `/account/workspaces/${organizationId}/hr/approval-center`
   const pageLink = (n: number) => `${base}?tab=${active.id}&page=${n}`
   const overtime = active.id === 'overtime'
-  const counts = pending ? new Map(categories.map(category => [category.id, String(pending[category.id])])) :
-    new Map(await Promise.all(categories.map(async category => {
+  const counts = new Map(await Promise.all(categories.map(async category => {
+      if (pending?.[category.id] !== undefined) return [category.id, String(pending[category.id])] as const
       const firstPage = category === active && page === 1
         ? result
         : await getRequestApprovalQueue(organizationId, 1, category.type)
