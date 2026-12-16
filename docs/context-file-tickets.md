@@ -899,3 +899,26 @@ Automated tests and TypeScript verification were skipped at the requester's dire
 4. Submit a COE request with a standard purpose such as Employment. Confirm that Purpose shows Employment in HR. Check that a long custom purpose wraps on mobile.
 
 Manual QA is pending. Automated tests and TypeScript verification were skipped as requested.
+
+## J-38 — Enable Receipt Viewing for Reimbursement Requests
+
+- High-priority HR Admin feature. In **Loans & Reimbursements**, select **Review reimbursement** to open the request and its supporting receipt. The same review action is available from Approval Center.
+- PDF, JPG, and PNG receipts preview inside the request panel and can be downloaded. On wider screens the receipt sits beside the request details. On narrow screens the sections stack. Browsers without inline PDF support can download the file.
+- Pending requests show the receipt before the decision controls. The receipt remains available after approval or decline. Previously uploaded receipts use the existing attachment. Older requests without an attachment show **No receipt attached**.
+- Preview and download use the existing authenticated J-34 receipt route. The database checks active HR membership in the company that owns the request and preserves employee access to their own receipts. J-38 reuses the existing database schema and required receipt upload.
+
+### Files changed
+
+- `src/app/account/workspaces/[organizationId]/[role]/[section]/page.tsx` adds the reimbursement request queue to Loans & Reimbursements.
+- `src/features/hr/components/reimbursement-settings.tsx` updates the page introduction for the combined settings and review page.
+- `src/features/hr/components/request-approvals.tsx` shares the approval queue with the reimbursement page and preserves pagination in both views.
+- `src/features/hr/components/approval-queue-table.tsx` adds the reimbursement review action, wider details panel, receipt status, and in-panel decision controls.
+- `src/features/hr/components/receipt-preview.tsx` renders PDF and image previews and provides the download link.
+- `src/lib/supabase/employee-requests.ts` distinguishes missing receipts from failed receipt lookups.
+- `docs/context-file-tickets.md` records the implementation and verification status.
+
+### Verification
+
+- TypeScript and 36 related tests passed. A direct local receipt request while signed out returned HTTP 401. The supplied screenshot showed an approved request with an inline PDF preview.
+- For final QA, open a pending request as HR in the owning company. Check that the preview and download match the attachment, then reopen the request after a decision and check access again. Repeat with an image receipt and a historical request without an attachment.
+- Verify company isolation with two authenticated HR accounts. Copy a receipt link from Company A, then open it as HR for Company B. The route should return HTTP 404 and serve no file. This authenticated cross-company test is pending.

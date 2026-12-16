@@ -10,6 +10,7 @@ import { formatWorkspaceTimestamp } from '@/features/workspace/lib/workspace-cal
 import { reimbursementReceiptHref } from '@/features/employee/lib/reimbursement-receipt'
 import type { getRequestApprovalQueue } from '@/lib/supabase/employee-requests'
 import { RequestDecision } from './request-decision'
+import { ReceiptPreview } from './receipt-preview'
 
 type Row = NonNullable<Awaited<ReturnType<typeof getRequestApprovalQueue>>>['rows'][number]
 const statuses = ['All', 'Pending', 'Approved', 'Declined'] as const
@@ -71,6 +72,7 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
   const selected = rows.find(row => row.id === selectedId)
   const isScheduleChange = selected?.request_type === 'schedule_change'
   const isCoe = selected?.request_type === 'certificate_of_employment'
+  const isReimbursement = selected?.request_type === 'reimbursement'
   const dedicatedDetails = isScheduleChange ? ['current_schedule', 'starts_at', 'ends_at']
     : isCoe ? ['purpose', 'purpose_other']
     : selected?.request_type === 'leave' ? ['leave_type', 'leave_type_other'] : []
@@ -123,7 +125,8 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
             const leaveType = row.request_type === 'leave' ? leaveTypeLabel(row) : ''
             const title = overtime ? requester : leaveType || form.label
             const reviewLabel = row.request_type === 'schedule_change' ? 'Review schedule'
-              : row.request_type === 'certificate_of_employment' ? 'Review COE' : ''
+              : row.request_type === 'certificate_of_employment' ? 'Review COE'
+              : row.request_type === 'reimbursement' ? 'Review reimbursement' : ''
             return <tr key={row.id} role="row" className="cursor-pointer transition-colors hover:bg-white focus-within:bg-white"
               onClick={event => {
                 if (!(event.target instanceof Element) || event.target.closest('button, a, input, select, textarea')) return
@@ -151,7 +154,7 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
                     {reviewLabel}
                   </button>
                 ) : row.status === 'Pending'
-                  ? <RequestDecision organizationId={organizationId} requestId={row.id} requireDeclineReason={row.request_type === 'reimbursement'} />
+                  ? <RequestDecision organizationId={organizationId} requestId={row.id} requireDeclineReason={false} />
                   : <span aria-label="Decision recorded">-</span>}
               </td>
             </tr>
@@ -159,7 +162,7 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
         </tbody>
       </ResponsiveTable>}
     <dialog ref={dialog} aria-labelledby="queue-request-title" onClose={() => { setSelectedId(null); trigger.current?.focus() }}
-      className="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(calc(100%-1.5rem),36rem)] overflow-y-auto overscroll-y-contain border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] shadow-xl backdrop:bg-black/40">
+      className={`m-auto max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-y-contain border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] shadow-xl backdrop:bg-black/40 ${isReimbursement ? 'w-[min(calc(100%-1.5rem),96rem)]' : 'w-[min(calc(100%-1.5rem),36rem)]'}`}>
       {selected && <>
         <div className="flex items-start justify-between gap-3 border-b border-[#111111]/15 p-4 sm:p-6">
           <div className="min-w-0 [overflow-wrap:anywhere]">
@@ -172,33 +175,36 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
           </button>
         </div>
         {isScheduleChange && <ScheduleComparison details={selected.details} />}
-        <dl className="grid min-w-0 gap-4 p-4 text-sm [overflow-wrap:anywhere] sm:grid-cols-2 sm:p-6">
-          <div className="min-w-0 [overflow-wrap:anywhere]"><dt className="font-semibold">Status</dt><dd className="mt-1"><StatusBadge tone={statusTone(selected.status)}>{selected.status}</StatusBadge></dd></div>
-          <div className="min-w-0 [overflow-wrap:anywhere]"><dt className="font-semibold">Filed</dt><dd className="mt-1">{dateFormat.format(new Date(selected.filed_at))}</dd></div>
-          {selected.request_type === 'leave' && <div className="min-w-0 sm:col-span-2">
-            <dt className="font-semibold">Leave type</dt>
-            <dd className="mt-1 whitespace-pre-wrap break-words">{leaveTypeLabel(selected) || 'Unspecified'}</dd>
-          </div>}
-          {isCoe && <div className="min-w-0 sm:col-span-2">
-            <dt className="font-semibold">Purpose</dt>
-            <dd className="mt-1 whitespace-pre-wrap break-words">{coePurposeLabel(selected) || 'Unspecified'}</dd>
-          </div>}
-          {Object.entries(selected.details)
-            .filter(([key]) => !dedicatedDetails.includes(key))
-            .map(([key, value]) => <div key={key} className="min-w-0">
-              <dt className="font-semibold">{requestForms[selected.request_type].fields.find(field => field.name === key)?.label ?? key}</dt>
-              <dd className="mt-1 whitespace-pre-wrap break-words">{String(value)}</dd>
-            </div>)}
-          {selected.has_receipt && <div>
-            <dt className="font-semibold">Supporting receipt</dt>
-            <dd><a href={reimbursementReceiptHref(organizationId, selected.id)} className="inline-flex min-h-11 items-center font-semibold text-[#3159ff] underline">Download receipt</a></dd>
-          </div>}
-          {selected.leave_days != null && <div><dt className="font-semibold">Leave days</dt><dd className="mt-1">{selected.leave_days}</dd></div>}
-          <div className="sm:col-span-2"><dt className="font-semibold">Request ID</dt><dd className="mt-1 break-all">{selected.id}</dd></div>
-        </dl>
-        {(isScheduleChange || isCoe) && selected.status === 'Pending' && (
+        <div className={isReimbursement ? 'md:grid md:grid-cols-[minmax(15rem,1fr)_minmax(0,2.5fr)]' : undefined}>
+          <dl className={`grid min-w-0 content-start gap-4 p-4 text-sm [overflow-wrap:anywhere] sm:grid-cols-2 sm:p-6 ${isReimbursement ? 'md:grid-cols-1 lg:grid-cols-2' : ''}`}>
+            <div className="min-w-0 [overflow-wrap:anywhere]"><dt className="font-semibold">Status</dt><dd className="mt-1"><StatusBadge tone={statusTone(selected.status)}>{selected.status}</StatusBadge></dd></div>
+            <div className="min-w-0 [overflow-wrap:anywhere]"><dt className="font-semibold">Filed</dt><dd className="mt-1">{dateFormat.format(new Date(selected.filed_at))}</dd></div>
+            {selected.request_type === 'leave' && <div className="min-w-0 col-span-full">
+              <dt className="font-semibold">Leave type</dt>
+              <dd className="mt-1 whitespace-pre-wrap break-words">{leaveTypeLabel(selected) || 'Unspecified'}</dd>
+            </div>}
+            {isCoe && <div className="min-w-0 col-span-full">
+              <dt className="font-semibold">Purpose</dt>
+              <dd className="mt-1 whitespace-pre-wrap break-words">{coePurposeLabel(selected) || 'Unspecified'}</dd>
+            </div>}
+            {Object.entries(selected.details)
+              .filter(([key]) => !dedicatedDetails.includes(key))
+              .map(([key, value]) => <div key={key} className="min-w-0">
+                <dt className="font-semibold">{requestForms[selected.request_type].fields.find(field => field.name === key)?.label ?? key}</dt>
+                <dd className="mt-1 whitespace-pre-wrap break-words">{String(value)}</dd>
+              </div>)}
+            {selected.leave_days != null && <div><dt className="font-semibold">Leave days</dt><dd className="mt-1">{selected.leave_days}</dd></div>}
+            <div className="col-span-full"><dt className="font-semibold">Request ID</dt><dd className="mt-1 break-all">{selected.id}</dd></div>
+          </dl>
+          {isReimbursement && <section aria-label="Supporting receipt" className="min-w-0 border-t border-[#111111]/15 p-4 text-sm sm:p-6 md:border-l md:border-t-0">
+            {selected.has_receipt
+              ? <ReceiptPreview key={selected.id} href={reimbursementReceiptHref(organizationId, selected.id)} />
+              : <><h3 className="font-semibold">Supporting receipt</h3><p className="mt-2">{selected.has_receipt === null ? 'Receipt availability could not be checked. Reload the page to try again.' : 'No receipt attached.'}</p></>}
+          </section>}
+        </div>
+        {(isScheduleChange || isCoe || isReimbursement) && selected.status === 'Pending' && (
           <div className="border-t border-[#111111]/15 p-4 sm:p-6">
-            <RequestDecision key={selected.id} organizationId={organizationId} requestId={selected.id} requireDeclineReason={false} />
+            <RequestDecision key={selected.id} organizationId={organizationId} requestId={selected.id} requireDeclineReason={isReimbursement} />
           </div>
         )}
       </>}
