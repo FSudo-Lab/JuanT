@@ -4,6 +4,7 @@ import { PageIntro, Panel, StatGrid, StatusBadge, statusTone } from '@/component
 import { getEmployeeRequests, type EmployeeRequest } from '@/lib/supabase/employee-requests'
 import { requestForms } from '../lib/request-contract'
 import { reimbursementReceiptHref } from '../lib/reimbursement-receipt'
+import { LeaveDocument } from './leave-document'
 import { getCompanyPolicies } from '@/lib/supabase/company-policies'
 import { NewRequest } from './new-request'
 import { getWorkspaceEmployee } from '@/lib/supabase/workspace-staff'
@@ -62,6 +63,10 @@ export async function RequestsPage({ organizationId, userId, period, page }: { o
                 {request.has_receipt && <div>
                   <dt className="font-semibold">Supporting receipt</dt>
                   <dd><a href={reimbursementReceiptHref(organizationId, request.id)} className="inline-flex min-h-11 items-center font-semibold text-[#3159ff] underline">Download receipt</a></dd>
+                </div>}
+                {request.request_type === 'leave' && <div className="min-w-0 sm:col-span-2">
+                  <dt className="font-semibold">Supporting Documents</dt>
+                  <dd><LeaveDocument organizationId={organizationId} request={request} /></dd>
                 </div>}
                 {request.status === 'Declined' && request.decline_reason && <div className="sm:col-span-2">
                   <dt className="font-semibold">Decline reason</dt>

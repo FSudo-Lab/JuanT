@@ -6,6 +6,7 @@ import { Panel } from '@/components/dashboard/primitives'
 import { countLeaveDays, type PolicySnapshot } from '@/features/hr/lib/policy-contract'
 import { submitRequest } from '@/features/employee/actions'
 import { readReceiptFile, receiptAccept } from '../lib/reimbursement-receipt'
+import { SelectedDocumentPreview, type SelectedDocument } from './selected-document-preview'
 import { assignedShiftOn, formatWorkspaceDate, nextWorkspaceDate, proposedShiftMinimums, shiftHours, type WorkspaceShift } from '@/features/workspace/lib/workspace-calendar'
 import { formatReimbursementMinimum, requestForms, type ReimbursementCurrency, type ReimbursementMinimums, type RequestField, type RequestState, type RequestType } from '../lib/request-contract'
 
@@ -42,6 +43,7 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
   const [values, setValues] = useState<Record<string, string>>({ currency: 'PHP' })
   const [receiptError, setReceiptError] = useState('')
   const [receiptChanged, setReceiptChanged] = useState(false)
+  const [documentSelection, setDocumentSelection] = useState<SelectedDocument | null>(null)
   const requestFields: readonly RequestField[] = requestForms[type].fields
   const fields = requestFields.filter(field => !field.showWhen || values[field.showWhen.field] === field.showWhen.value)
   useEffect(() => { dialog.current?.showModal() }, [])
@@ -59,14 +61,15 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
   const currency = values.currency as ReimbursementCurrency
   const minimum = type === 'reimbursement' ? state.reimbursementMinimums?.[currency] ?? reimbursementMinimums[currency] ?? null : null
   const fieldErrors = state.amountErrorCurrency && state.amountErrorCurrency !== currency ? undefined : state.errors
-  const receiptFeedback = receiptError || (!receiptChanged || pending ? fieldErrors?.receipt : undefined)
+  const receiptFeedback = receiptError || (!receiptChanged || pending ? fieldErrors?.[type === 'leave' ? 'supporting_document' : 'receipt'] : undefined)
   const reimbursementBlocked = type === 'reimbursement' && reimbursementUnavailable
   const amountBelowMinimum = minimum !== null && Boolean(values.amount) && Number(values.amount) < minimum
   const minimumLeaveStart = type === 'leave' ? nextWorkspaceDate() : ''
   const minimumLeaveEnd = values.start_date >= minimumLeaveStart ? values.start_date : minimumLeaveStart
   const shiftMinimums = type === 'schedule_change' ? proposedShiftMinimums(values.starts_at) : null
   const controlClass = 'mt-2 block min-h-11 w-full min-w-0 border border-[#111111]/40 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[#3159ff]'
-  return <dialog ref={dialog} aria-labelledby="request-form-title" aria-describedby="request-form-help" onCancel={event => { event.preventDefault(); if (!pending) dismiss() }} className="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(calc(100%-1.5rem),40rem)] overflow-y-auto overscroll-y-contain border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] backdrop:bg-[#111111]/50">
+  const isLeave = type === 'leave'
+  return <dialog ref={dialog} aria-labelledby="request-form-title" aria-describedby="request-form-help" onCancel={event => { event.preventDefault(); if (!pending) dismiss() }} className={`m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] overflow-y-auto overscroll-y-contain border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] backdrop:bg-[#111111]/50 ${isLeave ? 'max-w-5xl' : 'max-w-[40rem]'}`}>
     <div className="flex items-center justify-between gap-3 border-b border-[#111111]/15 p-4 sm:p-5">
       <h2 id="request-form-title" className="min-w-0 text-xl font-semibold [overflow-wrap:anywhere] sm:text-2xl">{type === 'leave' ? 'Leave request' : requestForms[type].label}</h2>
       <button type="button" aria-label="Close request form" disabled={pending} onClick={dismiss} className="flex size-11 shrink-0 items-center justify-center border border-[#111111]/30 disabled:opacity-50"><X aria-hidden="true" className="size-5" /></button>
@@ -89,7 +92,8 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
           </> : <p>Company leave policies are unavailable. Ask HR to save the company calendar, or reload to try again. Submission is unavailable until policies can be loaded.</p>}
         </div>}
         <input type="hidden" name="submission_id" value={submissionId} />
-        <fieldset disabled={pending} className="grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-5 disabled:opacity-60">
+        <div className={documentSelection ? 'grid items-start gap-4 min-[52rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[52rem]:gap-6' : undefined}>
+        <fieldset disabled={pending} className={`grid min-w-0 items-start gap-4 sm:gap-5 disabled:opacity-60 ${isLeave ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
           <legend className="sr-only">Request details</legend>
           {fields.map(field => field.type === 'schedule-calendar' ? <ScheduleCalendar key={field.name} field={field}
             schedules={currentSchedules} firstDate={shiftMinimums?.start.slice(0, 10) ?? ''}
@@ -99,7 +103,7 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
             onChange={value => setValues(previous => ({ ...previous, [field.name]: value }))}
             minDate={field.name === 'ends_at' ? values.starts_at?.split('T')[0] : field.name === 'corrected_time_out' ? values.corrected_time_in?.split('T')[0] : undefined}
             minDateTime={shiftMinimums ? (field.name === 'ends_at' ? shiftMinimums.end : shiftMinimums.start) : undefined}
-            error={state.errors?.[field.name]} controlClass={controlClass} /> : <div key={field.name} className={`min-w-0 ${field.type === 'text' ? 'sm:col-span-2' : ''}`}>
+            error={state.errors?.[field.name]} controlClass={controlClass} /> : <div key={field.name} className={`min-w-0 ${field.type === 'text' ? 'sm:col-span-full' : ''}`}>
             <label htmlFor={field.name} className="text-sm font-semibold">{field.label}{field.optional ? ' (optional)' : ' *'}</label>
             {field.type === 'select' ? <div className="relative">
               <select id={field.name} name={field.name} required={!field.optional} value={values[field.name] ?? ''}
@@ -136,18 +140,19 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
             </p>}
             {fieldErrors?.[field.name] && <p id={`${field.name}-error`} className="mt-2 text-sm text-[#9a3412]">{fieldErrors[field.name]}</p>}
           </div>)}
-          {type === 'reimbursement' && <div className="min-w-0 sm:col-span-2">
-            <label htmlFor="receipt" className="text-sm font-semibold">Supporting receipt *</label>
-            <input id="receipt" name="receipt" type="file" accept={receiptAccept} required
+          {(type === 'reimbursement' || type === 'leave') && <div className="min-w-0 sm:col-span-full">
+            <label htmlFor={type === 'leave' ? 'supporting_document' : 'receipt'} className="text-sm font-semibold">{type === 'leave' ? 'Supporting Documents' : 'Supporting receipt *'}</label>
+            <input id={type === 'leave' ? 'supporting_document' : 'receipt'} name={type === 'leave' ? 'supporting_document' : 'receipt'} type="file" accept={receiptAccept} required={type === 'reimbursement'}
               aria-invalid={Boolean(receiptFeedback)} aria-describedby={'receipt-help' + (receiptFeedback ? ' receipt-error' : '')}
               className={controlClass}
               onChange={event => {
                 const file = event.currentTarget.files?.[0] ?? null
-                const result = file ? readReceiptFile(file) : null
+                const result = file ? readReceiptFile(file, type === 'leave' ? 'document' : 'receipt') : null
                 const error = result && 'error' in result ? result.error : ''
                 event.currentTarget.setCustomValidity(error)
                 setReceiptError(error)
                 setReceiptChanged(true)
+                if (type === 'leave') setDocumentSelection(result && 'file' in result ? result : null)
               }} />
             <p id="receipt-help" className="mt-2 text-sm text-[#111111]/65">Upload one PDF, JPG, or PNG file up to 3 MB.</p>
             {receiptFeedback && <p id="receipt-error" role="alert" className="mt-2 text-sm text-[#9a3412]">{receiptFeedback}</p>}
@@ -160,7 +165,12 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
           </div>}
           {type === 'attendance_correction' && <p className="text-sm sm:col-span-2">Provide at least one corrected time. Include its actual date for overnight attendance.</p>}
         </fieldset>
-        <div className="mt-6 grid gap-2 min-[24rem]:flex min-[24rem]:flex-wrap min-[24rem]:justify-end">
+        {documentSelection && <section aria-label="Document preview" className="min-w-0">
+          <h3 className="mb-2 text-sm font-semibold">Document preview</h3>
+          <SelectedDocumentPreview selection={documentSelection} />
+        </section>}
+        </div>
+        <div className={`mt-5 grid gap-2 min-[24rem]:flex min-[24rem]:flex-wrap min-[24rem]:justify-end ${isLeave ? 'sticky bottom-0 -mx-4 border-t border-[#111111]/15 bg-[#f6f6f3] px-4 py-3 sm:-mx-5 sm:px-5' : ''}`}>
           <button type="button" disabled={pending} onClick={dismiss} className="min-h-11 border border-[#111111]/30 px-5 py-3 text-sm font-semibold disabled:opacity-50">Cancel</button>
           <button type="submit" disabled={pending || leaveUnavailable || Boolean(leaveError) || scheduleUnavailable || reimbursementBlocked} className="min-h-11 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white enabled:hover:bg-action-hover disabled:opacity-50">{pending ? 'Submitting…' : 'Submit request'}</button>
         </div>
