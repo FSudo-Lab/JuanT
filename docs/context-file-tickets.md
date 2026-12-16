@@ -842,3 +842,33 @@ Headless Edge saved each synthetic PDF at 1440 × 900 desktop and 390 × 844 mob
 - Book a Demo shows the flag and calling code in the same field as the formatted number, separated by a vertical divider. The country list uses a light color scheme and supports native keyboard jumps by country name.
 - The carry-forward changes are `src/app/globals.css`, `src/features/demo-booking/components/demo-booking-form.tsx`, `src/features/demo-booking/lib/contact-number.ts`, `package.json`, and `pnpm-lock.yaml`.
 - Passed TypeScript, all 47 tests, and Edge checks for the square fields and phone picker from 320 to 1440 px.
+
+## J-35 — Display Custom Leave Type in HR Approval Center
+
+- Medium-priority improvement for HR Approval Center → Leave. Branch `feature/J-35` is based on `development` at `83e778f`. Local J-34 and UI edits are available in the same checkout and backed up in stash `84b798e`.
+- The Employee form already stores the trimmed **Please Specify** answer as `details.leave_type` when **Other** is selected. The HR queue uses that exact label for the request. The details dialog displays it in a dedicated **Leave type** field before the reviewer makes a decision.
+- An older record that stores **Other** and a separate `leave_type_other` value displays the specified text. A record with no saved type displays **Unspecified** in the details.
+- `src/features/hr/components/approval-queue-table.tsx` renders the same leave type in the row and dialog. `docs/context-file-tickets.md` records this change and manual QA. The HR display uses the existing leave request data.
+
+### Manual QA
+
+1. In the Employee portal, open My Requests → New request → Leave. Select Other, enter Study leave in Please Specify, and submit for an allowed date.
+2. As HR in the same company, open Approval Center → Leave. Find the matching request and confirm that both its row and the Leave type field in its details show Study leave.
+3. Review the details before approving or declining. Reload and confirm that the leave type remains visible with the recorded status.
+4. Repeat with a standard leave type such as Vacation to confirm its label also displays correctly.
+
+Runtime tests and TypeScript verification were left for manual QA per the ticket request.
+
+### One-day advance filing
+
+- New leave requests start tomorrow or later in Asia/Manila. The Employee form sets the Start date minimum and keeps End date on or after the chosen Start date. Same-day filing and backdated filing are rejected by the app server.
+- The shared workspace calendar supplies the Manila date. The reviewed draft `docs/j-35-leave-advance-notice.sql` adds the same rule at database insert time for new leaves.
+- To verify, open a new Leave form and try selecting yesterday and today. Both should be unavailable. Choose tomorrow or the next allowed working date, set End date on or after Start date, and submit. Compare the custom type in HR Approval Center as above.
+- The requester approved the manual check after the advance filing update. Automated tests and TypeScript verification were skipped for J-35.
+- Apply the SQL draft in the designated QA project to enforce the same rule at the database level.
+
+### J-34 merge conflict resolution
+
+- Compared development after J-34 (PR #26, fa219f0) with the J-35 PR head (93cf6e5). The five resolved files in the transfer folder retain both the reimbursement receipt flow and the custom leave type and advance filing rule.
+- Use the complete resolved employee action test file when resolving the PR. Git can duplicate the reimbursement test fixture outside the marked conflict.
+- The transfer folder includes the development version of next.config.mjs. Its 4 MB Server Action body limit accommodates the 3 MB receipt limit and multipart form data.

@@ -6,7 +6,7 @@ import { Panel } from '@/components/dashboard/primitives'
 import { countLeaveDays, type PolicySnapshot } from '@/features/hr/lib/policy-contract'
 import { submitRequest } from '@/features/employee/actions'
 import { readReceiptFile, receiptAccept } from '../lib/reimbursement-receipt'
-import { assignedShiftOn, proposedShiftMinimums, shiftHours, type WorkspaceShift } from '@/features/workspace/lib/workspace-calendar'
+import { assignedShiftOn, formatWorkspaceDate, nextWorkspaceDate, proposedShiftMinimums, shiftHours, type WorkspaceShift } from '@/features/workspace/lib/workspace-calendar'
 import { formatReimbursementMinimum, requestForms, type ReimbursementCurrency, type ReimbursementMinimums, type RequestField, type RequestState, type RequestType } from '../lib/request-contract'
 
 export function NewRequest({ organizationId, leavePolicy, leaveOnly = false, currentSchedules = null, reimbursementMinimums = {}, reimbursementUnavailable = false }: {
@@ -62,6 +62,8 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
   const receiptFeedback = receiptError || (!receiptChanged || pending ? fieldErrors?.receipt : undefined)
   const reimbursementBlocked = type === 'reimbursement' && reimbursementUnavailable
   const amountBelowMinimum = minimum !== null && Boolean(values.amount) && Number(values.amount) < minimum
+  const minimumLeaveStart = type === 'leave' ? nextWorkspaceDate() : ''
+  const minimumLeaveEnd = values.start_date >= minimumLeaveStart ? values.start_date : minimumLeaveStart
   const shiftMinimums = type === 'schedule_change' ? proposedShiftMinimums(values.starts_at) : null
   const controlClass = 'mt-2 block min-h-11 w-full min-w-0 border border-[#111111]/40 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[#3159ff]'
   return <dialog ref={dialog} aria-labelledby="request-form-title" aria-describedby="request-form-help" onCancel={event => { event.preventDefault(); if (!pending) dismiss() }} className="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(calc(100%-1.5rem),40rem)] overflow-y-auto overscroll-y-contain border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] backdrop:bg-[#111111]/50">
@@ -111,14 +113,24 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
             </div> : <div className="relative">
             <input id={field.name} name={field.name} type={field.type} required={!field.optional} maxLength={2000}
               value={values[field.name] ?? ''} onChange={event => setValues(previous => ({ ...previous, [field.name]: event.target.value }))}
-              min={field.type === 'number' ? minimum ?? '0.01' : field.name === 'end_date' ? values.start_date : undefined} max={field.type === 'number' ? '9999999999.99' : undefined}
+              min={field.type === 'number' ? minimum ?? '0.01'
+                : field.name === 'start_date' ? minimumLeaveStart
+                  : field.name === 'end_date' ? minimumLeaveEnd : undefined}
+              max={field.type === 'number' ? '9999999999.99' : undefined}
               step={field.type === 'number' ? '0.01' : undefined}
               aria-invalid={Boolean(fieldErrors?.[field.name]) || (field.name === 'amount' && amountBelowMinimum)}
-              aria-describedby={[field.name === 'amount' && minimum !== null && 'amount-minimum', fieldErrors?.[field.name] && `${field.name}-error`].filter(Boolean).join(' ') || undefined}
+              aria-describedby={[
+                field.name === 'start_date' && 'leave-start-minimum',
+                field.name === 'amount' && minimum !== null && 'amount-minimum',
+                fieldErrors?.[field.name] && `${field.name}-error`,
+              ].filter(Boolean).join(' ') || undefined}
               className={`${controlClass} ${field.type === 'date' ? 'pr-12 [&::-webkit-calendar-picker-indicator]:hidden' : ''}`} />
               {field.type === 'date' && <button type="button" aria-label={`Open calendar for ${field.label.toLowerCase()}`} className="absolute bottom-0 right-0 flex size-11 items-center justify-center text-[#3159ff] hover:bg-[#3159ff]/10 focus-visible:outline-2 focus-visible:outline-[#3159ff]"
                 onClick={() => openNativePicker(field.name)}><CalendarDays aria-hidden="true" className="size-5" /></button>}
             </div>}
+            {field.name === 'start_date' && <p id="leave-start-minimum" className="mt-2 text-sm text-[#111111]/65">
+              Earliest start is {formatWorkspaceDate(minimumLeaveStart)} (Philippine time).
+            </p>}
             {field.name === 'amount' && minimum !== null && <p id="amount-minimum" className={`mt-2 text-sm ${amountBelowMinimum ? 'text-[#9a3412]' : 'text-[#111111]/65'}`}>
               {amountBelowMinimum ? 'Enter at least' : 'Company minimum'} {formatReimbursementMinimum(minimum, currency)}.
             </p>}

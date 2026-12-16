@@ -20,6 +20,12 @@ function overtimeHours(row: Row) {
   return Number.isFinite(hours) && hours > 0 ? hoursFormat.format(hours) : 'Unavailable'
 }
 
+function leaveTypeLabel(row: Row) {
+  const { leave_type: type, leave_type_other: specified } = row.details
+  if (type === 'Other' && typeof specified === 'string' && specified.trim()) return specified.trim()
+  return typeof type === 'string' ? type.trim() : ''
+}
+
 export function ApprovalQueueTable({ rows, overtime, organizationId }: {
   rows: Row[]; overtime: boolean; organizationId: string
 }) {
@@ -71,14 +77,15 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
             const form = requestForms[row.request_type]
             const requester = row.requester_email ?? row.requester_user_id
             const date = new Date(String(overtime ? row.details.starts_at : row.filed_at))
-            const title = overtime ? requester : row.details.leave_type ? `${row.details.leave_type} leave` : form.label
+            const leaveType = row.request_type === 'leave' ? leaveTypeLabel(row) : ''
+            const title = overtime ? requester : leaveType || form.label
             return <tr key={row.id} role="row" className="cursor-pointer transition-colors hover:bg-white focus-within:bg-white"
               onClick={event => {
                 if (!(event.target instanceof Element) || event.target.closest('button, a, input, select, textarea')) return
                 openRequest(row, event.currentTarget.querySelector<HTMLButtonElement>('[data-request-trigger]'))
               }}>
               <th role="rowheader" scope="row" className="px-3 py-4 font-semibold">
-                <button type="button" data-request-trigger aria-haspopup="dialog" aria-label={`Open ${form.label} request from ${requester}`}
+                <button type="button" data-request-trigger aria-haspopup="dialog" aria-label={`Open ${overtime ? form.label : title} request from ${requester}`}
                   onClick={event => openRequest(row, event.currentTarget)}
                   className="min-h-11 max-w-full text-left [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3159ff]">
                   {title}
@@ -115,10 +122,16 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
         <dl className="grid min-w-0 gap-4 p-4 text-sm [overflow-wrap:anywhere] sm:grid-cols-2 sm:p-6">
           <div className="min-w-0 [overflow-wrap:anywhere]"><dt className="font-semibold">Status</dt><dd className="mt-1"><StatusBadge tone={statusTone(selected.status)}>{selected.status}</StatusBadge></dd></div>
           <div className="min-w-0 [overflow-wrap:anywhere]"><dt className="font-semibold">Filed</dt><dd className="mt-1">{dateFormat.format(new Date(selected.filed_at))}</dd></div>
-          {Object.entries(selected.details).map(([key, value]) => <div key={key} className="min-w-0">
-            <dt className="font-semibold">{requestForms[selected.request_type].fields.find(field => field.name === key)?.label ?? key}</dt>
-            <dd className="mt-1 whitespace-pre-wrap break-words">{String(value)}</dd>
-          </div>)}
+          {selected.request_type === 'leave' && <div className="min-w-0 sm:col-span-2">
+            <dt className="font-semibold">Leave type</dt>
+            <dd className="mt-1 whitespace-pre-wrap break-words">{leaveTypeLabel(selected) || 'Unspecified'}</dd>
+          </div>}
+          {Object.entries(selected.details)
+            .filter(([key]) => selected.request_type !== 'leave' || (key !== 'leave_type' && key !== 'leave_type_other'))
+            .map(([key, value]) => <div key={key} className="min-w-0">
+              <dt className="font-semibold">{requestForms[selected.request_type].fields.find(field => field.name === key)?.label ?? key}</dt>
+              <dd className="mt-1 whitespace-pre-wrap break-words">{String(value)}</dd>
+            </div>)}
           {selected.has_receipt && <div>
             <dt className="font-semibold">Supporting receipt</dt>
             <dd><a href={reimbursementReceiptHref(organizationId, selected.id)} className="inline-flex min-h-11 items-center font-semibold text-[#3159ff] underline">Download receipt</a></dd>

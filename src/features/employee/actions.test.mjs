@@ -8,11 +8,16 @@ import ts from 'typescript'
 const source = readFileSync(new URL('./actions.ts', import.meta.url), 'utf8')
 const contract = new URL('./lib/request-contract.ts', import.meta.url).href
 const receiptContract = new URL('./lib/reimbursement-receipt.ts', import.meta.url).href
+const workspaceCalendar = new URL('../workspace/lib/workspace-calendar.ts', import.meta.url).href
+const { nextWorkspaceDate } = await import(workspaceCalendar)
+const leaveStart = nextWorkspaceDate(new Date(Date.now() + 24 * 60 * 60_000))
+const leaveEnd = nextWorkspaceDate(new Date(Date.now() + 48 * 60 * 60_000))
 const { receiptMaxBytes, receiptSignatureMatches } = await import(receiptContract)
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
   .replace(/import \{ revalidatePath \} from 'next\/cache';/, 'const revalidatePath = path => globalThis.__j14ActionTest.paths.push(path);')
   .replace(/import \{ createClient \} from '@\/lib\/supabase\/server';/, 'const createClient = async () => globalThis.__j14ActionTest.client;')
   .replace(/from '\.\/lib\/request-contract';/, `from '${contract}';`)
+  .replace(/from '@\/features\/workspace\/lib\/workspace-calendar';/, `from '${workspaceCalendar}';`)
   .replace(/from '\.\/lib\/reimbursement-receipt';/, `from '${receiptContract}';`)
   .replace(/import \{ uploadReimbursementReceipt \} from '@\/lib\/supabase\/reimbursement-receipts';/, 'const uploadReimbursementReceipt = (...args) => globalThis.__j14ActionTest.upload(...args);')
 const { submitRequest } = await import('data:text/javascript;base64,' + Buffer.from(compiled).toString('base64'))
@@ -35,7 +40,7 @@ function setup({ auth = true, membership = true, membershipError = null, rpcErro
 }
 function form(values = {}) {
   const data = new FormData()
-  for (const [key, value] of Object.entries({ submission_id: id, leave_type: 'Vacation', start_date: '2026-12-04', end_date: '2026-12-05', reason: 'Family', ...values })) data.set(key, value)
+  for (const [key, value] of Object.entries({ submission_id: id, leave_type: 'Vacation', start_date: leaveStart, end_date: leaveEnd, reason: 'Family', ...values })) data.set(key, value)
   return data
 }
 function reimbursement(receipt = new File(['%PDF-1.4'], 'receipt.pdf', { type: 'application/pdf' })) {
@@ -51,7 +56,7 @@ test('server action trust boundary and failure states', async t => {
     const result = await invoke(form({ requester_user_id: 'someone-else', status: 'Approved' }))
     assert.equal(result.id, id)
     assert.deepEqual(context.paths, [`/account/workspaces/${org}/employee/requests`, `/account/workspaces/${org}/employee/leave`])
-    assert.deepEqual(context.calls[0], { name: 'submit_leave_request', args: { p_organization_id: org, p_submission_id: id, p_details: { leave_type: 'Vacation', start_date: '2026-12-04', end_date: '2026-12-05', reason: 'Family' } } })
+    assert.deepEqual(context.calls[0], { name: 'submit_leave_request', args: { p_organization_id: org, p_submission_id: id, p_details: { leave_type: 'Vacation', start_date: leaveStart, end_date: leaveEnd, reason: 'Family' } } })
   })
   await t.test('other request types retain the shared submission endpoint', async () => {
     const context = setup()
@@ -71,7 +76,7 @@ test('server action trust boundary and failure states', async t => {
 
     assert.equal((await invoke(form({ leave_type: 'Other', leave_type_other: '  Study leave  ' }))).id, id)
     assert.deepEqual(context.calls[0].args.p_details, {
-      leave_type: 'Study leave', start_date: '2026-12-04', end_date: '2026-12-05', reason: 'Family',
+      leave_type: 'Study leave', start_date: leaveStart, end_date: leaveEnd, reason: 'Family',
     })
 
     await invoke(form({ leave_type_other: 'Study leave' }))

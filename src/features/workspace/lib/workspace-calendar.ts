@@ -17,8 +17,12 @@ export function workspaceDate(instant = new Date()) {
   return manilaDate.format(instant)
 }
 
+export function nextWorkspaceDate(now = new Date()) {
+  return workspaceDate(new Date(now.getTime() + 24 * 60 * 60_000))
+}
+
 export function proposedShiftMinimums(start: string | undefined, now = new Date()) {
-  const tomorrow = workspaceDate(new Date(now.getTime() + 24 * 60 * 60_000))
+  const tomorrow = nextWorkspaceDate(now)
   const firstAllowedTime = Date.parse(`${tomorrow}T00:00+08:00`)
   const minimum = (instant: Date) => `${workspaceDate(instant)}T${manilaTime.format(instant)}`
   const startTime = start ? Date.parse(`${start}+08:00`) : NaN
