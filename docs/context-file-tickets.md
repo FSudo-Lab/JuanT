@@ -866,3 +866,9 @@ Runtime tests and TypeScript verification were left for manual QA per the ticket
 - To verify, open a new Leave form and try selecting yesterday and today. Both should be unavailable. Choose tomorrow or the next allowed working date, set End date on or after Start date, and submit. Compare the custom type in HR Approval Center as above.
 - The requester approved the manual check after the advance filing update. Automated tests and TypeScript verification were skipped for J-35.
 - Apply the SQL draft in the designated QA project to enforce the same rule at the database level.
+
+### J-34 merge conflict resolution
+
+- Compared development after J-34 (PR #26, fa219f0) with the J-35 PR head (93cf6e5). The five resolved files in the transfer folder retain both the reimbursement receipt flow and the custom leave type and advance filing rule.
+- Use the complete resolved employee action test file when resolving the PR. Git can duplicate the reimbursement test fixture outside the marked conflict.
+- The transfer folder includes the development version of next.config.mjs. Its 4 MB Server Action body limit accommodates the 3 MB receipt limit and multipart form data.
