@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import parsePhoneNumber, { getCountryCallingCode, isSupportedCountry } from 'libphonenumber-js/min'
 import { ChevronDown } from 'lucide-react'
-import 'flag-icons/css/flag-icons.min.css'
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FocusEvent, type FormEvent } from 'react'
 import { submitDemoBooking } from '../actions'
 import { enquiryFields, type BookingErrors, type BookingResult } from '../lib/booking'
@@ -164,7 +163,6 @@ export function DemoBookingForm({ minDate, maxDate, contactCountries }: {
                     </select>
                     <div aria-hidden="true"
                       className="pointer-events-none flex items-center gap-1.5 px-3 text-base font-normal text-[#111111] peer-focus-visible:text-[#3159ff]">
-                      <span className={'fi fi-' + contactCountry.toLowerCase() + ' shrink-0'} />
                       <span className="tabular-nums">{callingCode}</span>
                       <ChevronDown className="size-3.5 shrink-0" />
                     </div>
