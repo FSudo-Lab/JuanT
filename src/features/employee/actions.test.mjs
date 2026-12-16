@@ -7,15 +7,23 @@ import ts from 'typescript'
 // server, employee credentials, or remote database is needed for these checks.
 const source = readFileSync(new URL('./actions.ts', import.meta.url), 'utf8')
 const contract = new URL('./lib/request-contract.ts', import.meta.url).href
+const receiptContract = new URL('./lib/reimbursement-receipt.ts', import.meta.url).href
+const { receiptMaxBytes, receiptSignatureMatches } = await import(receiptContract)
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
   .replace(/import \{ revalidatePath \} from 'next\/cache';/, 'const revalidatePath = path => globalThis.__j14ActionTest.paths.push(path);')
   .replace(/import \{ createClient \} from '@\/lib\/supabase\/server';/, 'const createClient = async () => globalThis.__j14ActionTest.client;')
   .replace(/from '\.\/lib\/request-contract';/, `from '${contract}';`)
+  .replace(/from '\.\/lib\/reimbursement-receipt';/, `from '${receiptContract}';`)
+  .replace(/import \{ uploadReimbursementReceipt \} from '@\/lib\/supabase\/reimbursement-receipts';/, 'const uploadReimbursementReceipt = (...args) => globalThis.__j14ActionTest.upload(...args);')
 const { submitRequest } = await import('data:text/javascript;base64,' + Buffer.from(compiled).toString('base64'))
 const org = '10000000-0000-0000-0000-000000000001'
 const id = '30000000-0000-0000-0000-000000000001'
-function setup({ auth = true, membership = true, membershipError = null, rpcError = null, networkError = false } = {}) {
-  const context = { paths: [], calls: [] }
+function setup({ auth = true, membership = true, membershipError = null, rpcError = null, networkError = false, uploadError = '' } = {}) {
+  const context = { paths: [], calls: [], uploads: [] }
+  context.upload = async (...args) => {
+    context.uploads.push(args)
+    return uploadError ? { error: uploadError } : { hash: 'a'.repeat(64) }
+  }
   const query = { select() { return this }, eq() { return this }, async maybeSingle() { return { data: membership ? { organization_id: org } : null, error: membershipError } } }
   context.client = {
     auth: { async getUser() { return { data: { user: auth ? { id: 'signed-in-user' } : null }, error: null } } },
@@ -30,7 +38,13 @@ function form(values = {}) {
   for (const [key, value] of Object.entries({ submission_id: id, leave_type: 'Vacation', start_date: '2026-12-04', end_date: '2026-12-05', reason: 'Family', ...values })) data.set(key, value)
   return data
 }
+function reimbursement(receipt = new File(['%PDF-1.4'], 'receipt.pdf', { type: 'application/pdf' })) {
+  const data = form({ expense_date: '2026-12-04', category: 'Meals', description: 'Lunch', amount: '10', currency: 'USD' })
+  if (receipt) data.set('receipt', receipt)
+  return data
+}
 const invoke = data => submitRequest(org, 'leave', { message: '' }, data ?? form())
+const submitReimbursement = receipt => submitRequest(org, 'reimbursement', { message: '' }, reimbursement(receipt))
 test('server action trust boundary and failure states', async t => {
   await t.test('success sends only the allowed contract and refreshes history', async () => {
     const context = setup()
@@ -94,10 +108,51 @@ test('server action trust boundary and failure states', async t => {
     assert.equal((await invoke(form({ submission_id: 'invalid' }))).id, undefined)
     assert.equal(context.calls.length, 0)
   })
+  await t.test('a reimbursement sends a receipt and only the permitted details', async () => {
+    const context = setup()
+    const result = await submitReimbursement()
+    assert.equal(result.id, id)
+    assert.equal(context.uploads.length, 1)
+    assert.equal(context.uploads[0][3].name, 'receipt.pdf')
+    assert.equal(context.uploads[0][4], 'application/pdf')
+    assert.deepEqual(context.calls[0], {
+      name: 'submit_reimbursement_with_receipt',
+      args: {
+        p_organization_id: org, p_submission_id: id, p_receipt_hash: 'a'.repeat(64),
+        p_details: { expense_date: '2026-12-04', category: 'Meals', description: 'Lunch', currency: 'USD', amount: 10 },
+      },
+    })
+  })
+  await t.test('missing, empty, oversize, and unsupported receipts stop submission', async () => {
+    const context = setup()
+    for (const file of [
+      null,
+      new File([], 'empty.pdf', { type: 'application/pdf' }),
+      new File([new Uint8Array(receiptMaxBytes + 1)], 'large.png', { type: 'image/png' }),
+      new File(['text'], 'wrong.txt', { type: 'text/plain' }),
+      new File(['text'], 'wrong.pdf', { type: 'text/plain' }),
+    ]) assert.ok((await submitReimbursement(file)).errors.receipt)
+    assert.equal(context.uploads.length, 0)
+    assert.equal(context.calls.length, 0)
+  })
+  await t.test('unauthorized sessions and upload failures cannot submit a reimbursement', async () => {
+    const denied = setup({ membership: false })
+    assert.equal((await submitReimbursement()).id, undefined)
+    assert.equal(denied.uploads.length, 0)
+    const unavailable = setup({ uploadError: 'Storage unavailable.' })
+    assert.equal((await submitReimbursement()).errors.receipt, 'Storage unavailable.')
+    assert.equal(unavailable.calls.length, 0)
+  })
+  await t.test('receipt signatures must match the selected type', () => {
+    assert(receiptSignatureMatches('application/pdf', new TextEncoder().encode('%PDF-1.4')))
+    assert(receiptSignatureMatches('image/png', Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)))
+    assert(receiptSignatureMatches('image/jpeg', Uint8Array.of(0xff, 0xd8, 0xff)))
+    assert(!receiptSignatureMatches('application/pdf', Uint8Array.of(0xff, 0xd8, 0xff)))
+  })
   await t.test('a stale reimbursement minimum is returned for the submitted currency', async () => {
     const context = setup({ rpcError: { code: 'P0034', details: '15.00' } })
     const result = await submitRequest(org, 'reimbursement', { message: '', reimbursementMinimums: { PHP: 500 } },
-      form({ expense_date: '2026-12-04', category: 'Meals', description: 'Lunch', amount: '10', currency: 'USD' }))
+      reimbursement())
     assert.equal(context.calls[0].args.p_details.currency, 'USD')
     assert.deepEqual(result.reimbursementMinimums, { PHP: 500, USD: 15 })
     assert.equal(result.amountErrorCurrency, 'USD')
