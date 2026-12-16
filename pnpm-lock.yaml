@@ -26,6 +26,9 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
+      flag-icons:
+        specifier: ^7.8.0
+        version: 7.8.0
       libphonenumber-js:
         specifier: ^1.13.18
         version: 1.13.18
@@ -1173,6 +1176,9 @@ packages:
   finalhandler@2.1.1:
     resolution: {integrity: sha512-S8KoZgRZN+a5rNwqTxlZZePjT/4cnm0ROV70LedRHZ0p8u9fRID0hJUZQpkKLzro8LfmC8sx23bY6tVNxv8pQA==}
     engines: {node: '>= 18.0.0'}
+
+  flag-icons@7.8.0:
+    resolution: {integrity: sha512-L0rpufvED300v7VkecumqIHAy9/tSKOzOIkg1QLkuhx+lZ2hCvmZwxAzdPO6pug4bXpYp0Eo0sWU/ztEk/CYhw==}
 
   forwarded@0.2.0:
     resolution: {integrity: sha512-buRG0fpBtRHSTCOASe6hD258tEubFoRLb4ZNA6NxMVHNw2gOcwHo9wyablzMzOA5z9xA9L1KNjk/Nt6MT9aYow==}
@@ -3080,6 +3086,8 @@ snapshots:
       statuses: 2.0.2
     transitivePeerDependencies:
       - supports-color
+
+  flag-icons@7.8.0: {}
 
   forwarded@0.2.0: {}
 
