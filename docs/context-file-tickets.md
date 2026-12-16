@@ -867,8 +867,19 @@ Runtime tests and TypeScript verification were left for manual QA per the ticket
 - The requester approved the manual check after the advance filing update. Automated tests and TypeScript verification were skipped for J-35.
 - Apply the SQL draft in the designated QA project to enforce the same rule at the database level.
 
-### J-34 merge conflict resolution
+## J-36 — Display Current and Requested Schedules in HR Approval Center
 
-- Compared development after J-34 (PR #26, fa219f0) with the J-35 PR head (93cf6e5). The five resolved files in the transfer folder retain both the reimbursement receipt flow and the custom leave type and advance filing rule.
-- Use the complete resolved employee action test file when resolving the PR. Git can duplicate the reimbursement test fixture outside the marked conflict.
-- The transfer folder includes the development version of next.config.mjs. Its 4 MB Server Action body limit accommodates the 3 MB receipt limit and multipart form data.
+- Medium-priority improvement for HR Admin. Continued in the existing J-35 working checkout as requested.
+- HR Approval Center → Schedule Changes filters the existing approval queue to `schedule_change`. Each row opens with a **Review schedule** action. The detail dialog shows the selected current shift from the saved J-31 snapshot beside the requested start and end in Philippine time. On narrow screens the schedules stack.
+- Approve and Decline are available from the comparison dialog when the request is Pending. The dialog reads the current queue status after a decision.
+- The Employee submission and database contracts already provide the schedule fields. Older requests without a current schedule snapshot display a missing-schedule message.
+- J-36 changes `src/features/hr/components/request-approvals.tsx`, `src/features/hr/components/approval-queue-table.tsx`, and `docs/context-file-tickets.md`.
+
+### Manual QA
+
+1. As an Employee with an assigned shift, open My Requests → New request → Schedule change. Pick a date with an assignment and note the displayed shift. Enter a different proposed start and end and a reason. Submit the request.
+2. As HR in the same company, open Approval Center → Schedule Changes. Confirm it shows only schedule-change requests. Select Review schedule on the matching request and compare both schedules and the reason with the Employee submission.
+3. Submit an overnight example. Verify that the requested Start and End retain their separate dates. Check the stacked layout at a mobile width.
+4. Approve one synthetic request and decline another from the comparison dialog. Confirm the saved status in the queue and Employee history.
+
+Automated tests and TypeScript verification were skipped at the requester's direction. Manual QA is pending.
