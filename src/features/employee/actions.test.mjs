@@ -19,8 +19,8 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
   .replace(/from '\.\/lib\/request-contract';/, `from '${contract}';`)
   .replace(/from '@\/features\/workspace\/lib\/workspace-calendar';/, `from '${workspaceCalendar}';`)
   .replace(/from '\.\/lib\/reimbursement-receipt';/, `from '${receiptContract}';`)
-  .replace(/import \{ uploadReimbursementReceipt \} from '@\/lib\/supabase\/reimbursement-receipts';/, 'const uploadReimbursementReceipt = (...args) => globalThis.__j14ActionTest.upload(...args);')
-const { submitRequest } = await import('data:text/javascript;base64,' + Buffer.from(compiled).toString('base64'))
+  .replace(/import \{ uploadRequestAttachment \} from '@\/lib\/supabase\/request-attachments';/, 'const uploadRequestAttachment = (...args) => globalThis.__j14ActionTest.upload(...args);')
+const { submitRequest, updateLeaveDocument } = await import('data:text/javascript;base64,' + Buffer.from(compiled).toString('base64'))
 const org = '10000000-0000-0000-0000-000000000001'
 const id = '30000000-0000-0000-0000-000000000001'
 function setup({ auth = true, membership = true, membershipError = null, rpcError = null, networkError = false, uploadError = '' } = {}) {
@@ -50,6 +50,48 @@ function reimbursement(receipt = new File(['%PDF-1.4'], 'receipt.pdf', { type: '
 }
 const invoke = data => submitRequest(org, 'leave', { message: '' }, data ?? form())
 const submitReimbursement = receipt => submitRequest(org, 'reimbursement', { message: '' }, reimbursement(receipt))
+
+test('leave supporting documents are optional and use the matching upload and save flow', async () => {
+  const emptyFile = new File([], '')
+  const withoutDocument = setup()
+  assert.equal((await invoke(form({ supporting_document: emptyFile }))).id, id)
+  assert.equal(withoutDocument.uploads.length, 0)
+
+  const file = new File(['%PDF-1.4'], 'certificate.pdf', { type: 'application/pdf' })
+  const initial = setup()
+  assert.equal((await invoke(form({ supporting_document: file }))).id, id)
+  assert.equal(initial.uploads[0][5], 'submission')
+  assert.equal(initial.calls[0].name, 'submit_leave_with_document')
+  assert.equal(initial.calls[0].args.p_document_hash, 'a'.repeat(64))
+
+  const update = setup()
+  assert.equal((await updateLeaveDocument(org, id, { message: '' }, form({ supporting_document: file }))).id, id)
+  assert.equal(update.uploads[0][5], 'update')
+  assert.equal(update.calls[0].name, 'update_leave_document')
+  assert.equal(update.calls[0].args.p_request_id, id)
+})
+
+test('invalid leave attachments and unavailable pending requests never reach Storage', async () => {
+  const invalid = setup()
+  const invalidFile = new File(['text'], 'note.txt', { type: 'text/plain' })
+  assert.ok((await invoke(form({ supporting_document: invalidFile }))).errors.supporting_document)
+  assert.equal(invalid.uploads.length, 0)
+  assert.equal(invalid.calls.length, 0)
+
+  const closed = setup()
+  const from = closed.client.from
+  closed.client.from = table => table === 'employee_requests' ? {
+    select() { return this },
+    eq() { return this },
+    async maybeSingle() { return { data: null, error: null } },
+  } : from(table)
+  const file = new File(['%PDF-1.4'], 'certificate.pdf', { type: 'application/pdf' })
+  const result = await updateLeaveDocument(org, id, { message: '' }, form({ supporting_document: file }))
+  assert.match(result.message, /pending leave requests/)
+  assert.equal(closed.uploads.length, 0)
+  assert.equal(closed.calls.length, 0)
+})
+
 test('server action trust boundary and failure states', async t => {
   await t.test('success sends only the allowed contract and refreshes history', async () => {
     const context = setup()

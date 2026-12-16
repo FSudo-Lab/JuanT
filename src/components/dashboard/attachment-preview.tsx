@@ -1,9 +1,17 @@
+'use client'
+
 import { useEffect, useState } from 'react'
 import { isReceiptContentType, type ReceiptContentType } from '@/features/employee/lib/reimbursement-receipt'
 
 type Preview = { url: string; type: ReceiptContentType } | { message: string }
 
 export function ReceiptPreview({ href }: { href: string }) {
+  return <AttachmentPreview href={href} label="receipt" />
+}
+
+export function AttachmentPreview({ href, label, showHeading = true }: {
+  href: string; label: 'receipt' | 'document'; showHeading?: boolean
+}) {
   const [preview, setPreview] = useState<Preview | null>(null)
 
   useEffect(() => {
@@ -16,7 +24,7 @@ export function ReceiptPreview({ href }: { href: string }) {
         const type = response.headers.get('Content-Type') ?? ''
         if (!response.ok || !isReceiptContentType(type)) throw new Error('Receipt unavailable')
         if (type === 'application/pdf' && navigator.pdfViewerEnabled === false) {
-          setPreview({ message: 'This browser cannot preview PDFs. Download the receipt to review it.' })
+          setPreview({ message: `This browser cannot preview PDFs. Download the ${label} to review it.` })
           return
         }
         const file = await response.blob()
@@ -24,7 +32,7 @@ export function ReceiptPreview({ href }: { href: string }) {
         url = URL.createObjectURL(file)
         setPreview({ url, type })
       } catch {
-        if (!controller.signal.aborted) setPreview({ message: 'The receipt preview could not be loaded.' })
+        if (!controller.signal.aborted) setPreview({ message: `The ${label} preview could not be loaded.` })
       }
     }
 
@@ -33,19 +41,19 @@ export function ReceiptPreview({ href }: { href: string }) {
       controller.abort()
       if (url) URL.revokeObjectURL(url)
     }
-  }, [href])
+  }, [href, label])
 
   return <>
     <div className="flex flex-wrap items-center justify-between gap-x-4">
-      <h3 className="font-semibold">Supporting receipt</h3>
-      <a href={href} className="inline-flex min-h-11 items-center font-semibold text-[#3159ff] underline">Download receipt</a>
+      {showHeading && <h3 className="font-semibold">Supporting {label}</h3>}
+      <a href={href} className="inline-flex min-h-11 items-center font-semibold text-[#3159ff] underline">Download {label}</a>
     </div>
-    {!preview ? <p role="status">Loading receipt preview…</p>
+    {!preview ? <p role="status">Loading {label} preview…</p>
       : 'message' in preview ? <p role="status">{preview.message}</p>
       : preview.type === 'application/pdf'
-        ? <iframe src={preview.url} title="Supporting receipt PDF" className="h-[60dvh] w-full border border-[#111111]/15 bg-white" />
+        ? <iframe src={preview.url} title={`Supporting ${label} PDF`} className="h-[60dvh] w-full border border-[#111111]/15 bg-white" />
         // A local blob URL is only available in the browser.
-        : <img src={preview.url} alt="Supporting receipt" className="max-h-[60dvh] w-full border border-[#111111]/15 bg-white object-contain"
-            onError={() => setPreview({ message: 'The receipt image could not be displayed.' })} />}
+        : <img src={preview.url} alt={`Supporting ${label}`} className="max-h-[60dvh] w-full border border-[#111111]/15 bg-white object-contain"
+            onError={() => setPreview({ message: `The ${label} image could not be displayed.` })} />}
   </>
 }

@@ -922,3 +922,32 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - TypeScript and 36 related tests passed. A direct local receipt request while signed out returned HTTP 401. The supplied screenshot showed an approved request with an inline PDF preview.
 - For final QA, open a pending request as HR in the owning company. Check that the preview and download match the attachment, then reopen the request after a decision and check access again. Repeat with an image receipt and a historical request without an attachment.
 - Verify company isolation with two authenticated HR accounts. Copy a receipt link from Company A, then open it as HR for Company B. The route should return HTTP 404 and serve no file. This authenticated cross-company test is pending.
+
+## J-41 — Upload and Update Leave Supporting Documents
+
+### Behavior
+
+- My Requests and Leave Management use the shared leave form. **Supporting Documents** always appears below **Reason** and accepts one PDF, JPG/JPEG, or PNG up to 3 MB. Server validation checks the extension, MIME type, size, and file signature.
+- File selection shows a local image or PDF preview in the new request form and the Add and Replace dialogs. On wider screens, the new request preview sits beside the fields. Cancel and Submit stay pinned at the bottom when the form scrolls.
+- A pending request without an attachment offers **Add document**. An attached request shows one **View document** action in both employee histories and HR Approval Center. The viewer previews the saved document and offers Download. Employees can replace their own document while the request is Pending. Approved and Declined requests retain viewing and download access, with edits locked.
+- Documents are optional in J-41. J-42 owns the remaining policy acceptance criteria for deciding when an attachment is mandatory and blocking submission if one is missing.
+
+### Files changed
+
+- `src/features/employee/components/new-request.tsx` adds the new leave upload field, preview panel, and responsive form layout.
+- `src/features/employee/components/leave-page.tsx` and `src/features/employee/components/requests-page.tsx` add the document controls to both histories.
+- `src/features/employee/components/leave-document.tsx` adds the employee Add and Replace flows. `src/features/employee/components/leave-document-view.tsx` adds the saved-file viewer dialog. `src/features/employee/components/selected-document-preview.tsx` previews a selected local file.
+- `src/features/hr/components/approval-queue-table.tsx` adds the saved-file viewer to HR leave reviews. The former `src/features/hr/components/receipt-preview.tsx` moved to `src/components/dashboard/attachment-preview.tsx` to share saved-file rendering with the existing receipt flow.
+- `src/features/employee/actions.ts` validates and saves initial and replacement leave documents. `src/features/employee/lib/reimbursement-receipt.ts` shares file validation and adds the leave document URL.
+- `src/lib/supabase/employee-requests.ts` marks attachment availability in employee histories and the HR queue. The former `src/lib/supabase/reimbursement-receipts.ts` moved to `src/lib/supabase/request-attachments.ts` to share private Storage upload and download logic.
+- `src/app/api/workspaces/[organizationId]/leave-documents/[requestId]/route.ts` serves authorized leave documents. `src/app/api/workspaces/[organizationId]/reimbursement-receipts/[requestId]/route.ts` uses the shared attachment service.
+- `docs/j-41-leave-supporting-documents.sql` adds the private bucket, request-row attachment metadata, and scoped database functions. Initial attachment association and request creation share a transaction. Replacement locks the request row against concurrent decisions. Superseded and unlinked files remain private in Storage.
+- `src/features/employee/actions.test.mjs` covers optional uploads, initial and replacement saves, validation, and unavailable pending requests. `src/lib/supabase/employee-requests.test.mjs` updates the attachment-service mock.
+- `docs/context-file-tickets.md` records scope, file changes, and verification.
+
+### Verification
+
+- TypeScript, all 38 related tests, and `git diff --check` passed. The local leave attachment endpoint returned HTTP 401 when signed out.
+- After Supabase rejected the original foreign key with SQLSTATE `42830`, the migration was revised to store metadata on the request row. The corrected script applied twice to an isolated partitioned PostgreSQL fixture keyed by company and request ID. Checks covered optional submission, failed-upload rollback, retries, replacement, approval locking, and company isolation when request IDs match across companies. The earlier fixture also verified direct Storage restrictions.
+- The developer reported completing their own manual testing. The cases exercised and the target Supabase migration status were not independently confirmed.
+- The production build is blocked by the existing undeclared `flag-icons` import in the demo booking form.

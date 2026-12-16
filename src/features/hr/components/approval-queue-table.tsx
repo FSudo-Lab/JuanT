@@ -8,9 +8,10 @@ import { ResponsiveTable, TableCellLabel } from '@/components/dashboard/responsi
 import { requestForms } from '@/features/employee/lib/request-contract'
 import { formatWorkspaceTimestamp } from '@/features/workspace/lib/workspace-calendar'
 import { reimbursementReceiptHref } from '@/features/employee/lib/reimbursement-receipt'
+import { LeaveDocumentView } from '@/features/employee/components/leave-document-view'
 import type { getRequestApprovalQueue } from '@/lib/supabase/employee-requests'
 import { RequestDecision } from './request-decision'
-import { ReceiptPreview } from './receipt-preview'
+import { ReceiptPreview } from '@/components/dashboard/attachment-preview'
 
 type Row = NonNullable<Awaited<ReturnType<typeof getRequestApprovalQueue>>>['rows'][number]
 const statuses = ['All', 'Pending', 'Approved', 'Declined'] as const
@@ -194,6 +195,12 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
                 <dd className="mt-1 whitespace-pre-wrap break-words">{String(value)}</dd>
               </div>)}
             {selected.leave_days != null && <div><dt className="font-semibold">Leave days</dt><dd className="mt-1">{selected.leave_days}</dd></div>}
+            {selected.request_type === 'leave' && <div>
+              <dt className="font-semibold">Supporting Documents</dt>
+              <dd className="mt-1">{selected.has_leave_document
+                ? <LeaveDocumentView organizationId={organizationId} requestId={selected.id} />
+                : selected.has_leave_document === null ? 'Document availability could not be checked.' : 'No document attached.'}</dd>
+            </div>}
             <div className="col-span-full"><dt className="font-semibold">Request ID</dt><dd className="mt-1 break-all">{selected.id}</dd></div>
           </dl>
           {isReimbursement && <section aria-label="Supporting receipt" className="min-w-0 border-t border-[#111111]/15 p-4 text-sm sm:p-6 md:border-l md:border-t-0">

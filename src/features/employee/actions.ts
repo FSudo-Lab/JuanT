@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { nextWorkspaceDate } from '@/features/workspace/lib/workspace-calendar'
-import { uploadReimbursementReceipt } from '@/lib/supabase/reimbursement-receipts'
+import { uploadRequestAttachment } from '@/lib/supabase/request-attachments'
 import { readReceiptFile } from './lib/reimbursement-receipt'
 import { formatReimbursementMinimum, isRequestType, reimbursementCurrencyCodes, uuidPattern, validateRequest, type ReimbursementCurrency, type RequestState } from './lib/request-contract'
 
@@ -14,6 +14,10 @@ export async function submitRequest(organizationId: string, type: string, previo
   const { details, errors } = validateRequest(type, form)
   const receipt = type === 'reimbursement' ? readReceiptFile(form.get('receipt')) : null
   if (receipt && 'error' in receipt) errors.receipt = receipt.error
+  const documentValue = type === 'leave' ? form.get('supporting_document') : null
+  const document = documentValue === null || (documentValue instanceof File && !documentValue.name && !documentValue.size)
+    ? null : readReceiptFile(documentValue, 'document')
+  if (document && 'error' in document) errors.supporting_document = document.error
   if (type === 'leave' && typeof details.start_date === 'string' && !errors.start_date && details.start_date < nextWorkspaceDate()) {
     errors.start_date = leaveAdvanceError
   }
@@ -33,12 +37,20 @@ export async function submitRequest(organizationId: string, type: string, previo
     const parameters = { p_organization_id: organizationId, p_details: details, p_submission_id: submissionId }
     let receiptHash: string | undefined
     if (receipt && 'file' in receipt) {
-      const upload = await uploadReimbursementReceipt(organizationId, user.id, submissionId, receipt.file, receipt.contentType)
+      const upload = await uploadRequestAttachment(organizationId, user.id, submissionId, receipt.file, receipt.contentType)
         .catch(() => ({ error: 'We could not upload the receipt. Please try again.' }))
       if ('error' in upload) return { message: 'Check the highlighted fields.', errors: { receipt: upload.error } }
       receiptHash = upload.hash
     }
-    const { data, error } = receiptHash
+    let documentHash: string | undefined
+    if (document && 'file' in document) {
+      const upload = await uploadRequestAttachment(organizationId, user.id, submissionId, document.file, document.contentType, 'submission')
+      if ('error' in upload) return { message: 'Check the highlighted fields.', errors: { supporting_document: upload.error } }
+      documentHash = upload.hash
+    }
+    const { data, error } = documentHash
+      ? await supabase.rpc('submit_leave_with_document', { ...parameters, p_document_hash: documentHash })
+      : receiptHash
       ? await supabase.rpc('submit_reimbursement_with_receipt', { ...parameters, p_receipt_hash: receiptHash })
       : type === 'leave'
         ? await supabase.rpc('submit_leave_request', parameters)
@@ -72,6 +84,12 @@ export async function submitRequest(organizationId: string, type: string, previo
       if (type === 'leave' && error.code === 'P0038') return {
         message: 'Check the highlighted fields.', errors: { start_date: leaveAdvanceError },
       }
+      if (type === 'leave' && error.code === 'P0041') return {
+        message: 'Check the highlighted fields.', errors: { supporting_document: 'We could not verify the document upload. Please try again.' },
+      }
+      if (type === 'leave' && error.code === 'P0042') return {
+        message: 'This request was already filed. Check your leave history to view or update the document.',
+      }
       if (type === 'leave' && error.code === 'P0014') return { message: 'Company leave policies are unavailable. Ask HR to save the company calendar, then reload and try again.' }
       if (type === 'leave' && (error.code === 'P0013' || error.code === 'P0015')) return {
         message: 'Check the highlighted fields.', errors: { end_date: error.code === 'P0013'
@@ -92,4 +110,40 @@ export async function submitRequest(organizationId: string, type: string, previo
   if (type === 'reimbursement') revalidatePath(`/account/workspaces/${organizationId}/hr/approval-center`)
   if (type === 'leave') revalidatePath(`/account/workspaces/${organizationId}/employee/leave`)
   return { message: 'Request submitted. Status: Pending. HR — awaiting assignment.', id }
+}
+
+export async function updateLeaveDocument(organizationId: string, requestId: string, _previous: RequestState, form: FormData): Promise<RequestState> {
+  if (!uuidPattern.test(organizationId) || !uuidPattern.test(requestId)) return { message: 'Invalid request.' }
+  const document = readReceiptFile(form.get('supporting_document'), 'document')
+  if ('error' in document) return { message: document.error }
+
+  try {
+    const supabase = await createClient(true)
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) return { message: 'Sign in again before updating your document.' }
+    const { data: membership, error: membershipError } = await supabase.from('organization_memberships')
+      .select('organization_id').eq('organization_id', organizationId).eq('user_id', user.id)
+      .eq('workspace_role', 'Employee').eq('state', 'Active').maybeSingle()
+    if (membershipError) return { message: 'We could not verify your access. Please try again.' }
+    if (!membership) return { message: 'An active Employee membership is required.' }
+    const { data: request, error: requestError } = await supabase.from('employee_requests')
+      .select('id').eq('organization_id', organizationId).eq('requester_user_id', user.id)
+      .eq('id', requestId).eq('request_type', 'leave').eq('status', 'Pending').maybeSingle()
+    if (requestError) return { message: 'We could not check this leave request. Please try again.' }
+    if (!request) return { message: 'You can only update documents on your own pending leave requests.' }
+
+    const upload = await uploadRequestAttachment(organizationId, user.id, requestId, document.file, document.contentType, 'update')
+    if ('error' in upload) return { message: upload.error }
+    const { error } = await supabase.rpc('update_leave_document', {
+      p_organization_id: organizationId, p_request_id: requestId, p_document_hash: upload.hash,
+    })
+    if (error?.code === '42501') return { message: 'This leave request is no longer available for editing.' }
+    if (error) return { message: 'We could not save the document. Please try again.' }
+  } catch {
+    return { message: 'The document service is unavailable. Please try again.' }
+  }
+  revalidatePath(`/account/workspaces/${organizationId}/employee/requests`)
+  revalidatePath(`/account/workspaces/${organizationId}/employee/leave`)
+  revalidatePath(`/account/workspaces/${organizationId}/hr/approval-center`)
+  return { message: 'Supporting document saved.', id: requestId }
 }

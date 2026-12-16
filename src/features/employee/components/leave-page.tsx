@@ -4,6 +4,7 @@ import { ResponsiveTable, TableCellLabel } from '@/components/dashboard/responsi
 import { getEmployeeRequests } from '@/lib/supabase/employee-requests'
 import { getCompanyPolicies } from '@/lib/supabase/company-policies'
 import { NewRequest } from './new-request'
+import { LeaveDocument } from './leave-document'
 
 export async function LeavePage({ organizationId, userId, page }: { organizationId: string; userId: string; page: number }) {
   const [history, policy] = await Promise.all([
@@ -19,15 +20,22 @@ export async function LeavePage({ organizationId, userId, page }: { organization
         {history.rows.length === 0 ? <p className="p-5 text-sm">{page > 1 ? 'No leave requests on this page. Use Previous to return.' : 'No leave requests filed yet.'}</p> :
           <ResponsiveTable label="Leave history">
             <thead role="rowgroup" className="border-b border-[#111111]/15">
-              <tr role="row">{['Type', 'Dates', 'Days', 'Status'].map(label => <th key={label} role="columnheader" scope="col" className="px-5 py-4">{label}</th>)}</tr>
+              <tr role="row">
+                <th role="columnheader" scope="col" className="w-[23%] px-5 py-4">Type</th>
+                <th role="columnheader" scope="col" className="w-[27%] px-5 py-4">Dates</th>
+                <th role="columnheader" scope="col" className="w-[9%] px-3 py-4">Days</th>
+                <th role="columnheader" scope="col" className="w-[14%] px-3 py-4">Status</th>
+                <th role="columnheader" scope="col" className="w-[27%] px-5 py-4">Supporting Documents</th>
+              </tr>
             </thead>
             <tbody role="rowgroup" className="@3xl:divide-y @3xl:divide-[#111111]/15">
               {history.rows.map(request => (
                 <tr key={request.id} role="row">
                   <th role="rowheader" scope="row" className="px-5 py-4 font-semibold [overflow-wrap:anywhere]">{String(request.details.leave_type)}</th>
                   <td role="cell" data-wide className="px-5 py-4 tabular-nums"><TableCellLabel>Dates</TableCellLabel>{date(request.details.start_date)} – {date(request.details.end_date)}</td>
-                  <td role="cell" className="px-5 py-4"><TableCellLabel>Days</TableCellLabel>{request.leave_days ?? <span title="This request predates saved leave-day calculations">Not recorded</span>}</td>
-                  <td role="cell" className="px-5 py-4"><TableCellLabel>Status</TableCellLabel><StatusBadge tone={statusTone(request.status)}>{request.status}</StatusBadge></td>
+                  <td role="cell" className="px-3 py-4"><TableCellLabel>Days</TableCellLabel>{request.leave_days ?? <span title="This request predates saved leave-day calculations">Not recorded</span>}</td>
+                  <td role="cell" className="px-3 py-4"><TableCellLabel>Status</TableCellLabel><StatusBadge tone={statusTone(request.status)}>{request.status}</StatusBadge></td>
+                  <td role="cell" data-wide className="px-5 py-3"><TableCellLabel>Supporting Documents</TableCellLabel><LeaveDocument organizationId={organizationId} request={request} /></td>
                 </tr>
               ))}
             </tbody>
