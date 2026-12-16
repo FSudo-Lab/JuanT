@@ -51,9 +51,29 @@ export async function RequestApprovals({ organizationId, tab, page }: { organiza
       ? 'Review overtime filings before payroll cutoff.'
       : 'Review requests from team members in this workspace.'}</p>
     <StatGrid label={`${active.label} summary`} stats={summary} />
-    <Panel title={overtime ? 'Overtime filings' : 'Request queue'} description="Pending requests first, oldest first within each group.">
+    <RequestQueue key={active.id} organizationId={organizationId} page={page} result={result} pageLink={pageLink}
+      title={overtime ? 'Overtime filings' : 'Request queue'} overtime={overtime} />
+  </>
+}
+
+export async function ReimbursementRequests({ organizationId, page }: { organizationId: string; page: number }) {
+  const result = await getRequestApprovalQueue(organizationId, page, 'reimbursement')
+  const pageLink = (n: number) => `/account/workspaces/${organizationId}/hr/loans-reimbursements?page=${n}`
+  return <RequestQueue organizationId={organizationId} page={page} result={result} pageLink={pageLink}
+    title="Reimbursement requests" overtime={false} />
+}
+
+function RequestQueue({ organizationId, page, result, pageLink, title, overtime }: {
+  organizationId: string
+  page: number
+  result: Awaited<ReturnType<typeof getRequestApprovalQueue>>
+  pageLink: (page: number) => string
+  title: string
+  overtime: boolean
+}) {
+  return <Panel title={title} description="Pending requests first, oldest first within each group.">
       {result === null ? <div className="p-5"><p role="alert">Could not load team requests.</p><Link className="inline-flex min-h-11 items-center underline" href={pageLink(page)}>Retry loading requests</Link></div> : <>
-        <ApprovalQueueTable key={`${active.id}-${page}`} rows={result.rows} overtime={overtime} organizationId={organizationId} />
+        <ApprovalQueueTable key={page} rows={result.rows} overtime={overtime} organizationId={organizationId} />
         {(page > 1 || result.hasNext) && <nav aria-label="Approval queue pages" className="flex items-center justify-between gap-2 border-t border-[#111111]/15 px-4 py-3 text-sm @3xl:p-5">
           {page > 1 ? <Link className="inline-flex min-h-11 items-center underline" href={pageLink(page - 1)}>Previous</Link> : <span />}
           <span>Page {page}</span>
@@ -61,5 +81,4 @@ export async function RequestApprovals({ organizationId, tab, page }: { organiza
         </nav>}
       </>}
     </Panel>
-  </>
 }

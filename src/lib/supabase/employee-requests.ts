@@ -6,7 +6,7 @@ export type EmployeeRequest = {
   id: string; request_type: RequestType; details: RequestDetails; filed_at: string
   leave_days?: number | null; leave_policy_revision?: number | null
   decline_reason?: string | null
-  has_receipt?: boolean
+  has_receipt?: boolean | null
   approver_user_id: string | null; status: 'Pending' | 'Approved' | 'Declined'
 }
 
@@ -17,7 +17,9 @@ async function markReceipts<T extends EmployeeRequest>(
   if (!ids.length) return rows
   const receipts = await readReimbursementReceipts(supabase, organizationId, ids)
   const attached = new Set(receipts?.map(receipt => receipt.request_id))
-  return rows.map(row => attached.has(row.id) ? { ...row, has_receipt: true } : row)
+  return rows.map(row => row.request_type === 'reimbursement'
+    ? { ...row, has_receipt: receipts === null ? null : attached.has(row.id) }
+    : row)
 }
 
 export async function getEmployeeRequests(organizationId: string, userId: string, period: '30' | 'all', page: number, leaveOnly = false) {
