@@ -6,6 +6,7 @@ import { ConfirmProvider } from '@/components/dashboard/confirm-dialog'
 import { StatusBadge, statusTone } from '@/components/dashboard/primitives'
 import { ResponsiveTable, TableCellLabel } from '@/components/dashboard/responsive-table'
 import { requestForms } from '@/features/employee/lib/request-contract'
+import { formatWorkspaceTimestamp } from '@/features/workspace/lib/workspace-calendar'
 import { reimbursementReceiptHref } from '@/features/employee/lib/reimbursement-receipt'
 import type { getRequestApprovalQueue } from '@/lib/supabase/employee-requests'
 import { RequestDecision } from './request-decision'
@@ -26,22 +27,56 @@ function leaveTypeLabel(row: Row) {
   return typeof type === 'string' ? type.trim() : ''
 }
 
+function scheduleDateTime(value: Row['details'][string] | undefined) {
+  if (typeof value !== 'string' || !value.trim()) return 'Unavailable'
+  return /(?:Z|[+-]\d{2}:\d{2})$/.test(value) && Number.isFinite(Date.parse(value))
+    ? formatWorkspaceTimestamp(value)
+    : value
+}
+
+function ScheduleComparison({ details }: { details: Row['details'] }) {
+  const { current_schedule, starts_at, ends_at } = details
+  return <section aria-label="Schedule comparison" className="border-b border-[#111111]/15 p-4 sm:p-6">
+    <p className="mb-3 text-xs text-[#111111]/65">Philippine time (UTC+8)</p>
+    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+      <div className="min-w-0 border border-[#111111]/15 bg-white/50 p-3 [overflow-wrap:anywhere]">
+        <h3 className="text-sm font-semibold">Current schedule</h3>
+        <p className="mt-2 whitespace-pre-wrap text-sm tabular-nums">
+          {typeof current_schedule === 'string' && current_schedule.trim() ? current_schedule : 'No current schedule was saved.'}
+        </p>
+      </div>
+      <div className="min-w-0 border border-[#111111]/15 bg-white/50 p-3 [overflow-wrap:anywhere]">
+        <h3 className="text-sm font-semibold">Requested schedule</h3>
+        <dl className="mt-2 grid gap-2 text-sm tabular-nums">
+          <div><dt className="text-xs text-[#111111]/65">Start</dt><dd>{scheduleDateTime(starts_at)}</dd></div>
+          <div><dt className="text-xs text-[#111111]/65">End</dt><dd>{scheduleDateTime(ends_at)}</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+}
+
 export function ApprovalQueueTable({ rows, overtime, organizationId }: {
   rows: Row[]; overtime: boolean; organizationId: string
 }) {
   const [status, setStatus] = useState<typeof statuses[number]>('All')
   const [search, setSearch] = useState('')
-  const [selected, setSelected] = useState<Row | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selected = rows.find(row => row.id === selectedId)
+  const isScheduleChange = selected?.request_type === 'schedule_change'
+  const dedicatedDetails = isScheduleChange ? ['current_schedule', 'starts_at', 'ends_at']
+    : selected?.request_type === 'leave' ? ['leave_type', 'leave_type_other'] : []
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
     if (selected && !dialog.current?.open) dialog.current?.showModal()
+    if (!selected && dialog.current?.open) dialog.current.close()
   }, [selected])
 
   function openRequest(row: Row, button: HTMLButtonElement | null) {
     trigger.current = button
-    setSelected(row)
+    setSelectedId(row.id)
   }
   const term = search.trim().toLowerCase()
   const visible = rows.filter(row => (status === 'All' || row.status === status) &&
@@ -99,14 +134,21 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
                 <td role="cell" data-wide className="px-3 py-4 text-[#111111]/70"><TableCellLabel>Reason</TableCellLabel>{String(row.details.reason ?? '')}</td>
               </> : <td role="cell" className="px-3 py-4 text-[#111111]/70"><TableCellLabel>Filed</TableCellLabel>{dateFormat.format(date)}</td>}
               <td role="cell" className="px-3 py-4 text-[#111111]/70"><TableCellLabel>Status</TableCellLabel><StatusBadge tone={statusTone(row.status)}>{row.status}</StatusBadge></td>
-              <td role="cell" data-wide className="px-3 py-4 text-right">{row.status === 'Pending'
-                ? <RequestDecision organizationId={organizationId} requestId={row.id} requireDeclineReason={row.request_type === 'reimbursement'} />
-                : <span aria-label="Decision recorded">-</span>}</td>
+              <td role="cell" data-wide className="px-3 py-4 text-right">
+                {row.request_type === 'schedule_change' ? (
+                  <button type="button" aria-haspopup="dialog" onClick={event => openRequest(row, event.currentTarget)}
+                    className="min-h-11 border border-[#111111]/20 px-3 text-xs font-semibold hover:border-[#3159ff] focus-visible:outline-2 focus-visible:outline-[#3159ff]">
+                    Review schedule
+                  </button>
+                ) : row.status === 'Pending'
+                  ? <RequestDecision organizationId={organizationId} requestId={row.id} requireDeclineReason={row.request_type === 'reimbursement'} />
+                  : <span aria-label="Decision recorded">-</span>}
+              </td>
             </tr>
           })}
         </tbody>
       </ResponsiveTable>}
-    <dialog ref={dialog} aria-labelledby="queue-request-title" onClose={() => { setSelected(null); trigger.current?.focus() }}
+    <dialog ref={dialog} aria-labelledby="queue-request-title" onClose={() => { setSelectedId(null); trigger.current?.focus() }}
       className="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(calc(100%-1.5rem),36rem)] overflow-y-auto overscroll-y-contain border border-[#111111]/20 bg-[#f6f6f3] p-0 text-[#111111] shadow-xl backdrop:bg-black/40">
       {selected && <>
         <div className="flex items-start justify-between gap-3 border-b border-[#111111]/15 p-4 sm:p-6">
@@ -119,6 +161,7 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
             <X aria-hidden="true" className="size-5" />
           </button>
         </div>
+        {isScheduleChange && <ScheduleComparison details={selected.details} />}
         <dl className="grid min-w-0 gap-4 p-4 text-sm [overflow-wrap:anywhere] sm:grid-cols-2 sm:p-6">
           <div className="min-w-0 [overflow-wrap:anywhere]"><dt className="font-semibold">Status</dt><dd className="mt-1"><StatusBadge tone={statusTone(selected.status)}>{selected.status}</StatusBadge></dd></div>
           <div className="min-w-0 [overflow-wrap:anywhere]"><dt className="font-semibold">Filed</dt><dd className="mt-1">{dateFormat.format(new Date(selected.filed_at))}</dd></div>
@@ -127,7 +170,7 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
             <dd className="mt-1 whitespace-pre-wrap break-words">{leaveTypeLabel(selected) || 'Unspecified'}</dd>
           </div>}
           {Object.entries(selected.details)
-            .filter(([key]) => selected.request_type !== 'leave' || (key !== 'leave_type' && key !== 'leave_type_other'))
+            .filter(([key]) => !dedicatedDetails.includes(key))
             .map(([key, value]) => <div key={key} className="min-w-0">
               <dt className="font-semibold">{requestForms[selected.request_type].fields.find(field => field.name === key)?.label ?? key}</dt>
               <dd className="mt-1 whitespace-pre-wrap break-words">{String(value)}</dd>
@@ -139,6 +182,11 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
           {selected.leave_days != null && <div><dt className="font-semibold">Leave days</dt><dd className="mt-1">{selected.leave_days}</dd></div>}
           <div className="sm:col-span-2"><dt className="font-semibold">Request ID</dt><dd className="mt-1 break-all">{selected.id}</dd></div>
         </dl>
+        {isScheduleChange && selected.status === 'Pending' && (
+          <div className="border-t border-[#111111]/15 p-4 sm:p-6">
+            <RequestDecision key={selected.id} organizationId={organizationId} requestId={selected.id} requireDeclineReason={false} />
+          </div>
+        )}
       </>}
     </dialog>
   </ConfirmProvider>
