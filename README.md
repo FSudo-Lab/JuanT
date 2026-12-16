@@ -76,10 +76,18 @@ These accounts are for the prototype only. They do not create real user accounts
 ## Project Structure
 
 ```text
-app/          Next.js routes and role-based pages
-components/   Reusable dashboard, HR, employee, and system-admin components
-lib/          Navigation, access, demo data, system configuration, and utilities
-public/       Static assets
+docs/               Product documentation, scope, and ticket context
+public/             Static assets
+src/
+  app/              Next.js App Router pages, layouts, and global styles
+  components/       Shared UI primitives (ui/) and dashboard shell (dashboard/)
+  features/         Feature modules (auth, employee, hr, marketing, system-admin, workspace)
+  hooks/            Shared React hooks
+  lib/
+    config/         Navigation, access, roles, and system configuration
+    demo/           Prototype/demo datasets
+    supabase/       Supabase client, server helpers, and workspace access
+    utils.ts        Shared utilities
 ```
 
 ## Environment Variables
@@ -112,3 +120,17 @@ JuanT is intended to handle sensitive employee information. A production deploym
 ## License
 
 No license has been declared for this prototype.
+
+### Password recovery
+
+Set `JUANT_APP_URL` to the HTTPS application origin (or `http://localhost:3000` for local testing). In Supabase Auth URL Configuration, allow the full application URL ending in `/reset-password`. The default Supabase recovery template works with PKCE. Open the email link in the same browser profile that requested it, and use the latest link if you made multiple requests.
+
+To support opening the link in another browser or device, configure custom SMTP and use this link in the **Reset password** email template:
+
+```html
+<a href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}">Reset your JuanT password</a>
+```
+
+Use a Supabase SMTP configuration that can deliver recovery mail to registered users. If the mail provider rewrites links for click tracking, disable that tracking for recovery emails so the token fragment reaches the reset page.
+
+To verify delivery and recovery, request a link for a registered test account, open the email link in the same browser profile, set a new password, and sign in. For the custom template, also test opening the link in a different browser profile. Check that an unregistered address displays the same request confirmation without receiving an email, and that an expired or already-used link cannot reset a password.
