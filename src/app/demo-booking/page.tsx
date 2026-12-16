@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { connection } from 'next/server'
 import { DemoBookingForm } from '@/features/demo-booking/components/demo-booking-form'
 import { bookingDateBounds } from '@/features/demo-booking/lib/booking'
-import { demoContactCountries } from '@/features/demo-booking/lib/contact-number'
 import { LandingNav } from '@/features/marketing/components/landing-nav'
 
 export const metadata: Metadata = {
@@ -25,7 +24,7 @@ export default async function DemoBookingPage() {
           </p>
           <p className="max-w-sm text-sm leading-relaxed">Demo slots are offered Monday to Friday in Philippine time (UTC+8).</p>
         </div>
-        <DemoBookingForm minDate={min} maxDate={max} contactCountries={demoContactCountries} />
+        <DemoBookingForm minDate={min} maxDate={max} />
       </section>
     </main>
   )
