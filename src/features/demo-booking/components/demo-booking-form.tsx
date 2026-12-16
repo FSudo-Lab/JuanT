@@ -1,7 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from 'react'
+import parsePhoneNumber, { getCountryCallingCode, isSupportedCountry } from 'libphonenumber-js/min'
+import { ChevronDown } from 'lucide-react'
+import 'flag-icons/css/flag-icons.min.css'
+import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FocusEvent, type FormEvent } from 'react'
 import { submitDemoBooking } from '../actions'
 import { enquiryFields, type BookingErrors, type BookingResult } from '../lib/booking'
 import type { DemoContactCountry } from '../lib/contact-number'
@@ -22,6 +25,7 @@ export function DemoBookingForm({ minDate, maxDate, contactCountries }: {
   maxDate: string
   contactCountries: readonly DemoContactCountry[]
 }) {
+  const [contactCountry, setContactCountry] = useState('PH')
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
   const [slots, setSlots] = useState<Availability | null>(null)
@@ -31,6 +35,7 @@ export function DemoBookingForm({ minDate, maxDate, contactCountries }: {
   const [submitting, startSubmission] = useTransition()
   const feedback = useRef<HTMLDivElement>(null)
   const dateInRange = Boolean(date && date >= minDate && date <= maxDate)
+  const callingCode = isSupportedCountry(contactCountry) ? '+' + getCountryCallingCode(contactCountry) : ''
 
   useEffect(() => {
     if (!dateInRange) return
@@ -83,6 +88,19 @@ export function DemoBookingForm({ minDate, maxDate, contactCountries }: {
     })
   }
 
+  function formatContactNumber(event: FocusEvent<HTMLInputElement>) {
+    const number = event.currentTarget.value.trim()
+    if (!isSupportedCountry(contactCountry) || !/^\+?[0-9(). -]+$/.test(number)) return
+
+    const parsed = parsePhoneNumber(number, { defaultCountry: contactCountry, extract: false })
+    if (!parsed?.isPossible()) return
+
+    const formatted = parsed.formatInternational()
+    event.currentTarget.value = parsed.countryCallingCode === getCountryCallingCode(contactCountry)
+      ? formatted.slice(parsed.countryCallingCode.length + 2)
+      : formatted
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -125,18 +143,33 @@ export function DemoBookingForm({ minDate, maxDate, contactCountries }: {
         {enquiryFields.map(({ name, label, type, autoComplete, maxLength }) => {
           const input = (
             <input id={name} name={name} type={type} autoComplete={autoComplete} maxLength={maxLength}
-              className={fieldClassName} required aria-invalid={Boolean(errors[name])}
+              className={name === 'contactNumber'
+                ? 'min-w-0 flex-1 bg-transparent px-3 text-base font-normal text-[#111111] tabular-nums outline-none'
+                : fieldClassName}
+              required aria-invalid={Boolean(errors[name])}
+              onBlur={name === 'contactNumber' ? formatContactNumber : undefined}
               aria-describedby={errors[name] ? name + '-error' : undefined} />
           )
           return (
             <div key={name} className={fieldGroupClassName + (name === 'companyAddress' ? ' @lg:col-span-2' : '')}>
               <label htmlFor={name}>{label}</label>
               {name === 'contactNumber' ? (
-                <div className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
-                  <select name="contactCountry" defaultValue="PH" aria-label="Country calling code"
-                    className={fieldClassName}>
-                    {contactCountries.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
-                  </select>
+                <div data-invalid={Boolean(errors.contactNumber)} data-disabled={submitting}
+                  className="flex h-12 min-w-0 border border-[#111111]/25 bg-white focus-within:outline-2 focus-within:outline-[#3159ff] data-[invalid=true]:border-[#a12b13] data-[invalid=true]:bg-[#fff8f6] data-[disabled=true]:bg-[#111111]/5">
+                  <div className="relative flex shrink-0">
+                    <select name="contactCountry" value={contactCountry} aria-label="Country calling code"
+                      onChange={(event) => setContactCountry(event.target.value)}
+                      className="peer absolute inset-0 size-full cursor-pointer bg-white text-[#111111] opacity-0 [color-scheme:only_light] disabled:cursor-not-allowed">
+                      {contactCountries.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+                    </select>
+                    <div aria-hidden="true"
+                      className="pointer-events-none flex items-center gap-1.5 px-3 text-base font-normal text-[#111111] peer-focus-visible:text-[#3159ff]">
+                      <span className={'fi fi-' + contactCountry.toLowerCase() + ' shrink-0'} />
+                      <span className="tabular-nums">{callingCode}</span>
+                      <ChevronDown className="size-3.5 shrink-0" />
+                    </div>
+                  </div>
+                  <span aria-hidden="true" className="h-6 w-px shrink-0 self-center bg-[#111111]/25" />
                   {input}
                 </div>
               ) : input}

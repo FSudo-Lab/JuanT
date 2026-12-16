@@ -1,11 +1,23 @@
 import { createClient } from './server'
+import { readReimbursementReceipts } from './reimbursement-receipts'
 import type { RequestDetails, RequestType } from '@/features/employee/lib/request-contract'
 
 export type EmployeeRequest = {
   id: string; request_type: RequestType; details: RequestDetails; filed_at: string
   leave_days?: number | null; leave_policy_revision?: number | null
   decline_reason?: string | null
+  has_receipt?: boolean
   approver_user_id: string | null; status: 'Pending' | 'Approved' | 'Declined'
+}
+
+async function markReceipts<T extends EmployeeRequest>(
+  supabase: Awaited<ReturnType<typeof createClient>>, organizationId: string, rows: T[],
+) {
+  const ids = rows.filter(row => row.request_type === 'reimbursement').map(row => row.id)
+  if (!ids.length) return rows
+  const receipts = await readReimbursementReceipts(supabase, organizationId, ids)
+  const attached = new Set(receipts?.map(receipt => receipt.request_id))
+  return rows.map(row => attached.has(row.id) ? { ...row, has_receipt: true } : row)
 }
 
 export async function getEmployeeRequests(organizationId: string, userId: string, period: '30' | 'all', page: number, leaveOnly = false) {
@@ -32,7 +44,8 @@ export async function getEmployeeRequests(organizationId: string, userId: string
     if (period === '30') query = query.gte('filed_at', since)
     const { data, error } = await query
     if (error) return { error: true as const }
-    return { error: false as const, rows: (data ?? []) as EmployeeRequest[], counts: counts.map(result => result.count ?? 0) }
+    const rows = await markReceipts(supabase, organizationId, (data ?? []) as EmployeeRequest[])
+    return { error: false as const, rows, counts: counts.map(result => result.count ?? 0) }
   } catch { return { error: true as const } }
 }
 
@@ -48,7 +61,7 @@ export async function getRequestApprovalQueue(organizationId: string, page: numb
     const rows = (data ?? []) as (EmployeeRequest & { requester_user_id: string; requester_email: string | null })[]
     const pending = rows.filter(row => row.status === 'Pending').length
     return {
-      rows: rows.slice(0, pageSize),
+      rows: await markReceipts(supabase, organizationId, rows.slice(0, pageSize)),
       hasNext: rows.length > pageSize,
       pendingPreview: rows.length === 21 && pending === rows.length ? `${pending}+` : String(pending),
     }

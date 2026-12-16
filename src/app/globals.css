@@ -74,7 +74,6 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius-field: 0.75rem;
   --radius-surface: 0px;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -175,19 +174,13 @@
     [role='dialog'],
     [role='alertdialog'],
     [role='menu'],
-    input:is([type='button'], [type='reset'], [type='submit'])
+    input:not([type='radio'], [type='range']),
+    select,
+    textarea,
+    [role='combobox']
   ),
   input[type='file']::file-selector-button {
     border-radius: var(--radius-surface);
-  }
-
-  /* Retain the field radius when an input also uses a Tailwind radius utility. */
-  input:not(:where([type='button'], [type='checkbox'], [type='color'], [type='file'], [type='hidden'], [type='image'], [type='radio'], [type='range'], [type='reset'], [type='submit'])),
-  select,
-  textarea,
-  [role='combobox'] {
-    --radius-surface: var(--radius-field);
-    border-radius: var(--radius-field);
   }
 
   @media (prefers-reduced-motion: no-preference) {

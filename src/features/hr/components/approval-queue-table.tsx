@@ -6,6 +6,7 @@ import { ConfirmProvider } from '@/components/dashboard/confirm-dialog'
 import { StatusBadge, statusTone } from '@/components/dashboard/primitives'
 import { ResponsiveTable, TableCellLabel } from '@/components/dashboard/responsive-table'
 import { requestForms } from '@/features/employee/lib/request-contract'
+import { reimbursementReceiptHref } from '@/features/employee/lib/reimbursement-receipt'
 import type { getRequestApprovalQueue } from '@/lib/supabase/employee-requests'
 import { RequestDecision } from './request-decision'
 
@@ -118,6 +119,10 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
             <dt className="font-semibold">{requestForms[selected.request_type].fields.find(field => field.name === key)?.label ?? key}</dt>
             <dd className="mt-1 whitespace-pre-wrap break-words">{String(value)}</dd>
           </div>)}
+          {selected.has_receipt && <div>
+            <dt className="font-semibold">Supporting receipt</dt>
+            <dd><a href={reimbursementReceiptHref(organizationId, selected.id)} className="inline-flex min-h-11 items-center font-semibold text-[#3159ff] underline">Download receipt</a></dd>
+          </div>}
           {selected.leave_days != null && <div><dt className="font-semibold">Leave days</dt><dd className="mt-1">{selected.leave_days}</dd></div>}
           <div className="sm:col-span-2"><dt className="font-semibold">Request ID</dt><dd className="mt-1 break-all">{selected.id}</dd></div>
         </dl>

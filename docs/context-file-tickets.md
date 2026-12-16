@@ -806,3 +806,39 @@ Headless Edge saved each synthetic PDF at 1440 × 900 desktop and 390 × 844 mob
 - Text, date, time, select, and textarea controls retain rounded corners. The J-25 rejection textarea starts at the Decision dropdown height and grows with its content.
 - Main styles live in `src/app/globals.css`, `src/components/dashboard/primitives.tsx`, and `src/components/dashboard/responsive-table.module.css`. The remaining pill-shaped styles were removed from the dashboard sidebar, Employee Settings, HR Appearance and Employee Management, organization onboarding, System Admin account setup, and the public homepage.
 - Passed TypeScript, diff checks, and all 43 existing tests. Edge checked rendered components for Employee, HR, and System Admin at 320, 390, 768, and 1440 px and verified the live homepage, Sign in, and Book a demo pages.
+
+## J-34 — Implement Receipt Upload for Reimbursement Requests
+
+- High-priority Employee feature. Branch `feature/J-34` starts at `origin/development` commit `83e778f`.
+- Add one supporting receipt to the existing Employee reimbursement form. Accept PDF, JPG/JPEG, and PNG up to 3 MB (3,145,728 bytes). Validate extension, MIME type, size, and signature on the server. The form shows file feedback and retains the selection when submission fails.
+- Reuse J-33 amount and currency rules and the existing submission ID. The private Storage key includes company, requester, submission ID, and the receipt hash. Retrying the same file and request reuses the upload and existing request.
+- Enforce receipt association for each newly filed reimbursement at the database transaction boundary. Existing reimbursements remain readable. The requester and active HR in the same company can download the attached receipt through an authenticated route.
+
+### Files changed
+
+- `src/features/employee/components/new-request.tsx` shows the required upload field and feedback.
+- `src/features/employee/lib/reimbursement-receipt.ts` defines accepted types, validation, limits, and receipt download paths.
+- `src/features/employee/actions.ts` checks membership, uploads the validated file, and invokes the reimbursement submission RPC.
+- `src/lib/supabase/reimbursement-receipts.ts` handles private Storage and receipt metadata lookup.
+- `src/lib/supabase/employee-requests.ts` marks reimbursement rows with receipt availability.
+- `src/app/api/workspaces/[organizationId]/reimbursement-receipts/[requestId]/route.ts` serves an authorized download.
+- `src/features/employee/components/requests-page.tsx` and `src/features/hr/components/approval-queue-table.tsx` link to the attached receipt.
+- `next.config.mjs` permits up to 4 MB per Server Action request so a 3 MB file has room for multipart fields.
+- `docs/j-34-reimbursement-receipts.sql` adds the private bucket, restrictions, receipt columns, and submission and read RPCs.
+- `src/features/employee/actions.test.mjs` and `src/lib/supabase/employee-requests.test.mjs` cover the new path and preserve request-history regression checks.
+- `docs/context-file-tickets.md` records verification and QA handoff.
+
+### Verification and handoff
+
+- Passed TypeScript, `git diff --check`, and 47 automated tests.
+- Applied J-31, J-33, and the J-34 draft in a local PostgreSQL fixture. Applied J-34 twice. Verified legacy history, required receipt enforcement, invalid Storage metadata, J-33 minimums, idempotent retries, tenant isolation, direct Storage restrictions, and unrelated request types.
+- Edge verified the actual form at 320 and 1440 px using synthetic accounts and local PostgreSQL and Storage fixtures. Missing, unsupported, oversized, and mismatched files were blocked. An exactly 3 MB PNG was accepted, linked in Employee history after reload, and available in HR Approval Center. Authorized downloads matched the uploaded bytes. Other employees, another company's HR, and anonymous users were denied.
+- Before shared QA, coordinate application of the reviewed SQL after J-33 with app deployment. Reuse the server-only `SUPABASE_SECRET_KEY` already used for invitations. Submit one synthetic file in Employee → My Requests → Reimbursement, reopen its history entry, and verify that same-company HR can download it in Approval Center.
+- Shared Supabase deployment and real-device QA are pending. Interrupted or rejected submissions can leave unlinked objects in the private bucket. The application reuses matching uploads on retry. Any cleanup should preserve linked receipts and account for in-flight or retriable submissions.
+
+### Booking and form styling carry-forward
+
+- Restored the final J-25 styling from local stash `59e4ab0` onto the J-34 checkout at the user's request. Shared styles apply square edges to form fields across the portals and public pages.
+- Book a Demo shows the flag and calling code in the same field as the formatted number, separated by a vertical divider. The country list uses a light color scheme and supports native keyboard jumps by country name.
+- The carry-forward changes are `src/app/globals.css`, `src/features/demo-booking/components/demo-booking-form.tsx`, `src/features/demo-booking/lib/contact-number.ts`, `package.json`, and `pnpm-lock.yaml`.
+- Passed TypeScript, all 47 tests, and Edge checks for the square fields and phone picker from 320 to 1440 px.

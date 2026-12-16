@@ -5,6 +5,7 @@ import { ArrowUpRight, CalendarDays, ChevronDown, Clock3, Plus, X } from 'lucide
 import { Panel } from '@/components/dashboard/primitives'
 import { countLeaveDays, type PolicySnapshot } from '@/features/hr/lib/policy-contract'
 import { submitRequest } from '@/features/employee/actions'
+import { readReceiptFile, receiptAccept } from '../lib/reimbursement-receipt'
 import { assignedShiftOn, proposedShiftMinimums, shiftHours, type WorkspaceShift } from '@/features/workspace/lib/workspace-calendar'
 import { formatReimbursementMinimum, requestForms, type ReimbursementCurrency, type ReimbursementMinimums, type RequestField, type RequestState, type RequestType } from '../lib/request-contract'
 
@@ -39,6 +40,8 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
   const feedback = useRef<HTMLDivElement>(null)
   const [state, action, pending] = useActionState(submitRequest.bind(null, organizationId, type), { message: '' } as RequestState)
   const [values, setValues] = useState<Record<string, string>>({ currency: 'PHP' })
+  const [receiptError, setReceiptError] = useState('')
+  const [receiptChanged, setReceiptChanged] = useState(false)
   const requestFields: readonly RequestField[] = requestForms[type].fields
   const fields = requestFields.filter(field => !field.showWhen || values[field.showWhen.field] === field.showWhen.value)
   useEffect(() => { dialog.current?.showModal() }, [])
@@ -56,6 +59,7 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
   const currency = values.currency as ReimbursementCurrency
   const minimum = type === 'reimbursement' ? state.reimbursementMinimums?.[currency] ?? reimbursementMinimums[currency] ?? null : null
   const fieldErrors = state.amountErrorCurrency && state.amountErrorCurrency !== currency ? undefined : state.errors
+  const receiptFeedback = receiptError || (!receiptChanged || pending ? fieldErrors?.receipt : undefined)
   const reimbursementBlocked = type === 'reimbursement' && reimbursementUnavailable
   const amountBelowMinimum = minimum !== null && Boolean(values.amount) && Number(values.amount) < minimum
   const shiftMinimums = type === 'schedule_change' ? proposedShiftMinimums(values.starts_at) : null
@@ -72,7 +76,7 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
       {state.id && <p className="mt-2 break-all">Request ID: {state.id}</p>}
     </div>}
     {state.id ? <div className="p-5"><button type="button" onClick={dismiss} className="min-h-11 bg-[#3159ff] px-5 py-3 font-semibold text-white hover:bg-action-hover">Done</button></div> :
-      <form action={action} onReset={event => event.preventDefault()} className="p-4 sm:p-5">
+      <form action={action} onSubmit={() => setReceiptChanged(false)} onReset={event => event.preventDefault()} className="p-4 sm:p-5">
         {type === 'reimbursement' && reimbursementBlocked && <p role="alert" className="mb-4 text-sm">Could not load the reimbursement minimum. Reload to try again.</p>}
         {type === 'leave' && <div className="mb-5 rounded-lg border border-[#111111]/20 p-4 text-sm" role="status" aria-live="polite">
           {leavePolicy ? <>
@@ -120,6 +124,22 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
             </p>}
             {fieldErrors?.[field.name] && <p id={`${field.name}-error`} className="mt-2 text-sm text-[#9a3412]">{fieldErrors[field.name]}</p>}
           </div>)}
+          {type === 'reimbursement' && <div className="min-w-0 sm:col-span-2">
+            <label htmlFor="receipt" className="text-sm font-semibold">Supporting receipt *</label>
+            <input id="receipt" name="receipt" type="file" accept={receiptAccept} required
+              aria-invalid={Boolean(receiptFeedback)} aria-describedby={'receipt-help' + (receiptFeedback ? ' receipt-error' : '')}
+              className={controlClass}
+              onChange={event => {
+                const file = event.currentTarget.files?.[0] ?? null
+                const result = file ? readReceiptFile(file) : null
+                const error = result && 'error' in result ? result.error : ''
+                event.currentTarget.setCustomValidity(error)
+                setReceiptError(error)
+                setReceiptChanged(true)
+              }} />
+            <p id="receipt-help" className="mt-2 text-sm text-[#111111]/65">Upload one PDF, JPG, or PNG file up to 3 MB.</p>
+            {receiptFeedback && <p id="receipt-error" role="alert" className="mt-2 text-sm text-[#9a3412]">{receiptFeedback}</p>}
+          </div>}
           {fields.some(field => field.type === 'datetime-local') && <div id="utc_offset" tabIndex={-1} className="sm:col-span-2">
             <input type="hidden" name="utc_offset" value="+08:00" />
             <p className="flex items-center gap-2 text-sm font-semibold"><Clock3 aria-hidden="true" className="size-4 shrink-0" />Philippine time (UTC+8)</p>
