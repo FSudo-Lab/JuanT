@@ -27,6 +27,12 @@ function leaveTypeLabel(row: Row) {
   return typeof type === 'string' ? type.trim() : ''
 }
 
+function coePurposeLabel(row: Row) {
+  const { purpose, purpose_other: specified } = row.details
+  if (purpose === 'Other' && typeof specified === 'string' && specified.trim()) return specified.trim()
+  return typeof purpose === 'string' ? purpose : ''
+}
+
 function scheduleDateTime(value: Row['details'][string] | undefined) {
   if (typeof value !== 'string' || !value.trim()) return 'Unavailable'
   return /(?:Z|[+-]\d{2}:\d{2})$/.test(value) && Number.isFinite(Date.parse(value))
@@ -64,7 +70,9 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = rows.find(row => row.id === selectedId)
   const isScheduleChange = selected?.request_type === 'schedule_change'
+  const isCoe = selected?.request_type === 'certificate_of_employment'
   const dedicatedDetails = isScheduleChange ? ['current_schedule', 'starts_at', 'ends_at']
+    : isCoe ? ['purpose', 'purpose_other']
     : selected?.request_type === 'leave' ? ['leave_type', 'leave_type_other'] : []
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
@@ -114,6 +122,8 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
             const date = new Date(String(overtime ? row.details.starts_at : row.filed_at))
             const leaveType = row.request_type === 'leave' ? leaveTypeLabel(row) : ''
             const title = overtime ? requester : leaveType || form.label
+            const reviewLabel = row.request_type === 'schedule_change' ? 'Review schedule'
+              : row.request_type === 'certificate_of_employment' ? 'Review COE' : ''
             return <tr key={row.id} role="row" className="cursor-pointer transition-colors hover:bg-white focus-within:bg-white"
               onClick={event => {
                 if (!(event.target instanceof Element) || event.target.closest('button, a, input, select, textarea')) return
@@ -135,10 +145,10 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
               </> : <td role="cell" className="px-3 py-4 text-[#111111]/70"><TableCellLabel>Filed</TableCellLabel>{dateFormat.format(date)}</td>}
               <td role="cell" className="px-3 py-4 text-[#111111]/70"><TableCellLabel>Status</TableCellLabel><StatusBadge tone={statusTone(row.status)}>{row.status}</StatusBadge></td>
               <td role="cell" data-wide className="px-3 py-4 text-right">
-                {row.request_type === 'schedule_change' ? (
+                {reviewLabel ? (
                   <button type="button" aria-haspopup="dialog" onClick={event => openRequest(row, event.currentTarget)}
                     className="min-h-11 border border-[#111111]/20 px-3 text-xs font-semibold hover:border-[#3159ff] focus-visible:outline-2 focus-visible:outline-[#3159ff]">
-                    Review schedule
+                    {reviewLabel}
                   </button>
                 ) : row.status === 'Pending'
                   ? <RequestDecision organizationId={organizationId} requestId={row.id} requireDeclineReason={row.request_type === 'reimbursement'} />
@@ -169,6 +179,10 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
             <dt className="font-semibold">Leave type</dt>
             <dd className="mt-1 whitespace-pre-wrap break-words">{leaveTypeLabel(selected) || 'Unspecified'}</dd>
           </div>}
+          {isCoe && <div className="min-w-0 sm:col-span-2">
+            <dt className="font-semibold">Purpose</dt>
+            <dd className="mt-1 whitespace-pre-wrap break-words">{coePurposeLabel(selected) || 'Unspecified'}</dd>
+          </div>}
           {Object.entries(selected.details)
             .filter(([key]) => !dedicatedDetails.includes(key))
             .map(([key, value]) => <div key={key} className="min-w-0">
@@ -182,7 +196,7 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
           {selected.leave_days != null && <div><dt className="font-semibold">Leave days</dt><dd className="mt-1">{selected.leave_days}</dd></div>}
           <div className="sm:col-span-2"><dt className="font-semibold">Request ID</dt><dd className="mt-1 break-all">{selected.id}</dd></div>
         </dl>
-        {isScheduleChange && selected.status === 'Pending' && (
+        {(isScheduleChange || isCoe) && selected.status === 'Pending' && (
           <div className="border-t border-[#111111]/15 p-4 sm:p-6">
             <RequestDecision key={selected.id} organizationId={organizationId} requestId={selected.id} requireDeclineReason={false} />
           </div>

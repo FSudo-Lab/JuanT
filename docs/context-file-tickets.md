@@ -883,3 +883,19 @@ Runtime tests and TypeScript verification were left for manual QA per the ticket
 4. Approve one synthetic request and decline another from the comparison dialog. Confirm the saved status in the queue and Employee history.
 
 Automated tests and TypeScript verification were skipped at the requester's direction. Manual QA is pending.
+
+## J-37 — Display Custom COE Purpose in HR Approval Center
+
+- Medium-priority functional improvement for HR Admin. Continued in the existing working checkout after J-36.
+- The COE request dialog displays the saved purpose in a dedicated **Purpose** field. It reads the existing J-32 `details.purpose` value, including text entered under **Other**, and also handles records that store the specified answer separately in `details.purpose_other`.
+- In **All requests**, **Review COE** opens the details. Approve and Decline are available there while the request is Pending. This uses the existing request decision flow and database schema.
+- J-37 changes `src/features/hr/components/approval-queue-table.tsx` and `docs/context-file-tickets.md`.
+
+### Manual QA
+
+1. As an Employee, go to My Requests → New request → Certificate of Employment. Select Other and enter `Scholarship application for graduate studies` under Please Specify. Set a valid Date needed and submit.
+2. As HR in the same company, go to Approval Center → All requests. Locate the matching row, select Review COE, and confirm the Purpose matches what the Employee submitted. Verify that both Approve and Decline are available after opening the details.
+3. Approve one synthetic request and decline a separate one. Reload the queue, confirm the decisions, and reopen the details to check that the purpose is still visible.
+4. Submit a COE request with a standard purpose such as Employment. Confirm that Purpose shows Employment in HR. Check that a long custom purpose wraps on mobile.
+
+Manual QA is pending. Automated tests and TypeScript verification were skipped as requested.
