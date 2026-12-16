@@ -8,7 +8,7 @@ const byName = new Intl.Collator('en')
 export const demoContactCountries: DemoContactCountry[] = getCountries()
   .map(code => ({ code, name: countryNames.of(code) ?? code, prefix: '+' + getCountryCallingCode(code) }))
   .sort((first, second) => byName.compare(first.name, second.name))
-  .map(({ code, name, prefix }) => ({ code, label: prefix + ' ' + name }))
+  .map(({ code, name, prefix }) => ({ code, label: name + ' (' + prefix + ')' }))
 
 export function normalizeDemoContactNumber(number: string, country: FormDataEntryValue | null) {
   // Earlier versions of the booking form submitted the validated number by itself.

@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { PageIntro, Panel, StatGrid, StatusBadge, statusTone } from '@/components/dashboard/primitives'
 import { getEmployeeRequests, type EmployeeRequest } from '@/lib/supabase/employee-requests'
 import { requestForms } from '../lib/request-contract'
+import { reimbursementReceiptHref } from '../lib/reimbursement-receipt'
 import { getCompanyPolicies } from '@/lib/supabase/company-policies'
 import { NewRequest } from './new-request'
 import { getWorkspaceEmployee } from '@/lib/supabase/workspace-staff'
@@ -58,6 +59,10 @@ export async function RequestsPage({ organizationId, userId, period, page }: { o
                 <div className="sm:col-span-2"><dt className="font-semibold">Request ID</dt><dd className="break-all font-mono text-xs leading-6">{request.id}</dd></div>
                 <div className="sm:col-span-2"><dt className="font-semibold">Date filed</dt><dd>{new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }).format(new Date(request.filed_at))} (Manila)</dd></div>
                 {Object.entries(request.details).map(([key, value]) => <div key={key}><dt className="font-semibold">{requestForms[request.request_type]?.fields.find(field => field.name === key)?.label ?? key}</dt><dd className="whitespace-pre-wrap break-words">{String(value)}</dd></div>)}
+                {request.has_receipt && <div>
+                  <dt className="font-semibold">Supporting receipt</dt>
+                  <dd><a href={reimbursementReceiptHref(organizationId, request.id)} className="inline-flex min-h-11 items-center font-semibold text-[#3159ff] underline">Download receipt</a></dd>
+                </div>}
                 {request.status === 'Declined' && request.decline_reason && <div className="sm:col-span-2">
                   <dt className="font-semibold">Decline reason</dt>
                   <dd className="whitespace-pre-wrap break-words">{request.decline_reason}</dd>
