@@ -983,3 +983,5 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - TypeScript, all 52 automated tests, production build and `git diff --check` passed.
 - Isolated partitioned PostgreSQL 18 tests passed for threshold enforcement, optional attachments, policy validation, custom leave types, company isolation, same-transaction attachment association, weekend shifts, calendar fallback, holiday exclusions and calendar-day mode.
 - Authenticated browser QA and applying the migration to JUANT-DEV remain pending.
+
+- Follow-up: Next.js multipart decoding represents an unselected browser file input as a zero-byte `blob` with MIME type `application/octet-stream`. Treat this placeholder as absent for leave submissions. The database still rejects absent documents when the configured threshold applies, and selected empty files remain invalid. The regression test reproduces the multipart decoder and covers optional leave submission, required leave submission, selected empty files, required reimbursement receipts, and required leave document replacements. Other employee request forms have no attachment field.

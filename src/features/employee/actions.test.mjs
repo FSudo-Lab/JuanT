@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
+import Busboy from 'next/dist/compiled/busboy/index.js'
 
 // Compile the real action with only its external effects replaced. No Next
 // server, employee credentials, or remote database is needed for these checks.
@@ -69,6 +70,45 @@ test('leave supporting documents are optional and use the matching upload and sa
   assert.equal(update.uploads[0][5], 'update')
   assert.equal(update.calls[0].name, 'update_leave_document')
   assert.equal(update.calls[0].args.p_request_id, id)
+})
+
+test('Next multipart empty file placeholder allows optional leave submission', async () => {
+  // Reproduce the multipart decoder used by Next server actions with a browser's empty file part.
+  const placeholder = await new Promise((resolve, reject) => {
+    const parser = Busboy({ headers: { 'content-type': 'multipart/form-data; boundary=empty-file' } })
+    parser.on('error', reject)
+    parser.on('file', (name, stream, info) => {
+      const chunks = []
+      stream.on('data', chunk => chunks.push(chunk))
+      stream.on('error', reject)
+      stream.on('end', () => {
+        const decoded = new FormData()
+        decoded.append(name, new Blob(chunks, { type: info.mimeType }), info.filename)
+        resolve(decoded.get(name))
+      })
+    })
+    parser.end(Buffer.from('--empty-file\r\nContent-Disposition: form-data; name="supporting_document"; filename=""\r\nContent-Type: application/octet-stream\r\n\r\n\r\n--empty-file--\r\n'))
+  })
+  assert.equal(placeholder.size, 0)
+  assert.equal(placeholder.name, 'blob')
+  const optional = setup()
+  assert.equal((await invoke(form({ supporting_document: placeholder }))).id, id)
+  assert.equal(optional.uploads.length, 0)
+  assert.equal(optional.calls[0].name, 'submit_leave_request')
+
+  const required = setup({ rpcError: { code: 'P0043' } })
+  assert.ok((await invoke(form({ supporting_document: placeholder }))).errors.supporting_document)
+  assert.equal(required.calls[0].name, 'submit_leave_request')
+
+  const invalid = setup()
+  assert.ok((await invoke(form({ supporting_document: new File([], 'certificate.pdf', { type: 'application/pdf' }) }))).errors.supporting_document)
+  assert.equal(invalid.calls.length, 0)
+
+  const requiredUpload = setup()
+  assert.ok((await submitReimbursement(placeholder)).errors.receipt)
+  assert.match((await updateLeaveDocument(org, id, { message: '' }, form({ supporting_document: placeholder }))).message, /empty/)
+  assert.equal(requiredUpload.uploads.length, 0)
+  assert.equal(requiredUpload.calls.length, 0)
 })
 
 test('invalid leave attachments and unavailable pending requests never reach Storage', async () => {
