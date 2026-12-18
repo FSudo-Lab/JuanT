@@ -985,3 +985,34 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - Authenticated browser QA and applying the migration to JUANT-DEV remain pending.
 
 - Follow-up: Next.js multipart decoding represents an unselected browser file input as a zero-byte `blob` with MIME type `application/octet-stream`. Treat this placeholder as absent for leave submissions. The database still rejects absent documents when the configured threshold applies, and selected empty files remain invalid. The regression test reproduces the multipart decoder and covers optional leave submission, required leave submission, selected empty files, required reimbursement receipts, and required leave document replacements. Other employee request forms have no attachment field.
+
+## J-49 - Add Data Privacy Policy and Terms & Conditions
+
+- Branch feature/J-49 from development at 467671c. Intended PR base is development.
+- Notifications were removed from the updated acceptance criteria and are deferred to a separate ticket that depends on the general notification module.
+
+### Behavior
+
+- System Admin > Platform settings overview > Legal documents provides independent editors for the Privacy Policy and Terms & Conditions. Each document has a character limit of 50,000 and supports headings, bold text, bullet lists, numbered lists and HTTP(S) links through a limited Markdown format with a preview.
+- Save and publish persists the document and assigns its last updated timestamp in the database. Published content is visible when the document modal is next opened. Timestamps display in Philippine time.
+- Public visitors and authenticated users open the documents in scrollable modals with the document title, current text, last updated date and close control. Links are centered within the shared component.
+- Links appear on the landing page footer, demo booking page, sign-in page, employee activation page, new organization registration page, account selection page and authenticated workspace footers.
+- The demo System Admin settings page was reviewed. It has a platform controls panel without a legal document editor. The live implementation follows the existing Platform Settings overview and shared panel styles.
+- System Admins publish approved legal content. Until the first publication, the modal displays an unpublished message. Backend read failures display an unavailable message.
+
+### Files changed
+
+- src/features/legal/types.ts defines document identifiers, labels and date formatting.
+- src/features/legal/data.ts and actions.ts read the current documents and save changes through Supabase. The save action verifies active platform administrator access.
+- src/features/legal/legal-text.tsx renders supported Markdown through React elements, including safe HTTP(S) links.
+- src/features/legal/legal-links.tsx supplies the reusable document links and native dialog.
+- src/features/legal/legal-settings.tsx provides the editors, previews, timestamps and save feedback.
+- src/features/system-admin/components/platform-settings-overview.tsx integrates the legal settings panel.
+- src/app/page.tsx, src/app/demo-booking/page.tsx, src/app/signin/page.tsx, src/app/account/page.tsx, src/features/employee-onboarding/signup.tsx, src/features/organization-onboarding/components/new-organization.tsx and src/features/workspace/components/role-dashboard.tsx expose the document links.
+- docs/j-49-platform-legal-documents.sql creates the two-document platform storage, public read access and an administrator-only save RPC. Direct writes are restricted and the RPC checks the active administrator assignment under a shared lock. Apply after the platform administrator table is available.
+
+### Verification
+
+- TypeScript, production build and all 53 existing automated tests passed during implementation. TypeScript also passed after adding the new organization registration link. Diff checks passed after centering the links.
+- Isolated PostgreSQL 18 startup was blocked by a Windows restricted-token error. SQL execution and database authorization checks remain unverified.
+- Applying the migration to JUANT-DEV, publishing approved legal content and authenticated/public browser QA remain pending.

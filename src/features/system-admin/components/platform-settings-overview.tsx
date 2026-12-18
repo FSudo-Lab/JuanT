@@ -1,14 +1,17 @@
 import Link from 'next/link'
+import { LegalSettings } from '@/features/legal/legal-settings'
+import { readLegalDocuments } from '@/features/legal/data'
 import { DashboardHeading } from '@/components/dashboard/dashboard-heading'
 import { Panel } from '@/components/dashboard/primitives'
 import { platformSettingsOverviewTitle } from '@/lib/config/navigation'
 
 const linkClassName = 'inline-flex min-h-11 items-center font-semibold text-[#3159ff] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3159ff]'
 
-export function PlatformSettingsOverview({ hrOrganizationIds, workspaceAccessUnavailable }: {
+export async function PlatformSettingsOverview({ hrOrganizationIds, workspaceAccessUnavailable }: {
   hrOrganizationIds: string[]
   workspaceAccessUnavailable: boolean
 }) {
+  const documents = await readLegalDocuments()
   const [organizationId] = hrOrganizationIds
   const hasMultipleHrWorkspaces = hrOrganizationIds.length > 1
 
@@ -17,7 +20,7 @@ export function PlatformSettingsOverview({ hrOrganizationIds, workspaceAccessUna
       <DashboardHeading
         eyebrow="System / Overview"
         title={platformSettingsOverviewTitle}
-        description="This read-only overview explains where platform administration and company settings are managed."
+        description="Manage platform legal documents and find platform administration and company settings."
       />
       <div className="grid min-w-0 gap-4 @2xl:grid-cols-2">
         <Panel title="Platform administration">
@@ -51,6 +54,7 @@ export function PlatformSettingsOverview({ hrOrganizationIds, workspaceAccessUna
           </div>
         </Panel>
       </div>
+      <LegalSettings documents={documents} />
     </>
   )
 }

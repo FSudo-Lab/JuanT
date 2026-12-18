@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { LegalLinks } from '@/features/legal/legal-links'
 import { ArrowLeft } from 'lucide-react'
 import { AccountSignIn } from '@/features/auth/components/account-sign-in'
 
@@ -24,6 +25,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/signin'>)
         <Link href="/" className="mx-auto mt-4 flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-[#3159ff] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3159ff]">
           <ArrowLeft className="size-4" aria-hidden="true" /> Back to home
         </Link>
+        <div className="mt-4 border-t border-[#111111]/10 pt-2"><LegalLinks /></div>
       </section>
     </main>
   )

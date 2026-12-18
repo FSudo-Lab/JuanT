@@ -1,5 +1,6 @@
 import { CalendarDays, CheckCircle2, Clock3, Users } from 'lucide-react'
 import { DashboardFrame } from '@/components/dashboard/dashboard-frame'
+import { LegalLinks } from '@/features/legal/legal-links'
 import { DashboardHeading } from '@/components/dashboard/dashboard-heading'
 import { DashboardCards, DashboardMetrics } from '@/components/dashboard/dashboard-overview'
 import { AccountDashboardSidebar } from '@/components/dashboard/sidebar'
@@ -59,6 +60,7 @@ export function RoleDashboard({ role, accountId, email, organizationId, canSwitc
         {summary}
         <DashboardCards cards={cards.map(({ section, ...card }) => ({ ...card, href: `${dashboardHref}/${section}` }))} />
       </>}
+      <footer className="border-t border-[#111111]/15 pt-2"><LegalLinks /></footer>
     </DashboardFrame>
   )
 }

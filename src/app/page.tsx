@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { LegalLinks } from '@/features/legal/legal-links'
 import { ArrowUpRight, Check, ShieldCheck, Sparkles } from 'lucide-react'
 import { LandingNav } from '@/features/marketing/components/landing-nav'
 import { LandingPlatform, LandingWalkthrough } from '@/features/marketing/components/landing-product-overview'
@@ -37,7 +38,7 @@ export default function Page() {
       <LandingWalkthrough />
 
       <section id="contact" tabIndex={-1} className="mx-auto max-w-[1320px] border-x border-t border-[#111111]/10 px-5 py-20 sm:px-8 lg:px-10 lg:py-28"><div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end"><div><p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#3159ff]">03 / Start here</p><h2 className="mt-7 max-w-3xl text-5xl font-semibold leading-[0.92] tracking-[-0.08em] sm:text-7xl">Your people are<br /><span className="text-[#3159ff]">worth the upgrade.</span></h2></div><a href="mailto:hello@juant.ph" className="inline-flex w-fit items-center gap-3 border-b-2 border-[#111111] pb-2 text-sm font-semibold">hello@juant.ph <ArrowUpRight aria-hidden="true" /></a></div></section>
-      <footer className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 border-x border-t border-[#111111]/10 px-5 py-6 font-mono text-[10px] font-bold uppercase tracking-[0.13em] text-[#111111]/50 sm:px-8 lg:px-10"><span>© 2026 JuanT / FSudoLab</span><span>People first. Always.</span></footer>
+      <footer className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 border-x border-t border-[#111111]/10 px-5 py-6 font-mono text-[10px] font-bold uppercase tracking-[0.13em] text-[#111111]/50 sm:px-8 lg:px-10"><span>© 2026 JuanT / FSudoLab</span><LegalLinks /><span>People first. Always.</span></footer>
     </main>
   )
 }

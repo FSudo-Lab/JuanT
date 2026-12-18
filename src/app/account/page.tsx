@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { LegalLinks } from '@/features/legal/legal-links'
 import { getAccountAccess } from '@/lib/supabase/workspaces'
 import { signOut } from '@/features/auth/actions'
 
@@ -35,6 +36,7 @@ export default async function AccountPage() {
       <form action={signOut}>
         <button className="bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white enabled:hover:bg-action-hover">Sign out</button>
       </form>
+      <LegalLinks />
     </main>
   )
 }

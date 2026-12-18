@@ -2,6 +2,7 @@
 
 import { Upload, UserPlus } from 'lucide-react'
 import Link from 'next/link'
+import { LegalLinks } from '@/features/legal/legal-links'
 import { startTransition, useActionState, useEffect, useState, type FormEvent } from 'react'
 import { checkHrAdminInvitation, registerHrAdmin } from '../actions'
 import { invitationErrors, logoTypes, maxLogoBytes, type InvitationStatus } from '../lib/registration'
@@ -36,7 +37,7 @@ export function NewOrganization() {
   }, [])
 
   return (
-    <main className="flex min-h-dvh items-center bg-[#f6f6f3] px-4 py-8 text-[#111111] sm:px-8 sm:py-12">
+    <main className="flex min-h-dvh flex-col justify-center gap-4 items-center bg-[#f6f6f3] px-4 py-8 text-[#111111] sm:px-8 sm:py-12">
       {invitation?.status === 'ready'
         ? <RegistrationForm key={token} token={token} email={invitation.email} />
         : (
@@ -48,6 +49,7 @@ export function NewOrganization() {
             {invitation?.status === 'used' && <SignInLink />}
           </div>
         )}
+      <LegalLinks />
     </main>
   )
 }
