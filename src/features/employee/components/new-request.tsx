@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, CalendarDays, ChevronDown, Clock3, Plus, X } from 'lucide-react'
 import { Panel } from '@/components/dashboard/primitives'
-import { countLeaveDays, type PolicySnapshot } from '@/features/hr/lib/policy-contract'
+import { countLeaveDays, leaveDocumentRule, type PolicySnapshot } from '@/features/hr/lib/policy-contract'
 import { submitRequest } from '@/features/employee/actions'
 import { readReceiptFile, receiptAccept } from '../lib/reimbursement-receipt'
 import { SelectedDocumentPreview, type SelectedDocument } from './selected-document-preview'
@@ -48,15 +48,23 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
   const fields = requestFields.filter(field => !field.showWhen || values[field.showWhen.field] === field.showWhen.value)
   useEffect(() => { dialog.current?.showModal() }, [])
   useEffect(() => { if (state.message) feedback.current?.focus() }, [state])
+  const usesWorkingDays = leavePolicy?.settings.countingMethod === 'working_days'
+  const leaveScheduleUnavailable = type === 'leave' && usesWorkingDays && currentSchedules === null
   let leaveDays: number | null = null
+  let companyLeaveDays: number | null = null
   let leaveError = ''
-  if (type === 'leave' && leavePolicy && values.start_date && values.end_date) {
+  if (type === 'leave' && leavePolicy && !leaveScheduleUnavailable && values.start_date && values.end_date) {
     try {
-      leaveDays = countLeaveDays(values.start_date, values.end_date, leavePolicy.settings)
-      if (leaveDays === 0) leaveError = 'Choose a range containing at least one leave day under company policy.'
+      companyLeaveDays = countLeaveDays(values.start_date, values.end_date, leavePolicy.settings)
+      leaveDays = usesWorkingDays && currentSchedules?.length
+        ? countLeaveDays(values.start_date, values.end_date, leavePolicy.settings, currentSchedules.map(shift => shift.weekday))
+        : companyLeaveDays
+      if (leaveDays === 0) leaveError = 'Choose a range containing at least one eligible leave day.'
     } catch (error) { leaveError = error instanceof Error ? error.message : 'Choose a valid date range.' }
   }
-  const leaveUnavailable = type === 'leave' && !leavePolicy
+  const documentRule = leaveDocumentRule(leavePolicy?.settings.leaveDocuments, values.leave_type === 'Other' ? values.leave_type_other || 'Other' : values.leave_type || 'Other')
+  const documentRequired = type === 'leave' && Boolean(values.leave_type) && documentRule.enabled && leaveDays !== null && leaveDays >= documentRule.minimumDays
+  const leaveUnavailable = type === 'leave' && (!leavePolicy || leaveScheduleUnavailable)
   const scheduleUnavailable = type === 'schedule_change' && !currentSchedules?.length
   const currency = values.currency as ReimbursementCurrency
   const minimum = type === 'reimbursement' ? state.reimbursementMinimums?.[currency] ?? reimbursementMinimums[currency] ?? null : null
@@ -86,8 +94,10 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
         {type === 'leave' && <div className="mb-5 rounded-lg border border-[#111111]/20 p-4 text-sm" role="status" aria-live="polite">
           {leavePolicy ? <>
             <p className="font-semibold">Leave days: {leaveDays === null ? 'Select dates' : leaveDays}</p>
-            <p className="mt-2">{leavePolicy.settings.countingMethod === 'working_days' ? 'Company working days' : 'Calendar days'}; {leavePolicy.settings.excludeHolidays ? 'company holidays excluded' : 'holidays included'}. Both dates are included.</p>
-            <p className="mt-2 text-[#111111]/65">The final count is saved using the company policy in effect at submission.</p>
+            <p className="mt-2">{usesWorkingDays ? leaveScheduleUnavailable ? 'Working days' : currentSchedules?.length ? 'Your assigned working days' : 'Company working days (no assigned schedule)' : 'Calendar days'}; {leavePolicy.settings.excludeHolidays ? 'company holidays excluded' : 'holidays included'}. Both dates are included.</p>
+            {leaveScheduleUnavailable && <p role="alert" className="mt-2">Your assigned schedule could not be loaded. Reload before submitting.</p>}
+            {usesWorkingDays && Boolean(currentSchedules?.length) && companyLeaveDays !== null && <p className="mt-2">Company calendar: {companyLeaveDays} {companyLeaveDays === 1 ? 'day' : 'days'} | Your schedule: {leaveDays} {leaveDays === 1 ? 'day' : 'days'}</p>}
+            <p className="mt-2 text-[#111111]/65">The final count uses your current schedule and company policy at submission.</p>
             {leaveError && <p className="mt-2 text-[#9a3412]">{leaveError}</p>}
           </> : <p>Company leave policies are unavailable. Ask HR to save the company calendar, or reload to try again. Submission is unavailable until policies can be loaded.</p>}
         </div>}
@@ -141,8 +151,8 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
             {fieldErrors?.[field.name] && <p id={`${field.name}-error`} className="mt-2 text-sm text-[#9a3412]">{fieldErrors[field.name]}</p>}
           </div>)}
           {(type === 'reimbursement' || type === 'leave') && <div className="min-w-0 sm:col-span-full">
-            <label htmlFor={type === 'leave' ? 'supporting_document' : 'receipt'} className="text-sm font-semibold">{type === 'leave' ? 'Supporting Documents' : 'Supporting receipt *'}</label>
-            <input id={type === 'leave' ? 'supporting_document' : 'receipt'} name={type === 'leave' ? 'supporting_document' : 'receipt'} type="file" accept={receiptAccept} required={type === 'reimbursement'}
+            <label htmlFor={type === 'leave' ? 'supporting_document' : 'receipt'} className="text-sm font-semibold">{type === 'leave' ? `Supporting Documents${documentRequired ? ' *' : ' (optional)'}` : 'Supporting receipt *'}</label>
+            <input id={type === 'leave' ? 'supporting_document' : 'receipt'} name={type === 'leave' ? 'supporting_document' : 'receipt'} type="file" accept={receiptAccept} required={type === 'reimbursement' || documentRequired}
               aria-invalid={Boolean(receiptFeedback)} aria-describedby={'receipt-help' + (receiptFeedback ? ' receipt-error' : '')}
               className={controlClass}
               onChange={event => {
@@ -154,7 +164,7 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
                 setReceiptChanged(true)
                 if (type === 'leave') setDocumentSelection(result && 'file' in result ? result : null)
               }} />
-            <p id="receipt-help" className="mt-2 text-sm text-[#111111]/65">Upload one PDF, JPG, or PNG file up to 3 MB.</p>
+            <p id="receipt-help" className="mt-2 text-sm text-[#111111]/65">Upload one PDF, JPG, or PNG file up to 3 MB.{type === 'leave' && values.leave_type && documentRule.enabled && ` Required for ${documentRule.minimumDays} or more leave days.`}</p>
             {receiptFeedback && <p id="receipt-error" role="alert" className="mt-2 text-sm text-[#9a3412]">{receiptFeedback}</p>}
           </div>}
           {fields.some(field => field.type === 'datetime-local') && <div id="utc_offset" tabIndex={-1} className="sm:col-span-2">

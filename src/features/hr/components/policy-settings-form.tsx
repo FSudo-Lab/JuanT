@@ -7,7 +7,7 @@ import { ResponsiveTable, TableCellLabel } from '@/components/dashboard/responsi
 import { saveCompanyPolicies } from '@/features/hr/actions'
 // ISO 3166 country and top-level subdivision names from pycountry 26.2.16.
 import policyRegions from '../lib/policy-regions.json'
-import { emptyPolicies, policyCategories, type CompanyPolicies, type PolicySnapshot, type PolicyState } from '../lib/policy-contract'
+import { emptyPolicies, leaveDocumentRule, leaveTypes, policyCategories, type CompanyPolicies, type PolicySnapshot, type PolicyState } from '../lib/policy-contract'
 
 const control = 'mt-2 block min-h-11 w-full min-w-0 border border-[#111111]/30 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[#3159ff]'
 const button = 'inline-flex min-h-11 items-center justify-center gap-2 border border-[#111111]/30 px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#3159ff] disabled:opacity-50'
@@ -47,10 +47,11 @@ const timeZones = [
   ['UTC', 'Coordinated Universal Time'],
 ]
 const countries = Object.keys(policyRegions)
-type PolicySection = 'rules' | 'calendar' | 'holidays'
-const sectionLabels = { rules: 'policy rules', calendar: 'company calendar', holidays: 'company holidays' }
+type PolicySection = 'rules' | 'calendar' | 'holidays' | 'leaveDocuments'
+const sectionLabels = { rules: 'policy rules', calendar: 'company calendar', holidays: 'company holidays', leaveDocuments: 'supporting document requirements' }
 
 function sectionSettings(section: PolicySection, source: CompanyPolicies) {
+  if (section === 'leaveDocuments') return { leaveDocuments: source.leaveDocuments }
   if (section === 'rules') return { rules: source.rules }
   if (section === 'holidays') return { holidays: source.holidays }
   const { country, region, timeZone, countingMethod, workingDays, excludeHolidays } = source
@@ -221,6 +222,22 @@ export function PolicySettingsForm({ organizationId, initial }: { organizationId
         </ResponsiveTable>
         {sectionFooter('rules')}
       </Panel>
+      <Panel title="Leave supporting documents" description="Set when an attachment becomes mandatory for each leave type, using your company leave-day calculation.">
+        <div className="grid gap-3 p-4 @3xl:p-6">
+          {leaveTypes.map(type => {
+            const rule = leaveDocumentRule(values.leaveDocuments, type)
+            const key = `leaveDocuments.${type}`
+            const change = (patch: Partial<typeof rule>) => update('leaveDocuments', { ...values.leaveDocuments, [type]: { ...rule, ...patch } })
+            return <fieldset key={type} className="grid min-w-0 items-center gap-3 rounded-lg border border-[#111111]/15 p-3 @md:grid-cols-2">
+              <legend className="px-1 text-sm font-semibold">{type}</legend>
+              <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={rule.enabled} onChange={event => change({ enabled: event.target.checked, minimumDays: Number.isInteger(rule.minimumDays) && rule.minimumDays >= 1 && rule.minimumDays <= 3661 ? rule.minimumDays : 1 })} className="size-4 accent-[#3159ff]" />Require supporting documents</label>
+              {field(key, 'Minimum leave days', <input {...attrs(key)} type="number" min={1} max={3661} step={1} disabled={!rule.enabled} value={Number.isFinite(rule.minimumDays) ? rule.minimumDays : ''} onChange={event => change({ minimumDays: event.target.valueAsNumber })} className={`${control} disabled:opacity-50`} />)}
+            </fieldset>
+          })}
+          <p className="text-sm text-[#111111]/70">Other applies to custom leave types. If a custom label matches a listed type, that type's rule applies.</p>
+        </div>
+        {sectionFooter('leaveDocuments')}
+      </Panel>
       <Panel title="Company calendar" description="Set the company location, time zone and usual working week.">
         <div className="grid min-w-0 gap-4 p-4 @md:grid-cols-2 @3xl:p-6">
           {field('country', 'Country *', <><input {...attrs('country')} required maxLength={100} list="company-countries" autoComplete="country-name" value={values.country} onChange={event => update('country', event.target.value)} className={control} /><datalist id="company-countries">{countries.map(country => <option key={country} value={country} />)}</datalist></>)}
@@ -233,7 +250,7 @@ export function PolicySettingsForm({ organizationId, initial }: { organizationId
             {state.errors?.workingDays && <p id="workingDays-error" className="mt-2 text-sm text-[#9a3412]">{state.errors.workingDays}</p>}
           </fieldset>
           <label className="flex min-h-11 items-center gap-3 text-sm @md:col-span-2"><input type="checkbox" checked={values.excludeHolidays} onChange={event => update('excludeHolidays', event.target.checked)} className="size-4 accent-[#3159ff]" />Exclude company holidays from leave days</label>
-          <p className="text-sm text-[#111111]/70 @md:col-span-2">Both start and end dates are included. Holiday exclusions use your company holiday list.</p>
+          <p className="text-sm text-[#111111]/70 @md:col-span-2">Both start and end dates are included. Working-day counting uses each employee's assigned schedule when available, otherwise the company working days. Holiday exclusions use your company holiday list.</p>
         </div>
         {sectionFooter('calendar')}
       </Panel>

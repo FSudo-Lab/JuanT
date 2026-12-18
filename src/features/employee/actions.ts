@@ -84,6 +84,9 @@ export async function submitRequest(organizationId: string, type: string, previo
       if (type === 'leave' && error.code === 'P0038') return {
         message: 'Check the highlighted fields.', errors: { start_date: leaveAdvanceError },
       }
+      if (type === 'leave' && error.code === 'P0043') return {
+        message: 'Check the highlighted fields.', errors: { supporting_document: 'A supporting document is required under the current company leave policy.' },
+      }
       if (type === 'leave' && error.code === 'P0041') return {
         message: 'Check the highlighted fields.', errors: { supporting_document: 'We could not verify the document upload. Please try again.' },
       }
@@ -93,7 +96,7 @@ export async function submitRequest(organizationId: string, type: string, previo
       if (type === 'leave' && error.code === 'P0014') return { message: 'Company leave policies are unavailable. Ask HR to save the company calendar, then reload and try again.' }
       if (type === 'leave' && (error.code === 'P0013' || error.code === 'P0015')) return {
         message: 'Check the highlighted fields.', errors: { end_date: error.code === 'P0013'
-          ? 'Choose a range containing at least one leave day under the current company policy.'
+          ? 'Choose a range containing at least one eligible leave day under your current schedule and company policy.'
           : 'Choose a valid date range of at most ten years.' },
       }
 
