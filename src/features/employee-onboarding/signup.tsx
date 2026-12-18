@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { LegalLinks } from '@/features/legal/legal-links'
 import { useRouter } from 'next/navigation'
 import { useActionState, useEffect, useState } from 'react'
 import { activateEmployee, checkEmployeeInvitation } from './actions'
@@ -43,6 +44,7 @@ export function EmployeeSignup() {
               <p role="status" className="mt-3 text-sm">{invitation ? messages[invitation.result.status] : 'Checking your invitation…'}</p>
               {invitation?.result.status === 'used' && <Link href="/signin" className="mt-4 inline-block underline">Sign in</Link>}
             </>}
+        <div className="mt-4 border-t border-[#111111]/10 pt-2"><LegalLinks /></div>
       </section>
     </main>
   )

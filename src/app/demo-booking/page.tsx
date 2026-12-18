@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { LegalLinks } from '@/features/legal/legal-links'
 import { connection } from 'next/server'
 import { DemoBookingForm } from '@/features/demo-booking/components/demo-booking-form'
 import { bookingDateBounds } from '@/features/demo-booking/lib/booking'
@@ -26,6 +27,7 @@ export default async function DemoBookingPage() {
         </div>
         <DemoBookingForm minDate={min} maxDate={max} />
       </section>
+      <footer className="mx-auto max-w-[1320px] border-t border-[#111111]/10 px-5 py-4 sm:px-8 lg:px-10"><LegalLinks /></footer>
     </main>
   )
 }
