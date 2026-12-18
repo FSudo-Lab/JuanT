@@ -63,6 +63,8 @@ export async function saveCompanyPolicies(organizationId: string, _previous: Pol
     const validated = validatePolicies(data?.settings)
     if (!validated.settings || !Number.isSafeInteger(data?.revision) || data.revision < 1) return { message: 'We could not confirm the save. Please retry.' }
     revalidatePath(`/account/workspaces/${organizationId}/hr/hr-settings`)
+    revalidatePath(`/account/workspaces/${organizationId}/employee/requests`)
+    revalidatePath(`/account/workspaces/${organizationId}/employee/leave`)
     return { message: 'Company policies saved.', snapshot: { revision: data.revision, settings: validated.settings, updated_at: data.updated_at } }
   } catch { return { message: 'The policy service is unavailable. Your values are retained; please retry.' } }
 }

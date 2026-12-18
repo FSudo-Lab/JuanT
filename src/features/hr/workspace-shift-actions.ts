@@ -37,6 +37,8 @@ export async function saveEmployeeShift(organizationId: string, employeeId: stri
   revalidatePath(root + '/hr/employee-management')
   revalidatePath(root + '/employee')
   revalidatePath(root + '/employee/schedule')
+  revalidatePath(root + '/employee/leave')
+  revalidatePath(root + '/employee/requests')
   if (operation === 'clear') return { message: 'Shift removed.', success: true }
   return { message: weekdays.length === 1 ? 'Shift saved.' : 'Shift saved for ' + weekdays.length + ' days.', success: true }
 }

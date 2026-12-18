@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateRequest, isRequestType } from './request-contract.ts'
+import { validateRequest, isRequestType, requestForms } from './request-contract.ts'
+import { countLeaveDays, emptyPolicies, leaveDocumentRule, leaveTypes, validatePolicies } from '../../hr/lib/policy-contract.ts'
 
 function validate(type, values) {
   const data = new FormData()
@@ -84,4 +85,32 @@ test('ignores caller-supplied identity/status and rejects unknown types', () => 
   assert.equal(result.details.status, undefined)
   assert.equal(result.details.requester_user_id, undefined)
   for (const value of ['__proto__', 'constructor', 'toString', 'unknown']) assert.equal(isRequestType(value), false)
+})
+
+
+test('leave document policies match selectable types and use the company day count', () => {
+  assert.deepEqual(leaveTypes, requestForms.leave.fields[0].options)
+  const calendar = { ...emptyPolicies(), country: 'Philippines', timeZone: 'Asia/Manila' }
+  const rules = { Sick: { enabled: true, minimumDays: 3 }, Other: { enabled: true, minimumDays: 2 } }
+  const { settings } = validatePolicies({ ...calendar, leaveDocuments: rules })
+  assert.deepEqual(settings.leaveDocuments, rules)
+  const sick = leaveDocumentRule(settings.leaveDocuments, ' sick ')
+  assert.equal(countLeaveDays('2026-12-18', '2026-12-21', settings) >= sick.minimumDays, false)
+  assert.equal(countLeaveDays('2026-12-18', '2026-12-22', settings) >= sick.minimumDays, true)
+  assert.equal(leaveDocumentRule(settings.leaveDocuments, 'Study leave').minimumDays, 2)
+  assert.equal(leaveDocumentRule(settings.leaveDocuments, 'Vacation').enabled, false)
+  assert.equal(leaveDocumentRule(undefined, 'Sick').enabled, false)
+  assert.ok(validatePolicies({ ...calendar, leaveDocuments: { Sick: { enabled: true, minimumDays: 0 } } }).errors['leaveDocuments.Sick'])
+  assert.ok(validatePolicies({ ...calendar, leaveDocuments: { Sick: { enabled: true, minimumDays: 1.5 } } }).errors['leaveDocuments.Sick'])
+})
+
+test('working-day leave compares the assigned schedule against the company calendar', () => {
+  const calendar = { ...emptyPolicies(), excludeHolidays: false }
+  const start = '2026-12-18', end = '2026-12-21'
+  assert.equal(countLeaveDays(start, end, calendar), 2)
+  assert.equal(countLeaveDays(start, end, calendar, [5, 6, 7]), 3)
+  assert.equal(countLeaveDays(start, end, calendar, [6]), 1)
+  assert.equal(countLeaveDays(start, end, calendar, []), 2)
+  assert.equal(countLeaveDays(start, end, { ...calendar, countingMethod: 'calendar_days' }, [6]), 4)
+  assert.equal(countLeaveDays(start, end, { ...calendar, excludeHolidays: true, holidays: [{ id: 'holiday', name: 'Holiday', date: '12-19' }] }, [5, 6, 7]), 2)
 })

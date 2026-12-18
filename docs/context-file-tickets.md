@@ -951,3 +951,35 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - After Supabase rejected the original foreign key with SQLSTATE `42830`, the migration was revised to store metadata on the request row. The corrected script applied twice to an isolated partitioned PostgreSQL fixture keyed by company and request ID. Checks covered optional submission, failed-upload rollback, retries, replacement, approval locking, and company isolation when request IDs match across companies. The earlier fixture also verified direct Storage restrictions.
 - The developer reported completing their own manual testing. The cases exercised and the target Supabase migration status were not independently confirmed.
 - The production build is blocked by the existing undeclared `flag-icons` import in the demo booking form.
+
+## J-42 - Configure Supporting Document Requirements per Leave Type
+
+- Branch `feature/J-42` from `main`, as confirmed by the developer. Intended PR base is `development`.
+
+### Behavior
+
+- HR Settings > Policies > Leave supporting documents lets HR enable or disable requirements and set a positive whole-day threshold independently for each leave type. Existing policies default to optional. Other covers custom leave labels, while labels matching a listed type use that type's rule.
+- Both Employee My Requests and Leave Management show whether a document is required. The attachment is mandatory when the calculated duration meets or exceeds the enabled threshold and optional otherwise. Existing file formats, limits and previews are retained.
+- The server enforces the policy using the company-specific saved revision and authoritative leave-day count. Initial document association and request submission remain a single transaction.
+
+### Individual schedule and company calendar comparison
+
+- In working-day mode, the employee's assigned recurring shift weekdays take precedence over the company working week. Days with no shift in an assigned schedule are rest days. If there are no assigned shifts, the company working week is used.
+- Calendar-day mode counts all dates inclusively. In either mode, company holidays are excluded when the company policy enables holiday exclusions. Overnight shifts count on their assigned starting weekday.
+- The employee form displays the company calendar total alongside the individual schedule total when an assigned schedule is available. The individual schedule total determines the leave duration and document threshold in working-day mode. If the schedule cannot be loaded, working-day submissions are unavailable until the employee reloads.
+- Example: for a Friday through Monday request, a Monday-to-Friday company calendar counts two days. An employee assigned Friday, Saturday and Sunday counts three days. A three-day document threshold therefore requires an attachment.
+- The database locks the employee row while reading schedule assignments to serialize the calculation with HR shift changes. Existing requests keep their saved leave-day count and policy revision.
+
+### Files changed
+
+- `src/features/hr/lib/policy-contract.ts` adds the document policy contract, validation and schedule-aware leave calculation.
+- `src/features/hr/components/policy-settings-form.tsx` adds the HR document settings and explains the schedule precedence in the company calendar.
+- `src/features/employee/components/new-request.tsx` compares durations and applies conditional attachment validation in the shared request form. `src/features/employee/components/leave-page.tsx` loads the employee's recurring schedule for Leave Management, reusing the schedule already loaded in My Requests.
+- `src/features/hr/actions.ts` and `src/features/hr/workspace-shift-actions.ts` refresh the affected employee pages after policy or schedule changes. `src/features/employee/actions.ts` handles server-side document errors.
+- `docs/j-42-leave-document-requirements.sql` extends the existing policy validator, replaces the authoritative leave calculation function and adds a deferred attachment constraint trigger. Apply after J-11, J-13, J-28 and J-41.
+
+### Verification
+
+- TypeScript, all 52 automated tests, production build and `git diff --check` passed.
+- Isolated partitioned PostgreSQL 18 tests passed for threshold enforcement, optional attachments, policy validation, custom leave types, company isolation, same-transaction attachment association, weekend shifts, calendar fallback, holiday exclusions and calendar-day mode.
+- Authenticated browser QA and applying the migration to JUANT-DEV remain pending.

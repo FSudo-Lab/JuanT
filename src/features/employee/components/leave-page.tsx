@@ -2,19 +2,20 @@ import Link from 'next/link'
 import { PageIntro, Panel, StatusBadge, statusTone } from '@/components/dashboard/primitives'
 import { ResponsiveTable, TableCellLabel } from '@/components/dashboard/responsive-table'
 import { getEmployeeRequests } from '@/lib/supabase/employee-requests'
+import { getWorkspaceEmployee } from '@/lib/supabase/workspace-staff'
 import { getCompanyPolicies } from '@/lib/supabase/company-policies'
 import { NewRequest } from './new-request'
 import { LeaveDocument } from './leave-document'
 
 export async function LeavePage({ organizationId, userId, page }: { organizationId: string; userId: string; page: number }) {
-  const [history, policy] = await Promise.all([
-    getEmployeeRequests(organizationId, userId, 'all', page, true), getCompanyPolicies(organizationId),
+  const [history, policy, staff] = await Promise.all([
+    getEmployeeRequests(organizationId, userId, 'all', page, true), getCompanyPolicies(organizationId), getWorkspaceEmployee(organizationId),
   ])
   const base = `/account/workspaces/${organizationId}/employee/leave`
   const date = (value: string | number) => new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(String(value)))
   return <>
     <PageIntro eyebrow="Workspace / Leave Management" title="Leave management" description="File leave and follow your requests."
-      action={<NewRequest organizationId={organizationId} leavePolicy={policy.snapshot} leaveOnly />} />
+      action={<NewRequest organizationId={organizationId} leavePolicy={policy.snapshot} currentSchedules={staff.error ? null : staff.employee?.shifts ?? []} leaveOnly />} />
     <Panel title="Leave history" description="All time · Newest first">
       {history.error ? <div role="alert" className="p-5 text-sm"><p>We could not load your leave history. Please try again.</p><Link href={`${base}?page=${page}`} className="mt-3 inline-flex min-h-11 items-center text-[#3159ff] underline">Retry loading history</Link></div> : <>
         {history.rows.length === 0 ? <p className="p-5 text-sm">{page > 1 ? 'No leave requests on this page. Use Previous to return.' : 'No leave requests filed yet.'}</p> :

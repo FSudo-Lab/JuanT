@@ -1,10 +1,20 @@
+export const leaveTypes = ['Vacation', 'Sick', 'Emergency', 'Maternity', 'Paternity', 'Bereavement', 'Unpaid', 'Other'] as const
+export type LeaveType = typeof leaveTypes[number]
+export type LeaveDocumentRule = { enabled: boolean; minimumDays: number }
+export type LeaveDocumentRules = Partial<Record<LeaveType, LeaveDocumentRule>>
+
+export function leaveDocumentRule(rules: LeaveDocumentRules | undefined, label: string): LeaveDocumentRule {
+  const type = leaveTypes.find(type => type.toLowerCase() === label.trim().toLowerCase()) ?? 'Other'
+  return rules?.[type] ?? { enabled: false, minimumDays: 1 }
+}
+
 export const policyCategories = ['Attendance', 'Leave', 'Overtime', 'Payroll', 'Other'] as const
 export type PolicyRule = { id: string; name: string; category: typeof policyCategories[number]; value: string; enabled: boolean }
 export type CompanyHoliday = { id: string; name: string; date: string }
 export type CompanyPolicies = {
   country: string; region: string; timeZone: string
   countingMethod: 'working_days' | 'calendar_days'; workingDays: number[]; excludeHolidays: boolean
-  rules: PolicyRule[]; holidays: CompanyHoliday[]
+  rules: PolicyRule[]; holidays: CompanyHoliday[]; leaveDocuments?: LeaveDocumentRules
 }
 export type PolicySnapshot = { revision: number; settings: CompanyPolicies; updated_at: string | null }
 export type PolicyState = { message: string; errors?: Record<string, string>; snapshot?: PolicySnapshot; conflict?: boolean }
@@ -66,20 +76,36 @@ export function validatePolicies(input: unknown): { settings?: CompanyPolicies; 
     dates.add(holiday.date)
     return { id: id(holiday.id, `${key}.id`), name: text(holiday.name, `${key}.name`, 100), date: holiday.date } as CompanyHoliday
   })
+  const leaveDocuments: LeaveDocumentRules = {}
+  if (raw.leaveDocuments !== undefined) {
+    if (!raw.leaveDocuments || typeof raw.leaveDocuments !== 'object' || Array.isArray(raw.leaveDocuments)) {
+      errors.leaveDocuments = 'Enter valid supporting document rules.'
+    } else {
+      for (const [type, rule] of Object.entries(raw.leaveDocuments)) {
+        if (!leaveTypes.includes(type as LeaveType) || !rule || typeof rule !== 'object' ||
+          typeof rule.enabled !== 'boolean' || !Number.isInteger(rule.minimumDays) || rule.minimumDays < 1 || rule.minimumDays > 3661) {
+          errors[`leaveDocuments.${type}`] = 'Choose a valid leave type and a minimum of 1 to 3661 whole days.'
+        } else {
+          leaveDocuments[type as LeaveType] = { enabled: rule.enabled, minimumDays: rule.minimumDays }
+        }
+      }
+    }
+  }
   if (Object.keys(errors).length) return { errors }
-  return { errors, settings: { country, region, timeZone, countingMethod: raw.countingMethod as CompanyPolicies['countingMethod'], workingDays: [...workingDays].sort(), excludeHolidays: raw.excludeHolidays as boolean, rules, holidays } }
+  return { errors, settings: { country, region, timeZone, countingMethod: raw.countingMethod as CompanyPolicies['countingMethod'], workingDays: [...workingDays].sort(), excludeHolidays: raw.excludeHolidays as boolean, rules, holidays, ...(raw.leaveDocuments === undefined ? {} : { leaveDocuments }) } }
 }
 
 // J-13 will call this with a saved snapshot and preserve the revision/days on submission.
-export function countLeaveDays(start: string, end: string, settings: CompanyPolicies): number {
+export function countLeaveDays(start: string, end: string, settings: CompanyPolicies, assignedWeekdays: readonly number[] = []): number {
   if (!isCalendarDate(start) || !isCalendarDate(end) || end < start) throw new Error('Choose a valid date range.')
   const holidays = new Set(settings.holidays.map(holiday => holiday.date))
   const first = Date.parse(start), last = Date.parse(end), dayMs = 86400000
   if ((last - first) / dayMs > 3660) throw new Error('Choose a date range of at most ten years.')
+  const workingDays = assignedWeekdays.length ? assignedWeekdays.map(day => day % 7) : settings.workingDays
   let days = 0
   for (let timestamp = first; timestamp <= last; timestamp += dayMs) {
     const date = new Date(timestamp)
-    if (settings.countingMethod === 'working_days' && !settings.workingDays.includes(date.getUTCDay())) continue
+    if (settings.countingMethod === 'working_days' && !workingDays.includes(date.getUTCDay())) continue
     const isoDate = date.toISOString().slice(0, 10)
     if (settings.excludeHolidays && (holidays.has(isoDate) || holidays.has(isoDate.slice(5)))) continue
     days++

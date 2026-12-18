@@ -207,3 +207,10 @@ test('server action trust boundary and failure states', async t => {
     assert.equal(context.paths.length, 0)
   })
 })
+
+test('leave submission surfaces the authoritative supporting document requirement', async () => {
+  setup({ rpcError: { code: 'P0043' } })
+  const result = await invoke(form())
+  assert.ok(result.errors.supporting_document)
+  assert.equal(result.id, undefined)
+})
