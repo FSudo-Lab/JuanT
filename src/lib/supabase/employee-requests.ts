@@ -8,21 +8,26 @@ export type EmployeeRequest = {
   decline_reason?: string | null
   has_receipt?: boolean | null
   has_leave_document?: boolean | null
+  leave_document_requested_at?: string | null
   approver_user_id: string | null; status: 'Pending' | 'Approved' | 'Declined'
 }
 
 async function markAttachments<T extends EmployeeRequest>(
   supabase: Awaited<ReturnType<typeof createClient>>, organizationId: string, rows: T[],
 ) {
-  const [receipts, documents] = await Promise.all([
+  const leaveIds = rows.filter(row => row.request_type === 'leave').map(row => row.id)
+  const [receipts, documents, documentRequests] = await Promise.all([
     readRequestAttachments(supabase, organizationId, rows.filter(row => row.request_type === 'reimbursement').map(row => row.id), 'reimbursement'),
-    readRequestAttachments(supabase, organizationId, rows.filter(row => row.request_type === 'leave').map(row => row.id), 'leave'),
+    readRequestAttachments(supabase, organizationId, leaveIds, 'leave'),
+    leaveIds.length ? supabase.rpc('list_leave_document_requests', { p_organization_id: organizationId, p_request_ids: leaveIds }) : Promise.resolve({ data: [], error: null }),
   ])
   const receipted = new Set(receipts?.map(receipt => receipt.request_id))
   const documented = new Set(documents?.map(document => document.request_id))
+  const requestedAt = new Map(((documentRequests.error ? [] : documentRequests.data ?? []) as { request_id: string; requested_at: string }[])
+    .map(request => [request.request_id, request.requested_at]))
   return rows.map(row => {
     if (row.request_type === 'reimbursement') return { ...row, has_receipt: receipts === null ? null : receipted.has(row.id) }
-    if (row.request_type === 'leave') return { ...row, has_leave_document: documents === null ? null : documented.has(row.id) }
+    if (row.request_type === 'leave') return { ...row, has_leave_document: documents === null ? null : documented.has(row.id), leave_document_requested_at: requestedAt.get(row.id) ?? null }
     return row
   })
 }
