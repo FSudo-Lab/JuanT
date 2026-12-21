@@ -1017,10 +1017,10 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - Isolated PostgreSQL 18 startup was blocked by a Windows restricted-token error. SQL execution and database authorization checks remain unverified.
 - Applying the migration to JUANT-DEV, publishing approved legal content and authenticated/public browser QA remain pending.
 
-## J-XX - Integrate Resend for System-Generated Emails
+## J-40 - Integrate Resend for System-Generated Emails
 
 - Type: Third-Party Service Integration. Page: System-wide.
-- Branch feature/resend-email-integration from development at 2673580. Intended PR base is development. Rename the branch and this heading once the ticket ID is confirmed.
+- Branch feature/resend-email-integration from development at 2673580. Intended PR base is development.
 - Provider decision: the team has no domain yet, and Resend can only send from a verified domain (its test sender delivers only to the account inbox). The developer chose Brevo for now, since it can send from a single verified sender address. Resend remains supported through the same module and is selected by configuration once a domain is verified.
 
 ### Behavior
