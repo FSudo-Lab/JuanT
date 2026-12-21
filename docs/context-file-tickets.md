@@ -1016,3 +1016,15 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - TypeScript, production build and all 53 existing automated tests passed during implementation. TypeScript also passed after adding the new organization registration link. Diff checks passed after centering the links.
 - Isolated PostgreSQL 18 startup was blocked by a Windows restricted-token error. SQL execution and database authorization checks remain unverified.
 - Applying the migration to JUANT-DEV, publishing approved legal content and authenticated/public browser QA remain pending.
+
+## J-43 — Enable Manual Requests for Leave Supporting Documents
+
+- Implemented on `feature/J-43` from the current `development` branch. The local development head matched `origin/development` at `2673580` after fetching.
+- HR can request a supporting document from a Pending leave request without an attachment, independent of leave policy thresholds. The request state is saved on the leave request and repeated requests are idempotent.
+- Employees see a notice and an Add document action in Leave Management and My Requests. HR sees the requested state in the Approval Center. Approval is rejected by the database while a manually requested document is missing; adding the document clears the block without changing leave policy.
+- The Approval Center shows a compact Document requested status after HR sends the request. If HR tries to approve too early, the explanation appears beside Approve and clears after five seconds or when the user clicks elsewhere.
+- `docs/j-43-manual-leave-document-requests.sql` adds the request state, HR-only request RPC, scoped request-state read RPC, and approval guard. Apply after J-41 and J-42.
+- `src/features/hr/actions.ts` and `src/features/hr/components/request-leave-document.tsx` implement the authenticated HR action and feedback. `src/features/hr/components/approval-queue-table.tsx` exposes the action for eligible leave rows and shows request state.
+- `src/lib/supabase/employee-requests.ts`, `src/features/employee/components/leave-document.tsx`, and `src/features/employee/components/requests-page.tsx` surface the saved employee notice and upload action. `src/features/hr/actions.test.mjs` and `src/lib/supabase/employee-requests.test.mjs` cover the server action and history state.
+- TypeScript passed. All 56 automated Node tests passed, and `git diff --check` passed. The SQL migration has not been applied to JUANT-DEV; database-level approval and cross-company checks, plus signed-in browser verification, remain pending.
+- The employee notice appears in Leave Management and My Requests when the employee loads either view. This ticket-specific notice does not add email or general notification-center delivery.

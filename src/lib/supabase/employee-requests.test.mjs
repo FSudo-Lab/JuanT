@@ -9,7 +9,7 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
   .replace(/import \{ readRequestAttachments \} from '\.\/request-attachments';/, 'const readRequestAttachments = async () => [];')
 const { getEmployeeRequests } = await import('data:text/javascript;base64,' + Buffer.from(compiled).toString('base64'))
 
-function setup(fail = false) {
+function setup(fail = false, requests = []) {
   const calls = []
   globalThis.__leaveHistoryTest = { client: {
     from(table) {
@@ -21,8 +21,11 @@ function setup(fail = false) {
         gte(...args) { call.filters.push(args); return this },
         order(...args) { call.orders.push(args); return this },
         range(...args) { call.range = args; return this },
-        then(resolve) { return Promise.resolve({ error: fail ? { code: 'XX000' } : null, count: 7, data: [] }).then(resolve) },
+        then(resolve) { return Promise.resolve({ error: fail ? { code: 'XX000' } : null, count: 7, data: call.options?.head ? null : requests }).then(resolve) },
       }
+    },
+    async rpc(name, args) {
+      return { data: name === 'list_leave_document_requests' ? requests.filter(row => row.leave_document_requested_at).map(row => ({ request_id: row.id, requested_at: row.leave_document_requested_at })) : null, error: null }
     },
   } }
   return calls
@@ -57,4 +60,12 @@ test('general request history retains all request types and reporting-period fil
 test('failed history queries return an error instead of an empty success', async () => {
   setup(true)
   assert.deepEqual(await getEmployeeRequests('company', 'employee', 'all', 1, true), { error: true })
+})
+
+test('employee leave history includes the saved manual document request state', async () => {
+  const request = { id: 'leave-request', request_type: 'leave', details: {}, filed_at: '2026-12-01', status: 'Pending', approver_user_id: null, leave_document_requested_at: '2026-12-21T08:00:00Z' }
+  setup(false, [request])
+  const result = await getEmployeeRequests('company', 'employee', 'all', 1, true)
+  assert.equal(result.error, false)
+  assert.equal(result.rows[0].leave_document_requested_at, request.leave_document_requested_at)
 })

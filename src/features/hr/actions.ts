@@ -91,6 +91,7 @@ export async function decideEmployeeRequest(organizationId: string, requestId: s
       p_organization_id: organizationId, p_request_id: requestId, p_decision: decision,
     })
     if (error?.code === 'P0035') return 'Enter a decline reason of up to 2,000 characters.'
+    if (error?.code === 'P0044') return 'Supporting documents are still missing.'
     if (error?.code === '42501') return 'Only active HR members of this company can decide requests.'
     if (error || !['saved', 'already_decided', 'missing'].includes(data)) return 'Could not confirm the decision. Try again.'
     if (data === 'missing') return 'This request is no longer available.'
@@ -100,5 +101,31 @@ export async function decideEmployeeRequest(organizationId: string, requestId: s
     return data === 'saved' ? 'Decision saved.' : 'This request has already been decided. The saved decision is shown in the queue.'
   } catch {
     return 'Could not confirm the decision. Try again.'
+  }
+}
+
+export async function requestLeaveSupportingDocument(organizationId: string, requestId: string, _previous: string) {
+  if (!policyUuid.test(organizationId) || !policyUuid.test(requestId)) return 'Invalid request.'
+  try {
+    const supabase = await createClient(true)
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) return 'Sign in again before requesting a document.'
+    const { data, error } = await supabase.rpc('request_leave_supporting_document', {
+      p_organization_id: organizationId, p_request_id: requestId,
+    })
+    if (error?.code === '42501') return 'Only active HR members of this company can request documents.'
+    if (error) return 'Could not confirm the document request. Try again.'
+    if (data === 'missing') return 'This request is no longer available.'
+    if (data === 'not_pending') return 'Only pending leave requests can receive a document request.'
+    if (data === 'document_attached') return 'This leave request already has a supporting document.'
+    if (!['requested', 'already_requested'].includes(data)) return 'Could not confirm the document request. Try again.'
+    revalidatePath(`/account/workspaces/${organizationId}/hr/approval-center`)
+    revalidatePath(`/account/workspaces/${organizationId}/employee/requests`)
+    revalidatePath(`/account/workspaces/${organizationId}/employee/leave`)
+    return data === 'requested'
+      ? 'The employee has been notified. Approval is blocked until a document is provided.'
+      : 'The employee was already notified. Approval remains blocked until a document is provided.'
+  } catch {
+    return 'Could not confirm the document request. Try again.'
   }
 }
