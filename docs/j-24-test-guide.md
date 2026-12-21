@@ -9,21 +9,21 @@ Verify that a System Admin can invite an HR Admin, the invitee can create a comp
 - Have an active System Admin, a regular Employee or HR account, and three fresh email addresses with inbox access. Use a separate address for successful registration, the expiry test, and the duplicate-submission test.
 - Prepare a valid PNG or JPEG under 512 KB, an image over 512 KB, and a file of an unsupported type such as SVG.
 
-### Configure Gmail for invitations
+### Configure email for invitations
 
-1. Sign in to the Gmail account that the team will use as the invitation sender.
-2. Enable **2-Step Verification** in the Google Account's Security settings. Open [Google App Passwords](https://myaccount.google.com/apppasswords), create a password named **JuanT Invitations**, and copy it. If App Passwords is unavailable on a managed account, check with the Google Workspace administrator. [Google App Passwords guide](https://support.google.com/accounts/answer/185833)
-3. Add these settings to `.env.local` for local testing. Replace the sample email and app password with the sender account's details.
+1. Follow **Email delivery (Brevo or Resend)** in the README to verify a sender and create an API key.
+2. Add these settings to `.env.local` for local testing. List the inboxes you will invite in `EMAIL_ALLOWED_RECIPIENTS`.
 
    ```dotenv
-   GMAIL_SMTP_USER=your-team-gmail-address@gmail.com
-   GMAIL_SMTP_APP_PASSWORD=your-google-app-password
+   BREVO_API_KEY=xkeysib-your-api-key
+   EMAIL_FROM=JuanT <your-verified-sender@example.com>
+   EMAIL_ALLOWED_RECIPIENTS=your-test-inbox@example.com
    JUANT_APP_URL=http://localhost:3000
    ```
 
-4. Restart the dev server. Open local invitation links on the same computer while the server is running. For client invitations and testing from another device, set these variables in the deployment's environment settings, set `JUANT_APP_URL` to the deployed HTTPS origin, and redeploy before issuing the invitations. Keep the App Password in the server environment.
+3. Restart the dev server. Open local invitation links on the same computer while the server is running. For client invitations and testing from another device, set these variables in the deployment's environment settings, set `JUANT_APP_URL` to the deployed HTTPS origin, and redeploy before issuing the invitations. Keep the API key in the server environment.
 
-If JuanT reports that Gmail rejected the login, check the sender email and App Password. If it cannot confirm the send, check the Gmail sender's Sent folder and whether the app server can connect to `smtp.gmail.com:465`.
+If JuanT reports that the email provider rejected the send, check the API key, that the sender address is verified, and (for Brevo) that the server's IP address is authorised. Every send attempt and its delivery status appear in the provider's logs (Brevo: **Transactional > Logs**; Resend: **Emails**).
 
 ## 1. Send an invitation and register
 
