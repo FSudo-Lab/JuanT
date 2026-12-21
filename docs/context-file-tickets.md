@@ -1016,3 +1016,39 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - TypeScript, production build and all 53 existing automated tests passed during implementation. TypeScript also passed after adding the new organization registration link. Diff checks passed after centering the links.
 - Isolated PostgreSQL 18 startup was blocked by a Windows restricted-token error. SQL execution and database authorization checks remain unverified.
 - Applying the migration to JUANT-DEV, publishing approved legal content and authenticated/public browser QA remain pending.
+
+## J-XX - Integrate Resend for System-Generated Emails
+
+- Type: Third-Party Service Integration. Page: System-wide.
+- Branch feature/resend-email-integration from development at 2673580. Intended PR base is development. Rename the branch and this heading once the ticket ID is confirmed.
+- Provider decision: the team has no domain yet, and Resend can only send from a verified domain (its test sender delivers only to the account inbox). The developer chose Brevo for now, since it can send from a single verified sender address. Resend remains supported through the same module and is selected by configuration once a domain is verified.
+
+### Behavior
+
+- HR admin invitations, employee invitations and demo request results are sent through a transactional email API (Brevo or Resend) instead of Gmail SMTP. Message text, links and expiry rules are unchanged.
+- The provider is EMAIL_PROVIDER (brevo or resend). If it is unset, Brevo is used when BREVO_API_KEY is set, otherwise Resend when RESEND_API_KEY is set. Keys must start with xkeysib- (Brevo) or re_ (Resend). EMAIL_FROM must be a single valid sender address, optionally with a display name. The optional EMAIL_ALLOWED_RECIPIENTS list restricts development and staging sends to authorized test recipients.
+- Password reset email remains a Supabase Auth email. It is delivered through the chosen provider by configuring Supabase custom SMTP, as documented in the README.
+- Failure handling: missing setup, invalid or unauthorized recipients, provider rejection (bad or IP-restricted key, unverified sender, no credits) and provider unavailability each show a specific message. Invitations and demo decisions are kept, so the existing resend and retry controls still work. Rate limits are retried once. Resend also retries 5xx responses and timeouts with the same Idempotency-Key; Brevo has no idempotency key, so those are not retried, to avoid duplicate emails. Demo result emails use the claim ID as the idempotency key, and the existing database claim prevents duplicate sends for both providers. Server logs include only the provider's error code and message.
+
+### Files changed
+
+- src/lib/email/send.ts adds the shared email client with Brevo and Resend providers, configuration checks, recipient allowlist, retry and failure mapping.
+- src/lib/email/layout.ts adds the branded HTML email layout (JuanT logo, paper background, white card with a blue and lime accent strip, mono labels, details box, blue button, fallback link and footer). It uses tables and inline styles for email clients, escapes all values and only links http(s) URLs. src/lib/email/templates.ts defines the employee invitation, HR Admin invitation and demo result emails, each with HTML and plain text versions. src/lib/email/templates.test.mjs covers rendering, escaping and link safety.
+- src/lib/email/send.test.mjs covers both providers, provider selection, configuration, recipient validation, allowlist, retries and failure mapping with a mocked fetch.
+- src/features/system-admin/hr-invitation-actions.ts, src/features/employee-onboarding/actions.ts and src/features/system-admin/lib/demo-result-email.ts send through the shared client. src/features/system-admin/demo-request-actions.ts uses the shared failure messages.
+- package.json and pnpm-lock.yaml remove the unused nodemailer dependency.
+- README.md documents Brevo and Resend setup, sender verification, Supabase SMTP and failure handling. docs/j-24-test-guide.md replaces the Gmail setup steps.
+
+### Environment changes
+
+- Add BREVO_API_KEY (or RESEND_API_KEY), EMAIL_FROM and, outside production, EMAIL_ALLOWED_RECIPIENTS. EMAIL_PROVIDER is optional. Remove GMAIL_SMTP_USER and GMAIL_SMTP_APP_PASSWORD after deployment.
+- In Supabase, enable custom SMTP with the chosen provider's SMTP settings (Brevo: smtp-relay.brevo.com, port 587, SMTP login and SMTP key).
+
+### Verification
+
+- TypeScript, production build and all 68 automated tests passed, including 15 new email tests.
+- The four email designs were previewed in a browser at desktop and mobile widths, and a design preview of the employee invitation was delivered through Brevo.
+- Live check with Resend's test sender (onboarding@resend.dev) and the allowlist set to the account inbox: a test email sent through the shared client arrived in the inbox, and a recipient outside the allowlist was blocked before any request.
+- Live check with Brevo (restricted API key with Transactional email access only, verified single sender): Brevo accepted a test email sent through the shared client and it arrived in the inbox (not spam).
+- Known limitation: there is no company domain yet. With Brevo, email is sent from a verified free-mail sender, which may be filtered as spam. No code change is needed once a domain is verified.
+- Pending: Supabase SMTP configuration, live delivery checks to authorized test recipients for each email type (HR admin invitation, employee invitation, demo result and password reset), and a verified domain.
