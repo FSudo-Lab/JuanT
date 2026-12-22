@@ -239,3 +239,29 @@ test('Recruitment summary stats and pipeline come from saved data', () => {
   assert.equal(insights.formatDays(1), '1 day')
   assert.equal(insights.formatDays(7.5), '7.5 days')
 })
+
+test('J-55: Onboarding has Add off, only Start and Complete, and Complete needs its own form', async () => {
+  const config = hrListConfigs.onboarding
+  assert.equal(config.add.enabled, false)
+  assert.deepEqual(config.columns.map((column) => column.key), ['hire', 'role', 'department'])
+  assert.deepEqual(contract.movesForStatus(config, 'Not started').map((move) => move.label), ['Start'])
+  assert.deepEqual(contract.movesForStatus(config, 'In progress').map((move) => [move.label, move.opens]), [['Complete', 'complete-onboarding']])
+  assert.deepEqual(contract.movesForStatus(config, 'Completed'), [])
+
+  const db = fake()
+  const refused = await actions.moveHrListEntry(org, 'onboarding', item, 'In progress', 'Completed')
+  assert.equal(refused.success, false)
+  assert.match(refused.message, /needs more details/)
+  assert.equal(db.calls.length, 0, 'Complete never goes through the generic status change')
+  assert.equal((await actions.moveHrListEntry(org, 'onboarding', item, 'Not started', 'In progress')).success, true)
+})
+
+test('J-55: marking a candidate Hired refreshes Onboarding, where the database adds them', async () => {
+  const db = fake()
+  const result = await actions.moveHrListEntry(org, 'recruitment', item, 'Offer', 'Hired')
+  assert.match(result.message, /added to Onboarding/)
+  assert.deepEqual(db.paths, ['/account/workspaces/' + org + '/hr/recruitment', '/account/workspaces/' + org + '/hr/onboarding'])
+  const other = fake()
+  await actions.moveHrListEntry(org, 'recruitment', item, 'Screening', 'Interview')
+  assert.deepEqual(other.paths, ['/account/workspaces/' + org + '/hr/recruitment'])
+})
