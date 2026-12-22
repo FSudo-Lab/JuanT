@@ -155,14 +155,12 @@ No license has been declared for this prototype.
 
 ### Password recovery
 
-Set `JUANT_APP_URL` to the HTTPS application origin (or `http://localhost:3000` for local testing). In Supabase Auth URL Configuration, allow the full application URL ending in `/reset-password`. The default Supabase recovery template works with PKCE. Open the email link in the same browser profile that requested it, and use the latest link if you made multiple requests.
+Supabase Auth sends the password reset email, delivered through Brevo SMTP with the JuanT email design. Set it up once per Supabase project:
 
-To support opening the link in another browser or device, configure custom SMTP and use this link in the **Reset password** email template:
+1. **Authentication > Emails > SMTP Settings**: enable custom SMTP with host `smtp-relay.brevo.com`, port `587`, the SMTP login and SMTP key from Brevo **SMTP & API > SMTP** (not the API key), sender email equal to the `EMAIL_FROM` address (a sender verified in Brevo) and sender name `JuanT`.
+2. **Authentication > Emails > Templates > Reset password**: subject `Reset your JuanT password`, and paste the contents of [`docs/j-40-supabase-reset-password.html`](docs/j-40-supabase-reset-password.html) as the message body. The file is generated from `supabasePasswordResetEmail()` in `src/lib/email/templates.ts`; a test fails if the two differ.
+3. **Authentication > URL Configuration**: allow every application origin that sends reset links, ending in `/reset-password` (for example `http://localhost:3000/reset-password`, `http://localhost:3100/reset-password` and the deployed `https://…/reset-password`). Set `JUANT_APP_URL` to that origin in each environment.
 
-```html
-<a href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}">Reset your JuanT password</a>
-```
+The template link uses `{{ .RedirectTo }}#token_hash={{ .TokenHash }}`, so it works when opened in another browser or device. Turn off click tracking for transactional email in Brevo so the token fragment reaches the reset page unchanged.
 
-Use a Supabase SMTP configuration that can deliver recovery mail to registered users. If the mail provider rewrites links for click tracking, disable that tracking for recovery emails so the token fragment reaches the reset page.
-
-To verify delivery and recovery, request a link for a registered test account, open the email link in the same browser profile, set a new password, and sign in. For the custom template, also test opening the link in a different browser profile. Check that an unregistered address displays the same request confirmation without receiving an email, and that an expired or already-used link cannot reset a password.
+To verify delivery and recovery, request a link for a registered test account and check that it arrives from the Brevo sender with the JuanT design, open it in a different browser profile, set a new password, and sign in. Check that an unregistered address displays the same request confirmation without receiving an email, and that an expired or already-used link cannot reset a password.
