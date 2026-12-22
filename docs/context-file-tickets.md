@@ -1052,6 +1052,17 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - Live check with Brevo (restricted API key with Transactional email access only, verified single sender): Brevo accepted a test email sent through the shared client and it arrived in the inbox (not spam).
 - Known limitation: there is no company domain yet. With Brevo, email is sent from a verified free-mail sender, which may be filtered as spam. No code change is needed once a domain is verified.
 - Pending: Supabase SMTP configuration, live delivery checks to authorized test recipients for each email type (HR admin invitation, employee invitation, demo result and password reset), and a verified domain.
+### Password reset through Brevo (revision)
+
+- Branch feature/J-40-brevo-password-reset from development at 9076e24. Intended PR base is development.
+- Email inventory: HR Admin invitations, employee invitations (including Resend invitation) and demo request results are sent by the app through the shared Brevo client. Password reset is the only email sent by Supabase Auth; it was still going through a Gmail SMTP sender (fsudotest@gmail.com) with a plain template and was landing in spam. Accounts are created already confirmed, so Supabase sends no other auth emails. The System Admin "Resend invite" button that sends nothing belongs to the parked demo pages only.
+- Supabase Auth custom SMTP for JUANT-DEV now uses Brevo (smtp-relay.brevo.com, port 587, Brevo SMTP login and SMTP key) with sender JuanT <juantmanage@gmail.com>, the same verified sender as the app emails. Configured by the developer in the Supabase and Brevo dashboards; Brevo click tracking is off so token fragments reach the app unchanged.
+- The Supabase Reset password template now uses the JuanT email design. `supabasePasswordResetEmail()` in `src/lib/email/templates.ts` renders it from the shared layout with the link `{{ .RedirectTo }}#token_hash={{ .TokenHash }}`, which works across browsers and devices with the existing reset page. The rendered copy to paste into Supabase is `docs/j-40-supabase-reset-password.html`, subject "Reset your JuanT password". A test fails if the docs copy and the code differ.
+- Redirect URLs for the reset page include http://localhost:3100/reset-password and https://juant-hr.vercel.app/reset-password.
+- Files changed: `src/lib/email/templates.ts`, `src/lib/email/templates.test.mjs`, `docs/j-40-supabase-reset-password.html`, `README.md` (Password recovery setup), `docs/context-file-tickets.md`.
+- Verification: the template was previewed in a browser; template tests passed. The developer confirmed a password reset email arrived from the Brevo sender with the new design and that the reset link worked, and that invitation emails are delivered. Demo request approved and declined emails through the live app remain to be checked by the developer.
+- Still pending: a verified company sender domain (no domain yet).
+
 ## J-43 — Enable Manual Requests for Leave Supporting Documents
 
 - Implemented on `feature/J-43` from the current `development` branch. The local development head matched `origin/development` at `2673580` after fetching.
@@ -1063,6 +1074,49 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - `src/lib/supabase/employee-requests.ts`, `src/features/employee/components/leave-document.tsx`, and `src/features/employee/components/requests-page.tsx` surface the saved employee notice and upload action. `src/features/hr/actions.test.mjs` and `src/lib/supabase/employee-requests.test.mjs` cover the server action and history state.
 - TypeScript passed. All 56 automated Node tests passed, and `git diff --check` passed. The SQL migration has not been applied to JUANT-DEV; database-level approval and cross-company checks, plus signed-in browser verification, remain pending.
 - The employee notice appears in Leave Management and My Requests when the employee loads either view. This ticket-specific notice does not add email or general notification-center delivery.
+
+## J-52 - Shared HR List Page
+
+- Type: New Feature. Role: HR. Pages: Recruitment, Onboarding, Offboarding & Clearance (shared). No dependency.
+- Branch task/J-52-Shared-HR-List-Page from development at 9d0f426. Intended PR base is development.
+
+### Behavior
+
+- One shared table template renders the three HR pages: an Add button and form, status filter with counts, search across the page's columns, and status buttons on each row. Every status button opens a confirmation before saving. On narrow screens rows stack into labeled cards using the J-18 responsive table.
+- Each page's settings live in one place outside the demo code: `src/features/hr/lists/config.ts` declares the columns, statuses, status buttons with the statuses they are allowed from, the Add form fields, the starting status and whether Add is enabled. J-53 (Recruitment), J-54 (Onboarding) and J-58 (Offboarding) only change their entry. The starting values follow the existing HR prototype screens. Recruitment has Add turned off because the prototype has no candidate form; J-53 decides how candidates are added.
+- Rows, adds and status changes are saved in `public.hr_list_items` and load from the database on every visit, so they persist after refresh and on other devices.
+- A status button only shows for the statuses in its allowed list. The server action rejects any move not in the page settings before calling the database, and always uses the page's starting status for new rows. The database function also requires the current saved status, so a stale page cannot overwrite a newer change; the list refreshes and explains what happened. Repeating a saved change, or a lost Add response, does not duplicate anything (each opened Add form has a submission ID).
+- Only active HR of the workspace can read or change rows. Reads use RLS. Writes go through two security-definer functions that check active HR membership with `auth.uid()`; app roles cannot insert, update or delete the table directly.
+
+### Files changed
+
+- `src/features/hr/lists/config.ts` defines the page settings and the safe section lookup.
+- `src/features/hr/lists/contract.ts` validates Add form fields and status moves, formats values and reads saved rows.
+- `src/features/hr/lists/actions.ts` provides the add and status-change server actions.
+- `src/lib/supabase/hr-lists.ts` is the shared helper for listing (latest 500 rows), adding and changing status.
+- `src/features/hr/lists/hr-list-page.tsx` loads the rows and renders the page header and load-error state. `src/features/hr/lists/hr-list-table.tsx` is the shared table, filters, search, Add dialog and status buttons, adapted from the demo `HrModuleView`.
+- `src/app/account/workspaces/[organizationId]/[role]/[section]/page.tsx` renders the shared list for the three HR sections.
+- `src/features/hr/lists/lists.test.mjs` covers the settings, validation, allowed moves and server actions.
+- `docs/j-52-hr-list-items.sql` creates the table (with `organization_id` and RLS), its index, grants and the two database functions. Apply after the J-11 workspace tables are in place.
+
+### Database changes
+
+- New table `public.hr_list_items` (organization_id, list_key, status, fields jsonb, submission ID, created/changed by and timestamps), primary key (organization_id, id).
+- RLS select policy for active HR of the same workspace; no direct write grants.
+- `add_hr_list_item` and `set_hr_list_item_status` security-definer functions, executable by authenticated users only.
+
+### Verification
+
+- TypeScript, production build, `git diff --check` and all 80 automated tests passed, including 9 new J-52 tests.
+- The migration was applied twice to a local PGlite (PostgreSQL) database with stand-ins for the Supabase auth roles and two workspaces. Eight checks passed: active HR adds and reads own rows; HR of each workspace cannot read, add to or change the other workspace's rows; employees, inactive HR and anonymous callers are denied; direct table writes are denied; status changes require the current status and retries are safe; unknown lists and oversized values are rejected; rows persist after the database is reopened.
+- Signed-out access to the HR workspace redirects to Sign in.
+- The developer applied the migration to JUANT-DEV. Browser checks with the developer's HR session passed on Onboarding: an empty Add form was rejected with field errors; two synthetic hires (QA Test Hire J52, QA Second Hire J52) were saved as Not started; only the allowed button showed per status; cancelling the confirmation left the status unchanged; confirming Start saved In progress and the row then offered only Complete; both rows and the new status were still there after reload; the status filter and search (including no matches) worked. Recruitment shows no Add button, Offboarding shows Start offboarding, and an unknown section such as /hr/constructor returns 404. At 375 px wide the rows stack into labeled cards without horizontal overflow and the confirmation dialog fits.
+- Pending: a two-workspace check in JUANT-DEV with a second HR account (covered locally in PGlite), and removal of the two synthetic onboarding rows after review.
+
+### Known limitations
+
+- Allowed status moves are enforced by the server action from the page settings. The database function checks HR access and the current status, but not the per-page move rules, so an HR user calling the database function directly could make a move the page does not offer, within their own workspace only.
+- Search and the status filter work on the latest 500 rows of a page; older rows show a notice instead of loading.
 
 ## J-53 - Implement Department Setup for HR
 

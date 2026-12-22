@@ -44,6 +44,32 @@ export function hrAdminInvitationEmail({ email, link }: { email: string; link: s
   }
 }
 
+// Supabase Auth sends the password reset email itself (through Brevo SMTP), so this one is rendered
+// once into docs/j-40-supabase-reset-password.html and pasted into Supabase > Authentication >
+// Email Templates > Reset password. The link uses Supabase template variables; the token_hash form
+// works in any browser or device (see src/features/auth/components/recovery-form.tsx).
+export const supabaseResetLink = '{{ .RedirectTo }}#token_hash={{ .TokenHash }}'
+const resetPlaceholder = 'https://supabase-template.invalid/reset'
+
+export function supabasePasswordResetEmail() {
+  const { html, text } = renderEmail({
+    preheader: 'Use this link to choose a new JuanT password. It works once and expires soon.',
+    eyebrow: 'Password reset',
+    heading: 'Reset your password',
+    paragraphs: [
+      'We received a request to reset the password for your JuanT account.',
+      'Choose a new password using the button below. The link works once and expires after a short time.',
+    ],
+    action: { label: 'Reset my password', href: resetPlaceholder },
+    note: "Didn't request this? You can safely ignore this email. Your password stays the same.",
+  })
+  return {
+    subject: 'Reset your JuanT password',
+    html: html.replaceAll(resetPlaceholder, supabaseResetLink),
+    text: text.replaceAll(resetPlaceholder, supabaseResetLink),
+  }
+}
+
 type DemoResult = {
   fullName: string
   companyName: string
