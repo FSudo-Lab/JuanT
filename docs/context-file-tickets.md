@@ -1106,3 +1106,59 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 
 - Allowed status moves are enforced by the server action from the page settings. The database function checks HR access and the current status, but not the per-page move rules, so an HR user calling the database function directly could make a move the page does not offer, within their own workspace only.
 - Search and the status filter work on the latest 500 rows of a page; older rows show a notice instead of loading.
+
+## J-65 - Deploy JuanT to Vercel to Test Page Navigation Speed
+
+- Type: Deployment Configuration. Role: All roles. Page: System-wide.
+- Branch task/J-65-Deploy-JuanT-to-Vercel-to-Test-Page-Navigation-Speed from development at 9076e24. No application code changes; this ticket records the test results.
+
+### Test environment
+
+- Vercel test project `juant-speed-test` (https://juant-speed-test.vercel.app) in the developer's personal Vercel scope, deployed from the latest development (9076e24, Next.js 16.5.2) with functions in Singapore (sin1). The JUANT-DEV Supabase project is also in Singapore.
+- Connected to JUANT-DEV only (Supabase URL, publishable key and secret key). No email keys were set, so the test site cannot send email. The Git link that `vercel link` created automatically was disconnected, so pushes do not deploy the test project. No production data exists or was used.
+- Method: a browser script clicked each sidebar link in turn and measured the time from click until the new page and all of its server data had finished loading. Three passes per role at 1280 x 800, with synthetic test accounts. Network round trip from the developer's machine (Bulacan) to Supabase: about 110-120 ms warm (Hong Kong edge, Singapore origin).
+
+### Results (click to page fully shown)
+
+| Page | Localhost `pnpm dev` (16.5.2, warm) | Localhost production build (warm) | Vercel sin1 pass 1 (cold) | Vercel sin1 warm |
+| --- | --- | --- | --- | --- |
+| HR Approval Center | 1.06-1.22 s | ~0.74 s | 2.27 s | 0.50 s |
+| HR Employee Management | 0.68-1.04 s | 0.46-0.55 s | 0.54 s | 0.31 s |
+| HR Onboarding | ~0.64 s | ~0.56 s | 0.73 s | 0.55 s |
+| HR Settings | ~0.65 s | ~0.55 s | 0.62 s | 0.48 s |
+| HR Loans & Reimbursements | ~0.57 s | ~0.45 s | 0.58 s | 0.27 s |
+| HR Organization Structure | ~0.38 s | ~0.30 s | 0.44 s | 0.22 s |
+| HR Dashboard | ~0.38 s | ~0.28 s | 0.29 s | 0.23 s |
+| Employee Time In | - | - | 0.60 s | 0.51 s |
+| Employee My Requests / Leave / Payroll | - | - | 0.54-0.58 s | 0.47-0.50 s |
+| Employee Schedule / Documents / Profile / Dashboard | - | - | 0.25-0.35 s | 0.20-0.28 s |
+| System Admin User access / Demo requests / Audit log | - | - | 0.42-0.62 s | 0.21-0.36 s |
+| System Admin Settings / Sample account / Dashboard | - | - | 0.21-0.37 s | 0.23-0.29 s |
+
+- On the same localhost dev server, once the Supabase session had expired (about an hour after sign-in), the same HR pages took roughly twice as long (Approval Center ~2.8 s, Employee Management 1.4-3.7 s, Dashboard 1.0-1.4 s).
+
+### Findings
+
+- The delay is mainly caused by running on localhost, not by the Supabase server. Warm on Vercel next to Supabase, most pages load in 0.2-0.5 s, about half the localhost dev server time. The dev server compiles on demand and runs unoptimized code; the same code as a production build on localhost is already 35-50% faster.
+- Supabase contributes a fixed floor on every navigation: each protected page waits for two sequential Supabase round trips before rendering (`auth.getUser()` in `getAccountAccess`, then memberships and platform access). From the developer's machine this is about 0.25 s; on Vercel in sin1 it is much smaller because the server sits next to Supabase.
+- Data retrieval makes specific pages slower:
+  - HR Approval Center is the slowest page in every environment. The optional J-03 function `get_employee_request_pending_counts` is not installed in JUANT-DEV, so each visit falls back to loading the request queue five extra times (once per category) to compute the tab counts, plus attachment lookups.
+  - HR Employee Management loads the roster and then account access one after the other instead of together.
+  - Employee Time In, My Requests, Leave and Payroll each add one or two data queries (about 0.5 s on Vercel versus about 0.25 s for pages without data).
+- Session refresh is missing: there is no Next.js middleware (`proxy.ts`) that refreshes the Supabase session cookie. After the access token expires (about an hour), every page refreshes the token again without being able to save it, adding a round trip per page and eventually signing the user out. This explains the doubled localhost times after an hour and can make users think their account stopped working.
+- There is no `loading.tsx`, so after a click the previous page stays on screen until the next page has finished loading, which makes the wait feel longer than it is.
+- Vercel cold starts: the first visit after the function has been idle can take 1-2 s (Approval Center 2.27 s on the first pass). This is a property of serverless hosting on the Hobby plan, not of Supabase.
+
+### Recommended follow-ups (separate tickets)
+
+1. Add the Supabase session middleware (`proxy.ts` with the @supabase/ssr `updateSession` pattern) so tokens are refreshed and saved once per request.
+2. Apply the J-03 approval summary SQL (`get_employee_request_pending_counts`) to JUANT-DEV, or replace the per-category fallback with one count query.
+3. Load independent data in parallel (Employee Management roster and account access) and cache `getAccountAccess` per request.
+4. Add `loading.tsx` skeletons for the workspace routes so navigation shows immediate feedback.
+5. Keep the Vercel functions region in sin1 next to the Supabase project.
+
+### Verification
+
+- Deployment checks: pages served with `X-Vercel-Id` showing sin1 for functions; signed-out access to `/account` redirects to `/signin`; the demo booking availability API returns times from JUANT-DEV.
+- Navigation timings were measured for Employee, HR and System Admin on the Vercel test deployment, and for HR on localhost (dev server and production build).
+- The `.vercelignore`, temporary deploy scripts and the `vercel link` changes to `.env.local` and `.gitignore` were removed; the working tree has no changes besides this context section.
