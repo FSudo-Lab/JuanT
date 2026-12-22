@@ -1063,3 +1063,48 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - `src/lib/supabase/employee-requests.ts`, `src/features/employee/components/leave-document.tsx`, and `src/features/employee/components/requests-page.tsx` surface the saved employee notice and upload action. `src/features/hr/actions.test.mjs` and `src/lib/supabase/employee-requests.test.mjs` cover the server action and history state.
 - TypeScript passed. All 56 automated Node tests passed, and `git diff --check` passed. The SQL migration has not been applied to JUANT-DEV; database-level approval and cross-company checks, plus signed-in browser verification, remain pending.
 - The employee notice appears in Leave Management and My Requests when the employee loads either view. This ticket-specific notice does not add email or general notification-center delivery.
+
+## J-53 - Implement Department Setup for HR
+
+- Type: New Feature. Role: HR. Page: Organization Structure. No dependency.
+- Branch feature/J-53-Implement-Department-Setup-for-HR from development at 9d0f426. Intended PR base is development.
+
+### Behavior
+
+- HR Organization Structure replaces the placeholder Departments table with the workspace's departments: name, department head, headcount and status (Active or Inactive). The summary cards and headcount chart keep their existing unavailable state; reports-to, the chart and open roles are separate tickets.
+- Add department takes a required name and an optional department head (text) and headcount (whole number, 0 or more). A name that already exists in the workspace is rejected, ignoring letter case and outer spaces.
+- Each row has Edit, and Deactivate or Reactivate. Saving an edit, deactivating and reactivating each ask for confirmation. Changes show in the table right away. There is no delete, so records keep their department.
+- Shared helpers in `src/lib/supabase/departments.ts`: `listActiveDepartments(organizationId)` returns the active departments sorted by name for any dropdown (Recruitment, Onboarding, Employee Management, 201 Files, Attendance, Peer Evaluations, Offboarding). `listDepartments`, `saveDepartment` and `setDepartmentState` serve the Org Structure table. Changes are checked on the server and in the database: only active HR of the workspace can add, edit, deactivate or reactivate.
+- Edits pass the row version the page showed, so a stale page cannot overwrite a newer change; the list refreshes and explains why.
+
+### Database changes
+
+- `docs/j-53-departments.sql` extends the existing `public.departments` foundation table. It was written after a read-only inspection of JUANT-DEV: the existing name check, `departments_state_check` (Active or Archived), the case-insensitive unique name index `departments_org_name_ci_key` and the `departments_touch` trigger are unchanged.
+- Adds optional `head_name` and `headcount` columns with length and range checks.
+- RLS select policy: active Employee and HR members read their own workspace's departments. Direct inserts, updates and deletes are revoked from app roles.
+- Functions `save_department` and `set_department_state` (security definer, authenticated only) with internal helpers `require_department_hr` and `ensure_department_version` (not callable by app roles). A deactivated department is stored as `Archived` and shown as Inactive.
+- Applied to JUANT-DEV by the developer after review.
+
+### Files changed
+
+- `src/features/hr/departments/contract.ts`: form validation, row reading (Archived shown as Inactive) and dropdown options.
+- `src/features/hr/departments/actions.ts`: add, edit and status server actions.
+- `src/features/hr/departments/departments-table.tsx`: Departments table, Add and Edit dialog, confirmations.
+- `src/features/hr/departments/departments-panel.tsx`: loads departments and shows a load-error state.
+- `src/features/hr/departments/departments.test.mjs`: unit tests.
+- `src/lib/supabase/departments.ts`: shared department helpers.
+- `src/features/workspace/components/workspace-section.tsx`: optional `table` slot that replaces a module's placeholder table.
+- `src/app/account/workspaces/[organizationId]/[role]/[section]/page.tsx`: renders the Departments table on HR Organization Structure.
+- `docs/j-53-departments.sql`: migration.
+
+### Verification
+
+- TypeScript, production build, `git diff --check` and all 81 automated tests passed, including 10 new J-53 tests.
+- The migration was applied twice to a local PGlite (PostgreSQL) database copying the live table definition, run once with a touch trigger that bumps `row_version` and once with one that does not. Ten checks passed in both runs: optional fields, case-insensitive duplicate names, invalid values, stale edits, deactivate stored as Archived and reactivate, two workspaces that cannot read or change each other's departments, employee read-only access, no access for inactive HR or anonymous users, no direct writes, and persistence after reopening.
+- Browser checks in JUANT-DEV with the developer's HR session: empty name and negative headcount rejected with field errors and typed values kept; QA Engineering J53 and QA People J53 added; "  qa ENGINEERING j53  " rejected as a duplicate; Edit opened with saved values, cancelling its confirmation saved nothing, confirming saved the new head and headcount; Deactivate and Reactivate each asked for confirmation and persisted after reload. At 375 px the rows stack into cards without horizontal overflow; at 1280 px they show as a table. No server or console errors.
+- Pending: a two-workspace check in JUANT-DEV with a second HR account (covered locally), and removing the two synthetic departments after review.
+
+### Known limitations
+
+- Department head is free text for now, and headcount is typed by HR rather than counted from employees, as the ticket specifies.
+- The live table has no delete, so the two synthetic QA departments must be removed by the database owner (Supabase Table Editor) after review.

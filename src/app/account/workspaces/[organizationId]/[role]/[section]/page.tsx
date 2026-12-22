@@ -17,6 +17,7 @@ import { EmployeeFilesPage } from '@/features/employee/components/employee-files
 import { ReimbursementRequests, RequestApprovals } from '@/features/hr/components/request-approvals'
 import { PolicySettingsPage } from '@/features/hr/components/policy-settings-page'
 import { ReimbursementSettings } from '@/features/hr/components/reimbursement-settings'
+import { DepartmentsPanel } from '@/features/hr/departments/departments-panel'
 
 type WorkspaceSectionPageProps = {
   params: Promise<{ organizationId: string; role: string; section: string }>
@@ -78,6 +79,12 @@ export default async function WorkspaceSectionPage({ params, searchParams }: Wor
         <Suspense fallback={<p role="status">Loading team requests...</p>}>
           <RequestApprovals organizationId={organizationId} tab={query.tab} page={page} />
         </Suspense>
+      ) : membership.role === 'hr' && section === 'organization-structure' ? (
+        <WorkspaceSection role="hr" section={section} table={
+          <Suspense fallback={<p role="status" className="p-5">Loading departments…</p>}>
+            <DepartmentsPanel organizationId={organizationId} />
+          </Suspense>
+        } />
       ) : membership.role === 'hr' && section === 'hr-settings' ? (
         <Suspense fallback={<p role="status" className="p-5">Loading company policies…</p>}>
           <PolicySettingsPage organizationId={organizationId} tab={typeof query.tab === 'string' ? query.tab : undefined} />

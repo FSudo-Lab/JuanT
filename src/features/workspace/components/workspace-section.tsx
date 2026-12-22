@@ -34,7 +34,8 @@ const rolePanels: Partial<Record<Role, Record<string, readonly string[]>>> = {
   },
 }
 
-export function WorkspaceSection({ role, section, email, action }: { role: Role; section: string; email?: string; action?: ReactNode }) {
+/** `table` replaces the module's placeholder table with live content, keeping the rest of the page. */
+export function WorkspaceSection({ role, section, email, action, table }: { role: Role; section: string; email?: string; action?: ReactNode; table?: ReactNode }) {
   const details = getWorkspaceSection(role, section)
   if (!details) notFound()
   const { title, area, navLabel, hrModule } = details
@@ -47,7 +48,7 @@ export function WorkspaceSection({ role, section, email, action }: { role: Role;
         <>
           {hrModule.stats.length > 0 && <StatGrid label={`${title} summary`} stats={hrModule.stats.map(({ label }) => ({ label, value: 'Unavailable' }))} />}
           {hrModule.chart && <Panel title={hrModule.chart.title}><Unavailable /></Panel>}
-          <Panel title={hrModule.table.title} description={hrModule.table.description}>
+          {table ?? <Panel title={hrModule.table.title} description={hrModule.table.description}>
             <table role="table" className="block w-full table-fixed text-left text-sm @3xl:table">
               <caption className="sr-only">{hrModule.table.title}</caption>
               <thead role="rowgroup" className="block border-b border-[#111111]/15 @3xl:table-header-group">
@@ -63,7 +64,7 @@ export function WorkspaceSection({ role, section, email, action }: { role: Role;
                 </tr>
               </tbody>
             </table>
-          </Panel>
+          </Panel>}
         </>
       )}
       {section === 'profile' ? (
