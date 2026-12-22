@@ -11,16 +11,33 @@ function firstHeaderIp(value: string | null) {
   return /^[0-9a-fA-F:.]+$/.test(cleaned) ? cleaned.toLowerCase() : null
 }
 
+function isLocalHost(host: string | null) {
+  if (!host) return false
+  const normalized = host.trim().toLowerCase()
+  return (
+    normalized === 'localhost' ||
+    normalized.startsWith('localhost:') ||
+    normalized === '127.0.0.1' ||
+    normalized.startsWith('127.0.0.1:') ||
+    normalized === '[::1]' ||
+    normalized.startsWith('[::1]:')
+  )
+}
+
+export function resolveClientIpFromHeaders(headerList: { get: (name: string) => string | null }) {
+  const fromProxy =
+    firstHeaderIp(headerList.get('cf-connecting-ip')) ??
+    firstHeaderIp(headerList.get('x-vercel-forwarded-for')) ??
+    firstHeaderIp(headerList.get('x-forwarded-for')) ??
+    firstHeaderIp(headerList.get('x-real-ip'))
+
+  if (fromProxy) return fromProxy
+  return isLocalHost(headerList.get('host')) ? '127.0.0.1' : 'unknown'
+}
+
 export async function getClientIp() {
   try {
-    const headerList = await headers()
-    return (
-      firstHeaderIp(headerList.get('cf-connecting-ip')) ??
-      firstHeaderIp(headerList.get('x-vercel-forwarded-for')) ??
-      firstHeaderIp(headerList.get('x-forwarded-for')) ??
-      firstHeaderIp(headerList.get('x-real-ip')) ??
-      'unknown'
-    )
+    return resolveClientIpFromHeaders(await headers())
   } catch {
     return 'unknown'
   }

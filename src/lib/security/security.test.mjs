@@ -14,6 +14,9 @@ function loadTs(relativePath, transforms = []) {
 }
 
 const turnstile = await loadTs('./turnstile.ts')
+const clientIp = await loadTs('./client-ip.ts', [
+  [/import \{ headers \} from 'next\/headers';/, 'const headers = async () => new Headers();'],
+])
 const rateLimit = await loadTs('./rate-limit.ts', [
   [
     /import \{ createAdminClient \} from '@\/lib\/supabase\/admin';/,
@@ -136,4 +139,23 @@ test('failed sign-in rate limiter blocks after 5 failed attempts and clears on s
 
   await rateLimit.clearSignInEmailRateLimit(email)
   assert.equal((await rateLimit.checkSignInRateLimit({ ip, email })).allowed, true)
+})
+
+test('resolveClientIpFromHeaders prefers proxy headers and falls back to 127.0.0.1 on localhost', () => {
+  assert.equal(
+    clientIp.resolveClientIpFromHeaders(new Headers({ 'cf-connecting-ip': '203.0.113.10', host: 'localhost:3000' })),
+    '203.0.113.10',
+  )
+  assert.equal(
+    clientIp.resolveClientIpFromHeaders(new Headers({ 'x-forwarded-for': '198.51.100.7, 10.0.0.1', host: 'juant.ph' })),
+    '198.51.100.7',
+  )
+  assert.equal(
+    clientIp.resolveClientIpFromHeaders(new Headers({ host: 'localhost:3000' })),
+    '127.0.0.1',
+  )
+  assert.equal(
+    clientIp.resolveClientIpFromHeaders(new Headers({ host: 'juant.ph' })),
+    'unknown',
+  )
 })
