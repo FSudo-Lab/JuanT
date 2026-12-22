@@ -11,6 +11,7 @@ import { reimbursementReceiptHref } from '@/features/employee/lib/reimbursement-
 import { LeaveDocumentView } from '@/features/employee/components/leave-document-view'
 import type { getRequestApprovalQueue } from '@/lib/supabase/employee-requests'
 import { RequestDecision } from './request-decision'
+import { RequestLeaveDocument } from './request-leave-document'
 import { ReceiptPreview } from '@/components/dashboard/attachment-preview'
 
 type Row = NonNullable<Awaited<ReturnType<typeof getRequestApprovalQueue>>>['rows'][number]
@@ -155,7 +156,11 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
                     {reviewLabel}
                   </button>
                 ) : row.status === 'Pending'
-                  ? <RequestDecision organizationId={organizationId} requestId={row.id} requireDeclineReason={false} />
+                  ? <div className="flex flex-col items-end gap-2">
+                    {row.request_type === 'leave' && row.has_leave_document === false && <RequestLeaveDocument
+                      organizationId={organizationId} requestId={row.id} requestedAt={row.leave_document_requested_at} />}
+                    <RequestDecision organizationId={organizationId} requestId={row.id} requireDeclineReason={false} />
+                  </div>
                   : <span aria-label="Decision recorded">-</span>}
               </td>
             </tr>
@@ -200,6 +205,9 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
               <dd className="mt-1">{selected.has_leave_document
                 ? <LeaveDocumentView organizationId={organizationId} requestId={selected.id} />
                 : selected.has_leave_document === null ? 'Document availability could not be checked.' : 'No document attached.'}</dd>
+              {selected.leave_document_requested_at && <p className="mt-2 text-xs font-semibold text-[#9a3412]">{selected.has_leave_document
+                ? 'The requested document has been provided.'
+                : 'Requested from the employee. Approval is blocked until a document is provided.'}</p>}
             </div>}
             <div className="col-span-full"><dt className="font-semibold">Request ID</dt><dd className="mt-1 break-all">{selected.id}</dd></div>
           </dl>

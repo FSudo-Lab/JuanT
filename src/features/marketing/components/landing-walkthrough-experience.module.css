@@ -1,0 +1,215 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: clamp(2rem, 5vw, 5rem);
+  margin-top: 3rem;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  min-height: min(60vh, 560px);
+  padding: 1.5rem 0 3rem;
+  border-top: var(--marketing-border);
+}
+
+.step:last-child {
+  min-height: min(50vh, 460px);
+}
+
+.stepHeading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.stepNumber,
+.recordLabel,
+.recordHeader,
+.recordFooter,
+.gridHeading {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: var(--marketing-type-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.stepNumber {
+  color: var(--marketing-accent);
+}
+
+.stepSquare {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--marketing-accent);
+  border-radius: 0;
+}
+
+.step[data-active='true'] .stepSquare {
+  background: var(--marketing-accent);
+}
+
+.step h3 {
+  max-width: 25rem;
+  margin: 1.5rem 0 1rem;
+  font-size: clamp(2rem, 3.4vw, 3.4rem);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.step > p {
+  max-width: 28rem;
+  color: var(--marketing-muted);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.desktopPanel {
+  position: sticky;
+  top: 100px;
+  align-self: start;
+  min-width: 0;
+}
+
+.record {
+  border: var(--marketing-border-strong);
+  border-radius: 0;
+  background: var(--marketing-surface);
+}
+
+.recordHeader,
+.recordFooter,
+.gridHeading,
+.gridRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.recordHeader,
+.recordFooter {
+  min-height: 52px;
+  padding: 0.9rem 1.25rem;
+}
+
+.recordHeader {
+  border-bottom: var(--marketing-border);
+}
+
+.recordHeader span:last-child,
+.recordLabel {
+  color: var(--marketing-accent);
+}
+
+.recordBody {
+  min-height: 310px;
+  padding: 1.5rem;
+  animation: recordEnter var(--marketing-motion-short, 200ms) var(--marketing-motion-ease, ease-out);
+}
+
+.recordBody h4 {
+  margin: 0.8rem 0 0.3rem;
+  font-size: clamp(1.5rem, 2.4vw, 2.2rem);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.recordSubline {
+  margin-bottom: 2rem;
+  color: var(--marketing-muted);
+  font-size: 0.85rem;
+}
+
+.gridHeading {
+  padding: 0.8rem 0;
+  border-top: var(--marketing-border-strong);
+  border-bottom: var(--marketing-border);
+  color: var(--marketing-muted);
+}
+
+.gridRow {
+  min-height: 48px;
+  border-bottom: var(--marketing-border);
+  font-size: 0.84rem;
+}
+
+.gridRow span:last-child {
+  color: var(--marketing-muted);
+  text-align: right;
+}
+
+.recordFooter {
+  border-top: var(--marketing-border);
+  color: var(--marketing-muted);
+}
+
+.progress {
+  display: flex;
+  flex: none;
+  gap: 5px;
+}
+
+.progress span {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--marketing-accent);
+  border-radius: 0;
+}
+
+.progress span[data-current='true'] {
+  background: var(--marketing-accent);
+}
+
+.mobilePanel {
+  display: none;
+}
+
+@keyframes recordEnter {
+  from { opacity: 0.6; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 899px) {
+  .layout {
+    display: block;
+  }
+  .step,
+  .step:last-child {
+    min-height: 0;
+  }
+  .desktopPanel {
+    display: none;
+  }
+  .mobilePanel {
+    display: block;
+    margin-top: 1.5rem;
+  }
+}
+
+@media (max-width: 500px) {
+  .recordHeader,
+  .recordFooter {
+    padding-inline: 1rem;
+  }
+  .recordBody {
+    min-height: 0;
+    padding: 1rem;
+  }
+  .gridRow {
+    gap: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recordBody {
+    animation: none;
+  }
+}

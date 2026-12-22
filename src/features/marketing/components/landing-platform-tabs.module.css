@@ -1,0 +1,310 @@
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: var(--marketing-border-strong);
+  border-left: var(--marketing-border-strong);
+}
+
+.tab {
+  min-height: 88px;
+  border: 0;
+  border-right: var(--marketing-border-strong);
+  border-bottom: var(--marketing-border-strong);
+  border-radius: 0;
+  background: var(--marketing-paper);
+  color: var(--marketing-ink);
+  font-size: clamp(1.15rem, 2.1vw, 1.7rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  cursor: pointer;
+  scroll-margin-top: 100px;
+  transition: opacity var(--marketing-motion-short, 200ms) var(--marketing-motion-ease, ease-out);
+}
+
+.tab span {
+  margin-right: 0.8rem;
+  color: var(--marketing-muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: var(--marketing-type-label);
+  letter-spacing: 0.08em;
+}
+
+.tab[aria-selected='true'] {
+  background: var(--marketing-ink);
+  color: var(--marketing-paper);
+}
+
+.tab[aria-selected='true'] span {
+  color: var(--marketing-paper);
+}
+
+.tab:hover:not([aria-selected='true']) {
+  background: var(--marketing-surface);
+  color: var(--marketing-accent);
+}
+
+.tab:focus-visible,
+.panel:focus-visible {
+  outline: 2px solid var(--marketing-accent);
+  outline-offset: -4px;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  border-right: var(--marketing-border-strong);
+  border-bottom: var(--marketing-border-strong);
+  border-left: var(--marketing-border-strong);
+}
+
+.copy {
+  min-width: 0;
+  padding: clamp(1.5rem, 3vw, 3rem);
+  border-right: var(--marketing-border-strong);
+}
+
+.eyebrow,
+.mockHeading span,
+.mockFooter,
+.payFlow small,
+.leaveRow small {
+  color: var(--marketing-accent);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: var(--marketing-type-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.copy h3 {
+  max-width: 23rem;
+  margin: 2rem 0 1.5rem;
+  font-size: clamp(2rem, 3.6vw, 3.4rem);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.copy p:not(.eyebrow) {
+  max-width: 34rem;
+  margin-top: 1rem;
+  color: var(--marketing-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.mockup {
+  min-width: 0;
+  background: var(--marketing-surface);
+  animation: appear var(--marketing-motion-short, 200ms) var(--marketing-motion-ease, ease-out);
+}
+
+.mockHeading {
+  display: flex;
+  min-height: 70px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-bottom: var(--marketing-border);
+}
+
+.mockHeading strong {
+  font-size: 1.1rem;
+  letter-spacing: -0.03em;
+}
+
+.mockHeading span {
+  text-align: right;
+}
+
+.tableScroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.directory {
+  width: 100%;
+  min-width: 370px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.85rem;
+}
+
+.directory th,
+.directory td {
+  padding: 1rem;
+  border-right: var(--marketing-border);
+  border-bottom: var(--marketing-border);
+}
+
+.directory th:last-child,
+.directory td:last-child {
+  border-right: 0;
+}
+
+.directory th {
+  color: var(--marketing-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.directory small {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--marketing-muted);
+}
+
+.mockFooter {
+  padding: 1rem 1.5rem;
+  color: var(--marketing-muted);
+}
+
+.schedule {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.schedule div {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 1.5rem 0.7rem;
+  border-right: var(--marketing-border);
+  border-bottom: var(--marketing-border);
+  text-align: center;
+}
+
+.schedule div:last-child {
+  border-right: 0;
+}
+
+.schedule span {
+  color: var(--marketing-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.schedule strong {
+  font-size: clamp(0.7rem, 1.2vw, 0.95rem);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.leaveRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem;
+  border-bottom: var(--marketing-border);
+}
+
+.leaveRow div {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.leaveRow strong,
+.leaveRow > span {
+  font-size: 0.85rem;
+}
+
+.leaveRow > span {
+  color: var(--marketing-muted);
+  text-align: right;
+}
+
+.payFlow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  min-height: 180px;
+  border-bottom: var(--marketing-border);
+}
+
+.payFlow > div:not(.flowLine) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1.5rem;
+}
+
+.payFlow strong {
+  font-size: 1.1rem;
+  letter-spacing: -0.03em;
+}
+
+.payFlow span {
+  color: var(--marketing-muted);
+  font-size: 0.8rem;
+}
+
+.flowLine {
+  background: var(--marketing-line);
+}
+
+.note {
+  margin-top: 1.25rem;
+  color: var(--marketing-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+@keyframes appear {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 850px) {
+  .panel {
+    grid-template-columns: 1fr;
+  }
+  .copy {
+    border-right: 0;
+    border-bottom: var(--marketing-border-strong);
+  }
+}
+
+@media (max-width: 500px) {
+  .tab {
+    min-height: 65px;
+    font-size: 1rem;
+  }
+  .tab span {
+    display: none;
+  }
+  .mockHeading {
+    padding-inline: 1rem;
+  }
+  .schedule {
+    grid-template-columns: 1fr;
+  }
+  .schedule div {
+    grid-template-columns: 2.5rem 1fr;
+    align-items: center;
+    border-right: 0;
+    padding: 0.7rem 1rem;
+    text-align: left;
+  }
+  .leaveRow {
+    flex-direction: column;
+    padding: 1rem;
+  }
+  .leaveRow > span {
+    text-align: left;
+  }
+  .payFlow > div:not(.flowLine) {
+    padding: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+  .mockup {
+    animation: none;
+  }
+}

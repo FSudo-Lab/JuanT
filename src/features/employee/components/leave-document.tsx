@@ -11,7 +11,7 @@ import { LeaveDocumentView } from './leave-document-view'
 
 export function LeaveDocument({ organizationId, request }: {
   organizationId: string
-  request: Pick<EmployeeRequest, 'id' | 'status' | 'has_leave_document'>
+  request: Pick<EmployeeRequest, 'id' | 'status' | 'has_leave_document' | 'leave_document_requested_at'>
 }) {
   const [open, setOpen] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -25,6 +25,9 @@ export function LeaveDocument({ organizationId, request }: {
   }
 
   return <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    {!attached && request.leave_document_requested_at && <p className="w-full text-sm font-semibold text-[#9a3412]" role="status">
+      HR requested a supporting document for this leave request. Add it to continue approval.
+    </p>}
     {attached && <LeaveDocumentView organizationId={organizationId} requestId={request.id} triggerRef={trigger}
       onReplace={request.status === 'Pending' ? () => setOpen(true) : undefined} />}
     {!attached && request.has_leave_document === null && <span className="text-[#111111]/65">Document unavailable</span>}

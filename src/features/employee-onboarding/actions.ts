@@ -2,7 +2,8 @@
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
-import { createTransport } from 'nodemailer'
+import { describeEmailFailure, isEmailConfigured, sendEmail } from '@/lib/email/send'
+import { employeeInvitationEmail } from '@/lib/email/templates'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 
@@ -18,9 +19,7 @@ export async function issueEmployeeInvitation(
   organizationId: string, employeeId: string | null, _previous: Message | null, form: FormData,
 ): Promise<Message> {
   const appUrl = process.env.JUANT_APP_URL
-  const sender = process.env.GMAIL_SMTP_USER?.trim()
-  const password = process.env.GMAIL_SMTP_APP_PASSWORD?.replace(/\s/g, '')
-  if (!sender || password?.length !== 16 || !appUrl || !URL.canParse('/employee-signup', appUrl)) {
+  if (!isEmailConfigured() || !appUrl || !URL.canParse('/employee-signup', appUrl)) {
     return { success: false, message: 'Invitation email is unavailable. Ask your administrator to check the mail setup.' }
   }
   const link = new URL('/employee-signup', appUrl)
@@ -59,20 +58,12 @@ export async function issueEmployeeInvitation(
 
   revalidatePath('/account/workspaces/' + organizationId + '/hr/employee-management')
   link.hash = new URLSearchParams({ token }).toString()
-  try {
-    await createTransport({
-      host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: sender, pass: password },
-      connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000,
-    }).sendMail({
-      from: { name: 'JuanT', address: sender },
-      to: email,
-      subject: 'Activate your JuanT employee account',
-      text: 'Open this link to activate your JuanT employee account:\n\n' + link.href +
-        '\n\nThis invitation expires in 48 hours. Contact HR if you need another invitation.',
-    })
-    return { success: true, message: 'Invitation sent to ' + email + '.' }
-  } catch {
-    return { success: false, message: 'The invitation was saved, but email delivery could not be confirmed. Use Resend invitation in the roster.' }
+  const delivery = await sendEmail({ to: email, ...employeeInvitationEmail({ email, link: link.href }) })
+  if (delivery.status === 'sent') return { success: true, message: 'Invitation sent to ' + email + '.' }
+  return {
+    success: false,
+    message: 'The invitation was saved, but the email was not sent. ' + describeEmailFailure(delivery.status) +
+      ' Use Resend invitation in the roster to try again.',
   }
 }
 

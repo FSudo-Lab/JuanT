@@ -5,6 +5,7 @@ import { getAccountAccess } from '@/lib/supabase/workspaces'
 import { claimDemoResultEmail, finishDemoResultEmail, markDemoNotificationsRead, reviewDemoRequest } from '@/lib/supabase/demo-booking'
 import { uuidPattern } from '@/features/employee/lib/request-contract'
 import { readDemoDecision } from './lib/demo-request-review'
+import { describeEmailFailure } from '@/lib/email/send'
 import { sendDemoResultEmail } from './lib/demo-result-email'
 
 const queuePath = '/account/system-admin/demo-requests'
@@ -15,14 +16,13 @@ async function deliverDemoResult(id: string) {
     if (!result) return 'Email is already sent or another attempt is in progress. Check the delivery status.'
     const delivery = await sendDemoResultEmail(result)
     if (!await finishDemoResultEmail(id, result.claim_id, delivery === 'sent')) {
-      return 'Email delivery could not be confirmed. Check the sender inbox before retrying.'
+      return 'Email delivery could not be confirmed. Check the sent log in the email provider before retrying.'
     }
     if (delivery === 'sent') return 'The email provider accepted the client notification.'
-    if (delivery === 'unconfigured') return 'Email setup is incomplete. Configure the Gmail SMTP sender and retry.'
     if (delivery === 'invalid_recipient') return 'The request has an invalid email address. Verify the client address.'
-    return 'The send could not be confirmed. Check the sender inbox before retrying.'
+    return describeEmailFailure(delivery)
   } catch {
-    return 'Email delivery could not be confirmed. Check the sender inbox before retrying.'
+    return 'Email delivery could not be confirmed. Check the sent log in the email provider before retrying.'
   }
 }
 
