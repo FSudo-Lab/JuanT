@@ -75,3 +75,22 @@ test('a declined demo without a booking link has no button', () => {
   assert.doesNotMatch(email.html, /Book another time/)
   assert.match(email.html, /Fully booked|Booked/)
 })
+
+test('notificationEmail renders subject, message, optional link, and escapes HTML', () => {
+  const withLink = templates.notificationEmail({
+    title: 'Leave request approved',
+    message: 'HR approved your <Vacation> & sick leave.',
+    link: 'https://app.juant.test/account/workspaces/1/employee/leave',
+  })
+  assert.equal(withLink.subject, 'Leave request approved')
+  assert.ok(withLink.html.includes('href="https://app.juant.test/account/workspaces/1/employee/leave"'))
+  assert.ok(withLink.html.includes('&lt;Vacation&gt; &amp; sick leave.'))
+  assert.ok(withLink.text.includes('https://app.juant.test/account/workspaces/1/employee/leave'))
+
+  const withoutLink = templates.notificationEmail({
+    title: 'Policy update',
+    message: 'Review the updated policy.',
+    link: null,
+  })
+  assert.doesNotMatch(withoutLink.html, /Open in JuanT/)
+})

@@ -9,6 +9,7 @@ import { AskJuanChat } from '@/features/employee/components/ask-juan-chat'
 import { ACCESS_EVENT, CARD_VIEW_EVENT, demoAccountByRole, navKey, powerAccessId, powerNavigationFor, readAccess, readCardViewPreference, readPowerUsers } from '@/lib/config/access'
 import { DEMO_HR_ACCOUNT, SYSTEMS_EVENT, defaultSystemConfig, isSectionEnabled, systemConfigFor, type SystemConfig } from '@/lib/config/systems'
 import { employeeNavigation, hrNavigation, systemAdminNavigation, type NavGroup, type Role } from '@/lib/config/navigation'
+import { NOTIFICATIONS_READ_EVENT } from '@/features/employee/components/notifications-read-sync'
 import { teamRoster } from '@/lib/demo/team-roster'
 import { getWorkspaceGuideSteps, WorkspaceGuide, type GuideStep } from './workspace-guide'
 
@@ -197,22 +198,49 @@ export function Sidebar({ role }: { role: Role }) {
   return <WorkspaceSidebar role={role} navigation={navigation} accountLabel={accountLabel} onLogout={handleLogout} />
 }
 
-export function AccountDashboardSidebar({ role, dashboardHref, accountId, accountLabel, canSwitch, logoutAction }: {
+export function AccountDashboardSidebar({ role, dashboardHref, accountId, accountLabel, organizationId, unreadNotifications, canSwitch, logoutAction }: {
   role: Role
   dashboardHref: string
   accountId: string
   accountLabel: string
+  organizationId?: string
+  unreadNotifications?: number
   canSwitch: boolean
   logoutAction: () => Promise<void>
 }) {
+  const [clearedOrg, setClearedOrg] = useState<string | null>(null)
+  useEffect(() => {
+    setClearedOrg(null)
+  }, [organizationId, unreadNotifications])
+
+  useEffect(() => {
+    if (role !== 'employee' || !organizationId) return
+    const onRead = (event: Event) => {
+      const detail = (event as CustomEvent<{ organizationId?: string }>).detail
+      if (!detail?.organizationId || detail.organizationId === organizationId) {
+        setClearedOrg(organizationId)
+      }
+    }
+    window.addEventListener(NOTIFICATIONS_READ_EVENT, onRead)
+    return () => window.removeEventListener(NOTIFICATIONS_READ_EVENT, onRead)
+  }, [role, organizationId])
+
+  const activeUnread = clearedOrg === organizationId ? 0 : (unreadNotifications ?? 0)
+  const notificationsBadge = role === 'employee' && activeUnread > 0
+    ? (activeUnread > 99 ? '99+' : String(activeUnread))
+    : undefined
+
   const baseNavigation = role === 'hr' ? hrNavigation : role === 'system-admin' ? systemAdminNavigation : employeeNavigation
   const navigation = baseNavigation.map((group) => ({
     ...group,
-    items: group.items.map((item) => ({
-      ...item,
-      href: item.href.replace(`/demo/dashboard/${role}`, dashboardHref),
-      badge: undefined,
-    })),
+    items: group.items.map((item) => {
+      const href = item.href.replace(`/demo/dashboard/${role}`, dashboardHref)
+      return {
+        ...item,
+        href,
+        badge: role === 'employee' && item.href.endsWith('/notifications') ? notificationsBadge : undefined,
+      }
+    }),
   }))
   if (canSwitch) navigation.push({ heading: 'Account', items: [{ label: 'Switch workspace', href: '/account', icon: UserRound, badge: undefined }] })
   const steps = getWorkspaceGuideSteps(role, dashboardHref, navigation.flatMap(({ items }) => items))

@@ -2,7 +2,12 @@ import Link from 'next/link'
 import { PageIntro, Panel, StatGrid } from '@/components/dashboard/primitives'
 import { ApprovalQueueTable } from './approval-queue-table'
 import type { RequestType } from '@/features/employee/lib/request-contract'
-import { getRequestApprovalQueue, getRequestPendingCounts } from '@/lib/supabase/employee-requests'
+import {
+  getRequestApprovalQueue,
+  getRequestPendingCounts,
+  isApprovalQueueStatus,
+  type ApprovalQueueStatus,
+} from '@/lib/supabase/employee-requests'
 
 const categories: { id: string; label: string; type?: RequestType }[] = [
   { id: 'all', label: 'All requests' },
@@ -12,14 +17,21 @@ const categories: { id: string; label: string; type?: RequestType }[] = [
   { id: 'schedule_change', label: 'Schedule Changes', type: 'schedule_change' },
   { id: 'reimbursement', label: 'Reimbursements', type: 'reimbursement' },
 ]
-export async function RequestApprovals({ organizationId, tab, page }: { organizationId: string; tab?: string | string[]; page: number }) {
+export async function RequestApprovals({ organizationId, tab, status, page }: { organizationId: string; tab?: string | string[]; status?: string; page: number }) {
   const active = categories.find(category => category.id === tab) ?? categories[0]
+  const activeStatus: ApprovalQueueStatus = isApprovalQueueStatus(status) ? status : 'All'
   const [result, pending] = await Promise.all([
-    getRequestApprovalQueue(organizationId, page, active.type),
+    getRequestApprovalQueue(organizationId, page, active.type, activeStatus),
     getRequestPendingCounts(organizationId),
   ])
   const base = `/account/workspaces/${organizationId}/hr/approval-center`
-  const pageLink = (n: number) => `${base}?tab=${active.id}&page=${n}`
+  const pageLink = (n: number) => `${base}?tab=${active.id}${activeStatus === 'All' ? '' : `&status=${activeStatus}`}&page=${n}`
+  const statusLinks: Record<ApprovalQueueStatus, string> = {
+    All: `${base}?tab=${active.id}`,
+    Pending: `${base}?tab=${active.id}&status=Pending`,
+    Approved: `${base}?tab=${active.id}&status=Approved`,
+    Declined: `${base}?tab=${active.id}&status=Declined`,
+  }
   const overtime = active.id === 'overtime'
   const counts = new Map(await Promise.all(categories.map(async category => {
       if (pending?.[category.id] !== undefined) return [category.id, String(pending[category.id])] as const
@@ -51,29 +63,39 @@ export async function RequestApprovals({ organizationId, tab, page }: { organiza
       ? 'Review overtime filings before payroll cutoff.'
       : 'Review requests from team members in this workspace.'}</p>
     <StatGrid label={`${active.label} summary`} stats={summary} />
-    <RequestQueue key={active.id} organizationId={organizationId} page={page} result={result} pageLink={pageLink}
+    <RequestQueue key={`${active.id}:${activeStatus}`} organizationId={organizationId} page={page} status={activeStatus} result={result} pageLink={pageLink} statusLinks={statusLinks}
       title={overtime ? 'Overtime filings' : 'Request queue'} overtime={overtime} />
   </>
 }
 
-export async function ReimbursementRequests({ organizationId, page }: { organizationId: string; page: number }) {
-  const result = await getRequestApprovalQueue(organizationId, page, 'reimbursement')
-  const pageLink = (n: number) => `/account/workspaces/${organizationId}/hr/loans-reimbursements?page=${n}`
-  return <RequestQueue organizationId={organizationId} page={page} result={result} pageLink={pageLink}
+export async function ReimbursementRequests({ organizationId, status, page }: { organizationId: string; status?: string; page: number }) {
+  const activeStatus: ApprovalQueueStatus = isApprovalQueueStatus(status) ? status : 'All'
+  const result = await getRequestApprovalQueue(organizationId, page, 'reimbursement', activeStatus)
+  const base = `/account/workspaces/${organizationId}/hr/loans-reimbursements`
+  const pageLink = (n: number) => `${base}?${activeStatus === 'All' ? '' : `status=${activeStatus}&`}page=${n}`
+  const statusLinks: Record<ApprovalQueueStatus, string> = {
+    All: base,
+    Pending: `${base}?status=Pending`,
+    Approved: `${base}?status=Approved`,
+    Declined: `${base}?status=Declined`,
+  }
+  return <RequestQueue organizationId={organizationId} page={page} status={activeStatus} result={result} pageLink={pageLink} statusLinks={statusLinks}
     title="Reimbursement requests" overtime={false} />
 }
 
-function RequestQueue({ organizationId, page, result, pageLink, title, overtime }: {
+function RequestQueue({ organizationId, page, status, result, pageLink, statusLinks, title, overtime }: {
   organizationId: string
   page: number
+  status: ApprovalQueueStatus
   result: Awaited<ReturnType<typeof getRequestApprovalQueue>>
   pageLink: (page: number) => string
+  statusLinks: Record<ApprovalQueueStatus, string>
   title: string
   overtime: boolean
 }) {
   return <Panel title={title} description="Pending requests first, oldest first within each group.">
       {result === null ? <div className="p-5"><p role="alert">Could not load team requests.</p><Link className="inline-flex min-h-11 items-center underline" href={pageLink(page)}>Retry loading requests</Link></div> : <>
-        <ApprovalQueueTable key={page} rows={result.rows} overtime={overtime} organizationId={organizationId} />
+        <ApprovalQueueTable key={`${status}:${page}`} rows={result.rows} status={status} statusCounts={result.statusCounts} statusLinks={statusLinks} overtime={overtime} organizationId={organizationId} />
         {(page > 1 || result.hasNext) && <nav aria-label="Approval queue pages" className="flex items-center justify-between gap-2 border-t border-[#111111]/15 px-4 py-3 text-sm @3xl:p-5">
           {page > 1 ? <Link className="inline-flex min-h-11 items-center underline" href={pageLink(page - 1)}>Previous</Link> : <span />}
           <span>Page {page}</span>

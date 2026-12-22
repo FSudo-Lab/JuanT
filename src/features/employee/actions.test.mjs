@@ -96,6 +96,12 @@ test('Next multipart empty file placeholder allows optional leave submission', a
   assert.equal(optional.uploads.length, 0)
   assert.equal(optional.calls[0].name, 'submit_leave_request')
 
+  const nextUndefinedPlaceholder = new File([], 'undefined', { type: 'application/octet-stream' })
+  const optionalUndefined = setup()
+  assert.equal((await invoke(form({ supporting_document: nextUndefinedPlaceholder }))).id, id)
+  assert.equal(optionalUndefined.uploads.length, 0)
+  assert.equal(optionalUndefined.calls[0].name, 'submit_leave_request')
+
   const required = setup({ rpcError: { code: 'P0043' } })
   assert.ok((await invoke(form({ supporting_document: placeholder }))).errors.supporting_document)
   assert.equal(required.calls[0].name, 'submit_leave_request')

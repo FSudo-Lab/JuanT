@@ -6,6 +6,7 @@ import { DashboardCards, DashboardMetrics } from '@/components/dashboard/dashboa
 import { AccountDashboardSidebar } from '@/components/dashboard/sidebar'
 import { signOut } from '@/features/auth/actions'
 import { workspaceRoleLabels } from '@/lib/config/roles'
+import { getUnreadNotificationCount } from '@/lib/supabase/notifications'
 import type { ReactNode } from 'react'
 
 const pending = 'Live data is not available yet.'
@@ -37,7 +38,7 @@ const roleDetails = {
   },
 }
 
-export function RoleDashboard({ role, accountId, email, organizationId, canSwitch, summary, children }: {
+export async function RoleDashboard({ role, accountId, email, organizationId, canSwitch, summary, children }: {
   role: keyof typeof roleDetails
   accountId: string
   email?: string
@@ -49,10 +50,22 @@ export function RoleDashboard({ role, accountId, email, organizationId, canSwitc
   const { title, description, metrics, cards } = roleDetails[role]
   const label = workspaceRoleLabels[role]
   const dashboardHref = role === 'system-admin' ? '/account/system-admin' : `/account/workspaces/${organizationId}/${role}`
+  const unreadNotifications = role === 'employee' && organizationId
+    ? (await getUnreadNotificationCount(organizationId, accountId)) ?? 0
+    : undefined
 
   return (
     <DashboardFrame navigation={
-      <AccountDashboardSidebar role={role} dashboardHref={dashboardHref} accountId={accountId} accountLabel={email ?? label} canSwitch={canSwitch} logoutAction={signOut} />
+      <AccountDashboardSidebar
+        role={role}
+        dashboardHref={dashboardHref}
+        accountId={accountId}
+        accountLabel={email ?? label}
+        organizationId={organizationId}
+        unreadNotifications={unreadNotifications}
+        canSwitch={canSwitch}
+        logoutAction={signOut}
+      />
     }>
       {children ?? <>
         <DashboardHeading eyebrow={`Dashboard / ${label}`} title={title} description={description} />
