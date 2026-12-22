@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { ReceiptContentType } from '../lib/reimbursement-receipt'
+import type { RequestAttachmentContentType } from '@/lib/files/file-types'
 
-export type SelectedDocument = { file: File; contentType: ReceiptContentType }
+export type SelectedDocument = { file: File; contentType: RequestAttachmentContentType }
 
 export function SelectedDocumentPreview({ selection }: { selection: SelectedDocument }) {
   const { file, contentType } = selection

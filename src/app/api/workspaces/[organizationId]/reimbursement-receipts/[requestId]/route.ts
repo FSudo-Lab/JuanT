@@ -1,4 +1,4 @@
-import { downloadRequestAttachment } from '@/lib/supabase/request-attachments'
+import { downloadRequestAttachment } from '@/lib/supabase/file-storage'
 
 export async function GET(_request: Request, { params }: {
   params: Promise<{ organizationId: string; requestId: string }>

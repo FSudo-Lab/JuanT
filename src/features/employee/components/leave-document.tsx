@@ -1,10 +1,10 @@
-﻿'use client'
+'use client'
 
 import { useActionState, useEffect, useId, useRef, useState } from 'react'
 import { FileText, Paperclip, X } from 'lucide-react'
 import type { EmployeeRequest } from '@/lib/supabase/employee-requests'
 import { updateLeaveDocument } from '../actions'
-import { readReceiptFile, receiptAccept } from '../lib/reimbursement-receipt'
+import { readUploadFile, requestAttachmentAccept } from '@/lib/files/file-types'
 import type { RequestState } from '../lib/request-contract'
 import { SelectedDocumentPreview, type SelectedDocument } from './selected-document-preview'
 import { LeaveDocumentView } from './leave-document-view'
@@ -79,10 +79,10 @@ function LeaveDocumentDialog({ organizationId, requestId, title, close, onSave }
     </header>
     <form action={action} onReset={event => event.preventDefault()}>
       <div className="space-y-3 p-5">
-        <input ref={input} type="file" name="supporting_document" accept={receiptAccept} hidden disabled={pending}
+        <input ref={input} type="file" name="supporting_document" accept={requestAttachmentAccept} hidden disabled={pending}
           onChange={event => {
             const file = event.currentTarget.files?.[0]
-            const result = file ? readReceiptFile(file, 'document') : null
+            const result = file ? readUploadFile(file, 'requestAttachment', 'document') : null
             setFileName(file?.name ?? '')
             setFileError(result && 'error' in result ? result.error : '')
             setSelection(result && 'file' in result ? result : null)

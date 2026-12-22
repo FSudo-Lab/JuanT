@@ -5,7 +5,7 @@ import { ArrowUpRight, CalendarDays, ChevronDown, Clock3, Plus, X } from 'lucide
 import { Panel } from '@/components/dashboard/primitives'
 import { countLeaveDays, leaveDocumentRule, type PolicySnapshot } from '@/features/hr/lib/policy-contract'
 import { submitRequest } from '@/features/employee/actions'
-import { readReceiptFile, receiptAccept } from '../lib/reimbursement-receipt'
+import { readUploadFile, requestAttachmentAccept } from '@/lib/files/file-types'
 import { SelectedDocumentPreview, type SelectedDocument } from './selected-document-preview'
 import { assignedShiftOn, formatWorkspaceDate, nextWorkspaceDate, proposedShiftMinimums, shiftHours, type WorkspaceShift } from '@/features/workspace/lib/workspace-calendar'
 import { formatReimbursementMinimum, requestForms, type ReimbursementCurrency, type ReimbursementMinimums, type RequestField, type RequestState, type RequestType } from '../lib/request-contract'
@@ -152,12 +152,12 @@ function RequestForm({ type, submissionId, organizationId, leavePolicy, currentS
           </div>)}
           {(type === 'reimbursement' || type === 'leave') && <div className="min-w-0 sm:col-span-full">
             <label htmlFor={type === 'leave' ? 'supporting_document' : 'receipt'} className="text-sm font-semibold">{type === 'leave' ? `Supporting Documents${documentRequired ? ' *' : ' (optional)'}` : 'Supporting receipt *'}</label>
-            <input id={type === 'leave' ? 'supporting_document' : 'receipt'} name={type === 'leave' ? 'supporting_document' : 'receipt'} type="file" accept={receiptAccept} required={type === 'reimbursement' || documentRequired}
+            <input id={type === 'leave' ? 'supporting_document' : 'receipt'} name={type === 'leave' ? 'supporting_document' : 'receipt'} type="file" accept={requestAttachmentAccept} required={type === 'reimbursement' || documentRequired}
               aria-invalid={Boolean(receiptFeedback)} aria-describedby={'receipt-help' + (receiptFeedback ? ' receipt-error' : '')}
               className={controlClass}
               onChange={event => {
                 const file = event.currentTarget.files?.[0] ?? null
-                const result = file ? readReceiptFile(file, type === 'leave' ? 'document' : 'receipt') : null
+                const result = file ? readUploadFile(file, 'requestAttachment', type === 'leave' ? 'document' : 'receipt') : null
                 const error = result && 'error' in result ? result.error : ''
                 event.currentTarget.setCustomValidity(error)
                 setReceiptError(error)

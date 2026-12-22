@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { nextWorkspaceDate } from '@/features/workspace/lib/workspace-calendar'
-import { uploadRequestAttachment } from '@/lib/supabase/request-attachments'
-import { readReceiptFile } from './lib/reimbursement-receipt'
+import { uploadRequestAttachment } from '@/lib/supabase/file-storage'
+import { readUploadFile } from '@/lib/files/file-types'
 import { formatReimbursementMinimum, isRequestType, reimbursementCurrencyCodes, uuidPattern, validateRequest, type ReimbursementCurrency, type RequestState } from './lib/request-contract'
 
 const leaveAdvanceError = 'Choose tomorrow or a later start date (Philippine time).'
@@ -12,7 +12,7 @@ const leaveAdvanceError = 'Choose tomorrow or a later start date (Philippine tim
 export async function submitRequest(organizationId: string, type: string, previous: RequestState, form: FormData): Promise<RequestState> {
   if (!uuidPattern.test(organizationId) || !isRequestType(type)) return { message: 'Invalid request.' }
   const { details, errors } = validateRequest(type, form)
-  const receipt = type === 'reimbursement' ? readReceiptFile(form.get('receipt')) : null
+  const receipt = type === 'reimbursement' ? readUploadFile(form.get('receipt'), 'requestAttachment', 'receipt') : null
   if (receipt && 'error' in receipt) errors.receipt = receipt.error
   const documentValue = type === 'leave' ? form.get('supporting_document') : null
   // Next's multipart parser represents an unselected file input as a zero-byte placeholder
@@ -23,7 +23,7 @@ export async function submitRequest(organizationId: string, type: string, previo
     (!documentValue.name || documentValue.name === 'blob' || documentValue.name === 'undefined') &&
     (!documentValue.type || documentValue.type === 'application/octet-stream')
   )
-  const document = noDocument ? null : readReceiptFile(documentValue, 'document')
+  const document = noDocument ? null : readUploadFile(documentValue, 'requestAttachment', 'document')
   if (document && 'error' in document) errors.supporting_document = document.error
   if (type === 'leave' && typeof details.start_date === 'string' && !errors.start_date && details.start_date < nextWorkspaceDate()) {
     errors.start_date = leaveAdvanceError
@@ -124,7 +124,7 @@ export async function submitRequest(organizationId: string, type: string, previo
 
 export async function updateLeaveDocument(organizationId: string, requestId: string, _previous: RequestState, form: FormData): Promise<RequestState> {
   if (!uuidPattern.test(organizationId) || !uuidPattern.test(requestId)) return { message: 'Invalid request.' }
-  const document = readReceiptFile(form.get('supporting_document'), 'document')
+  const document = readUploadFile(form.get('supporting_document'), 'requestAttachment', 'document')
   if ('error' in document) return { message: document.error }
 
   try {
