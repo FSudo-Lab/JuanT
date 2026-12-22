@@ -96,6 +96,38 @@ Local environment files are ignored by Git. Add project-specific variables to `.
 
 Do not commit secrets, API keys, database credentials, or production tokens.
 
+### Email delivery (Brevo or Resend)
+
+JuanT sends system-generated email (HR admin invitations, employee invitations and demo request results) through one transactional email provider. [Brevo](https://www.brevo.com) is used while there is no company domain, because it can send from a single verified sender address. [Resend](https://resend.com) is supported for when a domain is verified. Supabase Auth sends password reset email through the same provider's SMTP service.
+
+```dotenv
+EMAIL_PROVIDER=brevo                                   # optional: brevo or resend; otherwise chosen by which key is set
+BREVO_API_KEY=xkeysib-...                              # Brevo > SMTP & API > API Keys
+RESEND_API_KEY=re_...                                  # only when using Resend
+EMAIL_FROM=JuanT <sender@example.com>                  # Brevo: a verified sender. Resend: an address on a verified domain
+EMAIL_ALLOWED_RECIPIENTS=you@example.com,qa@example.com # optional: only these addresses receive mail
+JUANT_APP_URL=http://localhost:3000
+```
+
+**Brevo**
+
+1. Under **Senders, Domains & Dedicated IPs > Senders**, add the sender address and confirm the verification email Brevo sends to it.
+2. Under **SMTP & API > API Keys**, create an API key. Store it only in `.env.local` and the deployment's environment settings, never in the repository.
+3. If Brevo blocks requests from new IP addresses (**Security > Authorised IPs**), allow the development machine's and the deployment's IP addresses, or turn off the IP restriction for API keys.
+4. For password reset email, open Supabase **Authentication > Emails > SMTP Settings**, enable custom SMTP and enter host `smtp-relay.brevo.com`, port `587`, the SMTP login and SMTP key from Brevo's **SMTP** tab (not the API key), and the same sender address and name as `EMAIL_FROM`.
+
+Brevo's free plan sends up to 300 emails a day. Email sent from a free mailbox such as Gmail is more likely to land in spam; a verified company domain fixes this.
+
+**Resend**
+
+1. Add the approved sender domain under **Domains**, publish the DNS records it shows and wait until the domain is **Verified**.
+2. Create an API key with **Sending access** limited to that domain and set `EMAIL_PROVIDER=resend`.
+3. For password reset email, use Supabase custom SMTP with host `smtp.resend.com`, port `465`, username `resend` and the Resend API key as the password.
+
+Set `EMAIL_ALLOWED_RECIPIENTS` in development and staging so test runs only reach authorized test recipients. Leave it unset in production.
+
+When the provider cannot deliver, the action shows why (setup missing, recipient not authorized, sender rejected, or provider unavailable) and the invitation or demo decision is kept so it can be sent again. Rate limits are retried once. Resend also retries provider errors and timeouts once with the same idempotency key; Brevo has no idempotency key, so those are not retried, to avoid duplicates. Server logs record only the provider's error code and message, not recipients or content.
+
 ## Current Prototype Limitations
 
 - Authentication is simulated with demo credentials.
