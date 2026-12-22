@@ -1,0 +1,447 @@
+.why.why,
+.cta.cta {
+  padding: 0;
+  scroll-margin-top: 76px;
+}
+
+.why.why {
+  --marketing-accent: #d8f46b;
+  --marketing-preview-accent: #ffb08f;
+  background: #111111;
+  color: #f6f6f3;
+}
+
+.whyGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+
+.whyIntro {
+  min-width: 0;
+  padding: clamp(3rem, 6vw, 6rem) clamp(1.5rem, 4vw, 4rem);
+  border-right: 1px solid rgb(246 246 243 / 22%);
+}
+
+.whyIntro h2 {
+  max-width: 34rem;
+  margin-top: clamp(3rem, 7vw, 7rem);
+  font-size: clamp(3.5rem, 6.5vw, 6rem);
+  font-weight: 650;
+  line-height: 0.94;
+  letter-spacing: -0.055em;
+}
+
+.whyIntro h2 span {
+  color: var(--marketing-accent);
+}
+
+.whyDetails {
+  min-width: 0;
+}
+
+.benefits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.benefits article {
+  min-width: 0;
+  min-height: 275px;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border-bottom: 1px solid rgb(246 246 243 / 22%);
+}
+
+.benefits article:first-child {
+  border-right: 1px solid rgb(246 246 243 / 22%);
+}
+
+.benefits svg {
+  width: 24px;
+  height: 24px;
+  color: var(--marketing-accent);
+}
+
+.benefits article:nth-child(2) svg {
+  color: var(--marketing-preview-accent);
+}
+
+.benefits h3 {
+  margin-top: 4rem;
+  font-size: 1.3rem;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.benefits p {
+  max-width: 19rem;
+  margin-top: 0.75rem;
+  color: rgb(246 246 243 / 75%);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.rolePreview {
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.previewHeading,
+.roleLabel,
+.footerLinks > span {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: var(--marketing-type-label);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.previewHeading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  color: var(--marketing-preview-accent);
+}
+
+.roleGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid rgb(246 246 243 / 40%);
+  border-left: 1px solid rgb(246 246 243 / 40%);
+}
+
+.roleGrid > div {
+  min-width: 0;
+  padding: 1rem;
+  border-right: 1px solid rgb(246 246 243 / 40%);
+  border-bottom: 1px solid rgb(246 246 243 / 40%);
+}
+
+.roleLabel {
+  display: block;
+  margin-bottom: 1rem;
+  color: var(--marketing-preview-accent);
+}
+
+.roleGrid p {
+  margin-top: 0.5rem;
+  padding-block: 0.55rem;
+  border-bottom: 1px solid rgb(246 246 243 / 22%);
+  font-size: 0.82rem;
+}
+
+.cta.cta {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(3rem, 6vw, 6rem) clamp(20px, 4vw, 48px);
+  background-color: #3159ff;
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 9%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 9%) 1px, transparent 1px);
+  background-size: 48px 48px;
+  color: #ffffff;
+}
+
+.ctaWatermark {
+  position: absolute;
+  right: -0.03em;
+  bottom: -0.27em;
+  color: transparent;
+  font-size: clamp(8rem, 20vw, 20rem);
+  font-weight: 800;
+  letter-spacing: -0.075em;
+  line-height: 1;
+  pointer-events: none;
+  white-space: nowrap;
+  -webkit-text-stroke: 1px rgb(255 255 255 / 14%);
+}
+
+.ctaLabel.ctaLabel {
+  color: #ffffff;
+}
+
+.ctaRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.7fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+}
+
+.ctaCopy {
+  min-width: 0;
+}
+
+.cta h2 {
+  max-width: 53rem;
+  margin-top: 2rem;
+  font-size: clamp(3rem, 6.5vw, 6rem);
+  font-weight: 650;
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+}
+
+.ctaCard {
+  position: relative;
+  width: calc(100% - 12px);
+  max-width: 26rem;
+  min-width: 0;
+  justify-self: end;
+  margin-top: 28px;
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  border: 1px solid #111111;
+  background: #ffffff;
+  box-shadow: 12px 12px 0 #111111;
+  color: #111111;
+}
+
+.ctaFolderTab {
+  position: absolute;
+  top: -28px;
+  left: -1px;
+  display: flex;
+  height: 28px;
+  align-items: center;
+  padding-inline: 0.85rem;
+  border: 1px solid #111111;
+  border-bottom: 0;
+  background: #ffffff;
+  color: #111111;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.ctaChecklist {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.ctaChecklist li {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  gap: 0.85rem;
+  border-bottom: 1px solid #c9cbd0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.ctaChecklist li:first-child {
+  border-top: 1px solid #c9cbd0;
+}
+
+.ctaCheckBox {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #111111;
+  border-radius: 0;
+}
+
+.ctaCard[data-animated='true'] .ctaCheck {
+  opacity: 0;
+  transform: scale(0.7);
+}
+
+.ctaCard[data-visible='true'] .ctaChecklist li:nth-child(1) .ctaCheck {
+  animation: ctaTick 280ms var(--marketing-motion-ease) 100ms both;
+}
+
+.ctaCard[data-visible='true'] .ctaChecklist li:nth-child(2) .ctaCheck {
+  animation: ctaTick 280ms var(--marketing-motion-ease) 360ms both;
+}
+
+.ctaCard[data-visible='true'] .ctaChecklist li:nth-child(3) .ctaCheck {
+  animation: ctaTick 280ms var(--marketing-motion-ease) 620ms both;
+}
+
+@keyframes ctaTick {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: none; }
+}
+
+.ctaActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.ctaButton.ctaButton {
+  width: 100%;
+  min-height: 52px;
+  justify-content: space-between;
+  padding-inline: 1rem;
+  border-color: #111111;
+  background: #111111;
+  color: #ffffff;
+}
+
+.ctaButton.ctaButton:hover {
+  background: #ffffff;
+  color: #111111;
+}
+
+.ctaActions > a:last-child {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
+  color: #111111;
+  font-size: 0.9rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.cta a:focus-visible,
+.footer a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.ctaCard a:focus-visible {
+  outline-color: #111111;
+}
+
+.footer {
+  width: min(100%, var(--marketing-content-width));
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 48px);
+  border-inline: var(--marketing-border);
+  border-top: var(--marketing-border);
+}
+
+.footerGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3vw, 3rem);
+  padding-block: 3rem;
+}
+
+.footerBrand a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--marketing-ink);
+  text-decoration: none;
+}
+
+.footerBrand img {
+  border-radius: 0;
+}
+
+.footerBrand strong {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.95rem;
+  letter-spacing: -0.04em;
+}
+
+.footerBrand strong span {
+  color: var(--marketing-accent);
+}
+
+.footerBrand p {
+  margin-top: 1rem;
+  color: var(--marketing-muted);
+  font-size: 0.9rem;
+}
+
+.footerLinks {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.footerLinks > span {
+  margin-bottom: 0.35rem;
+  color: var(--marketing-muted);
+}
+
+.footerLinks a {
+  color: var(--marketing-ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.footerLinks a:hover {
+  color: var(--marketing-accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.footerBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+  border-top: var(--marketing-border);
+  color: var(--marketing-muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 900px) {
+  .whyGrid {
+    grid-template-columns: 1fr;
+  }
+  .whyIntro {
+    border-right: 0;
+    border-bottom: 1px solid rgb(246 246 243 / 22%);
+  }
+  .whyIntro h2 {
+    margin-top: 3rem;
+  }
+  .ctaRow {
+    grid-template-columns: 1fr;
+  }
+  .ctaCard {
+    justify-self: start;
+  }
+  .footerGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .benefits,
+  .roleGrid,
+  .footerGrid {
+    grid-template-columns: 1fr;
+  }
+  .benefits article {
+    min-height: 0;
+  }
+  .benefits article:first-child {
+    border-right: 0;
+  }
+  .benefits h3 {
+    margin-top: 2rem;
+  }
+  .roleGrid > div + div {
+    border-top: 0;
+  }
+  .footerBottom {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctaCard[data-animated='true'] .ctaCheck {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+}

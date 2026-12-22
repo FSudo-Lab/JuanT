@@ -1,0 +1,71 @@
+.page {
+  --juant-reveal-delay: 0ms;
+  --juant-motion-short: 200ms;
+  --juant-motion-reveal: 420ms;
+  --juant-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --juant-motion-wipe-ease: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.page > section[data-juant-reveal='waiting'],
+.page > footer[data-juant-reveal='waiting'] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.page > section[data-juant-reveal='shown'],
+.page > footer[data-juant-reveal='shown'] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--juant-motion-reveal) var(--juant-motion-ease), transform var(--juant-motion-reveal) var(--juant-motion-ease);
+  transition-delay: var(--juant-reveal-delay, 0ms);
+}
+
+.page[data-juant-intro='complete'] [data-hero-part] {
+  animation: heroIn var(--juant-motion-reveal) var(--juant-motion-ease) both;
+}
+
+.page[data-juant-intro='complete'] [data-hero-part='label'] { animation-delay: 0ms; }
+.page[data-juant-intro='complete'] [data-hero-part='headline-1'] { animation-delay: 70ms; }
+.page[data-juant-intro='complete'] [data-hero-part='headline-2'] { animation-delay: 140ms; }
+.page[data-juant-intro='complete'] [data-hero-part='text'] { animation-delay: 210ms; }
+.page[data-juant-intro='complete'] [data-hero-part='buttons'] { animation-delay: 280ms; }
+.page[data-juant-intro='complete'] [data-hero-part='card'] { animation-delay: 350ms; }
+.page[data-juant-intro='complete'] [data-hero-part='trust'] { animation-delay: 390ms; }
+
+@keyframes heroIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.page a {
+  transition: opacity var(--juant-motion-short) var(--juant-motion-ease), transform var(--juant-motion-short) var(--juant-motion-ease);
+}
+
+.page a:hover {
+  opacity: 0.86;
+}
+
+.page article {
+  transition: transform var(--juant-motion-short) var(--juant-motion-ease);
+}
+
+.page article:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page > section[data-juant-reveal],
+  .page > footer[data-juant-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .page[data-juant-intro] [data-hero-part] {
+    animation: none;
+  }
+  .page a,
+  .page article {
+    transition: none;
+    transform: none;
+  }
+}

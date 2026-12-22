@@ -1,0 +1,369 @@
+.system {
+  --marketing-accent: #3159ff;
+  --marketing-accent-hover: #2447d6;
+  --marketing-ink: #111111;
+  --marketing-paper: #f6f6f3;
+  --marketing-surface: #ffffff;
+  --marketing-muted: #595b61;
+  --marketing-line: #c9cbd0;
+  --marketing-line-strong: #111111;
+  --marketing-type-label: 0.6875rem;
+  --marketing-type-body: 0.875rem;
+  --marketing-type-heading: clamp(3rem, 7vw, 7rem);
+  --marketing-space-1: 0.5rem;
+  --marketing-space-2: 1rem;
+  --marketing-space-3: 1.5rem;
+  --marketing-space-4: 2rem;
+  --marketing-space-5: 4rem;
+  --marketing-border: 1px solid var(--marketing-line);
+  --marketing-border-strong: 1px solid var(--marketing-line-strong);
+  --marketing-content-width: 1320px;
+  --marketing-motion-short: 200ms;
+  --marketing-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color: var(--marketing-ink);
+  background: var(--marketing-paper);
+}
+
+:global(.dark) .system,
+.system[data-marketing-theme='dark'] {
+  --marketing-accent: #8ea2ff;
+  --marketing-accent-hover: #b8c4ff;
+  --marketing-ink: #f6f6f3;
+  --marketing-paper: #111111;
+  --marketing-surface: #1c1c1c;
+  --marketing-muted: #b5b5b5;
+  --marketing-line: #545454;
+  --marketing-line-strong: #f6f6f3;
+}
+
+.button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--marketing-space-1);
+  padding: 0.65rem 1rem;
+  border: var(--marketing-border-strong);
+  border-radius: 0;
+  font-size: var(--marketing-type-body);
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform var(--marketing-motion-short) var(--marketing-motion-ease), opacity var(--marketing-motion-short) var(--marketing-motion-ease);
+}
+
+.primary {
+  border-color: #3159ff;
+  background: #3159ff;
+  color: #ffffff;
+}
+
+.primary:hover {
+  border-color: #2447d6;
+  background: #2447d6;
+}
+
+.button:hover {
+  transform: translateY(-2px);
+}
+
+.secondary {
+  background: transparent;
+  color: var(--marketing-ink);
+}
+
+.secondary:hover {
+  background: var(--marketing-ink);
+  color: var(--marketing-paper);
+}
+
+.button:focus-visible,
+.nav a:focus-visible,
+.menuToggle:focus-visible {
+  outline: 2px solid var(--marketing-accent);
+  outline-offset: 3px;
+}
+
+.label {
+  display: inline-block;
+  color: var(--marketing-accent);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: var(--marketing-type-label);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.section {
+  width: min(100%, var(--marketing-content-width));
+  margin-inline: auto;
+  padding: var(--marketing-space-5) var(--marketing-space-3);
+  border-inline: var(--marketing-border);
+  border-top: var(--marketing-border);
+}
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: var(--marketing-border);
+  background: var(--marketing-paper);
+}
+
+.navInner {
+  display: grid;
+  width: min(100%, var(--marketing-content-width));
+  min-height: 76px;
+  margin-inline: auto;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  border-inline: var(--marketing-border);
+  padding-inline: var(--marketing-space-3);
+}
+
+.brand {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--marketing-ink);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+
+.brandImage {
+  width: 36px;
+  height: 36px;
+  border-radius: 0;
+}
+
+.brandMark {
+  color: var(--marketing-accent);
+}
+
+.desktopLinks,
+.desktopActions {
+  display: flex;
+  align-items: center;
+  gap: var(--marketing-space-4);
+}
+
+.desktopActions {
+  justify-content: flex-end;
+  gap: var(--marketing-space-3);
+}
+
+.textLink {
+  color: var(--marketing-ink);
+  font-size: var(--marketing-type-body);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.textLink:hover {
+  color: var(--marketing-accent);
+}
+
+.menuToggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: var(--marketing-border-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--marketing-ink);
+  cursor: pointer;
+}
+
+.mobileMenu {
+  width: min(100%, var(--marketing-content-width));
+  margin-inline: auto;
+  border-inline: var(--marketing-border);
+  border-top: var(--marketing-border);
+  background: var(--marketing-surface);
+}
+
+.mobileMenu[hidden] {
+  display: none;
+}
+
+.mobileLink {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  padding-inline: var(--marketing-space-3);
+  border-bottom: var(--marketing-border);
+  color: var(--marketing-ink);
+  font-size: var(--marketing-type-body);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mobileLink:hover {
+  background: var(--marketing-paper);
+}
+
+.mobileAction {
+  padding: var(--marketing-space-2) var(--marketing-space-3);
+}
+
+.mobileAction .button {
+  width: 100%;
+}
+
+.landingNav.landingNav {
+  --landing-nav-fade: 480ms;
+  --landing-nav-ink: #ffffff;
+  --landing-nav-button: #ffffff;
+  --landing-nav-button-ink: #081a38;
+  --landing-nav-line: rgb(255 255 255 / 18%);
+  --landing-nav-menu: #081a38;
+  --landing-nav-hover: #0d2d70;
+  --landing-nav-focus: #ffffff;
+  border-bottom: 1px solid var(--landing-nav-line);
+  background: linear-gradient(110deg, #081a38 0%, #0d2d70 55%, #214dcb 100%);
+  color: var(--landing-nav-ink);
+  transition: transform 260ms var(--marketing-motion-ease), border-color var(--landing-nav-fade) var(--marketing-motion-ease);
+}
+
+.landingNav::before {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--landing-nav-fade) var(--marketing-motion-ease);
+}
+
+.landingNav.navSolid,
+.landingNav:hover,
+.landingNav:focus-within {
+  --landing-nav-ink: #111111;
+  --landing-nav-button: #3159ff;
+  --landing-nav-button-ink: #ffffff;
+  --landing-nav-line: #d9dce5;
+  --landing-nav-menu: #ffffff;
+  --landing-nav-hover: #f0f2f8;
+  --landing-nav-focus: #3159ff;
+}
+
+.landingNav.navSolid::before,
+.landingNav:hover::before,
+.landingNav:focus-within::before {
+  opacity: 1;
+}
+
+.landingNav.navHidden {
+  transform: translateY(-100%);
+}
+
+.landingNav .navInner {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 1280px);
+  border-inline: 0;
+  padding-inline: clamp(20px, 4vw, 48px);
+}
+
+.landingNav.landingNav :is(.brand, .brandMark, .textLink, .button, .menuToggle, .mobileLink) {
+  transition:
+    color var(--landing-nav-fade) var(--marketing-motion-ease),
+    background-color var(--landing-nav-fade) var(--marketing-motion-ease),
+    border-color var(--landing-nav-fade) var(--marketing-motion-ease),
+    opacity var(--marketing-motion-short) var(--marketing-motion-ease),
+    transform var(--marketing-motion-short) var(--marketing-motion-ease);
+}
+
+.landingNav .brand,
+.landingNav .brandMark,
+.landingNav .textLink {
+  color: var(--landing-nav-ink);
+}
+
+.landingNav .textLink:hover {
+  color: var(--landing-nav-ink);
+  opacity: 0.76;
+}
+
+.landingNav .desktopActions .button,
+.landingNav .mobileAction .button {
+  border-color: var(--landing-nav-button);
+  background: var(--landing-nav-button);
+  color: var(--landing-nav-button-ink);
+}
+
+.landingNav .button:hover {
+  border-color: var(--landing-nav-button);
+  background: var(--landing-nav-button);
+  color: var(--landing-nav-button-ink);
+  opacity: 0.88;
+}
+
+.landingNav .menuToggle {
+  border-color: var(--landing-nav-line);
+  color: var(--landing-nav-ink);
+}
+
+.landingNav .mobileMenu {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 1280px);
+  border: 0;
+  border-top: 1px solid var(--landing-nav-line);
+  background: var(--landing-nav-menu);
+  transition: background-color var(--landing-nav-fade) var(--marketing-motion-ease), border-color var(--landing-nav-fade) var(--marketing-motion-ease);
+}
+
+.landingNav .mobileLink {
+  border-bottom-color: var(--landing-nav-line);
+  color: var(--landing-nav-ink);
+}
+
+.landingNav .mobileLink:hover {
+  background: var(--landing-nav-hover);
+}
+
+.landingNav a:focus-visible,
+.landingNav .menuToggle:focus-visible {
+  outline-color: var(--landing-nav-focus);
+}
+
+@media (max-width: 850px) {
+  .navInner {
+    min-height: 68px;
+    grid-template-columns: 1fr auto;
+    padding-inline: var(--marketing-space-2);
+  }
+  .desktopLinks,
+  .desktopActions {
+    display: none;
+  }
+  .menuToggle {
+    display: grid;
+  }
+  .section {
+    padding: var(--marketing-space-4) var(--marketing-space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+    transform: none;
+  }
+  .landingNav.landingNav {
+    transition: none;
+  }
+  .landingNav::before,
+  .landingNav.landingNav :is(.brand, .brandMark, .textLink, .button, .menuToggle, .mobileLink),
+  .landingNav .mobileMenu {
+    transition: none;
+  }
+}
