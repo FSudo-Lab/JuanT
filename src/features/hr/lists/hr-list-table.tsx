@@ -6,16 +6,25 @@ import { Panel, StatusBadge, statusTone } from '@/components/dashboard/primitive
 import { ConfirmProvider, useConfirm } from '@/components/dashboard/confirm-dialog'
 import { ResponsiveTable, TableCellLabel } from '@/components/dashboard/responsive-table'
 import { hrListConfigs, type HrListKey, type HrListMove } from './config'
-import { displayHrListValue, movesForStatus, type FieldErrors, type HrListItem } from './contract'
+import { displayHrListValue, hrListSearchText, movesForStatus, type FieldErrors, type HrListItem } from './contract'
 import { addHrListEntry, moveHrListEntry } from './actions'
 
-type Props = { organizationId: string; listKey: HrListKey; items: HrListItem[]; truncated: boolean }
+export type HrListTableDepartment = { id: string; name: string; active: boolean }
+type Props = {
+  organizationId: string
+  listKey: HrListKey
+  items: HrListItem[]
+  truncated: boolean
+  /** All workspace departments for pages with a department field; only active ones are offered in the Add form. */
+  departments?: HrListTableDepartment[]
+  departmentsUnavailable?: boolean
+}
 
 export function HrListTable(props: Props) {
   return <ConfirmProvider><HrListTableBody {...props} /></ConfirmProvider>
 }
 
-function HrListTableBody({ organizationId, listKey, items, truncated }: Props) {
+function HrListTableBody({ organizationId, listKey, items, truncated, departments, departmentsUnavailable }: Props) {
   const config = hrListConfigs[listKey]
   const confirm = useConfirm()
   const [query, setQuery] = useState('')
@@ -34,9 +43,11 @@ function HrListTableBody({ organizationId, listKey, items, truncated }: Props) {
     return acc
   }, {}), [items])
 
+  const departmentNames = useMemo(() => new Map((departments ?? []).map((department) => [department.id, department.name])), [departments])
+  const show = (item: HrListItem, key: string) => displayHrListValue(config, key, item.fields, departmentNames)
   const needle = query.trim().toLowerCase()
   const visible = items.filter((item) => (statusFilter === 'All' || item.status === statusFilter)
-    && (!needle || config.columns.some((column) => item.fields[column.key]?.toLowerCase().includes(needle))))
+    && (!needle || hrListSearchText(config, item, departmentNames).includes(needle)))
   const firstColumn = config.columns[0]
   const nameOf = (item: HrListItem) => item.fields[firstColumn.key] || 'this record'
 
@@ -61,7 +72,7 @@ function HrListTableBody({ organizationId, listKey, items, truncated }: Props) {
       <Panel
         title={config.title}
         description={config.description}
-        action={config.add.enabled && <AddRecord organizationId={organizationId} listKey={listKey} onSaved={(text) => {
+        action={config.add.enabled && <AddRecord organizationId={organizationId} listKey={listKey} departments={departments} departmentsUnavailable={departmentsUnavailable} onSaved={(text) => {
           setStatusFilter('All')
           setFeedback({ tone: 'status', text })
         }} />}
@@ -108,9 +119,9 @@ function HrListTableBody({ organizationId, listKey, items, truncated }: Props) {
               return (
                 <tr key={item.id} role="row" aria-busy={busy}>
                   {config.columns.map((column, index) => index === 0 ? (
-                    <th key={column.key} role="rowheader" scope="row" data-wide className="px-5 py-4 font-semibold sm:px-6">{displayHrListValue(config, column.key, item.fields[column.key])}</th>
+                    <th key={column.key} role="rowheader" scope="row" data-wide className="px-5 py-4 font-semibold sm:px-6">{show(item, column.key)}</th>
                   ) : (
-                    <td key={column.key} role="cell" className="px-4 py-4 text-[#111111]/70"><TableCellLabel>{column.label}</TableCellLabel>{displayHrListValue(config, column.key, item.fields[column.key])}</td>
+                    <td key={column.key} role="cell" className="px-4 py-4 text-[#111111]/70"><TableCellLabel>{column.label}</TableCellLabel>{show(item, column.key)}</td>
                   ))}
                   <td role="cell" className="px-4 py-4"><TableCellLabel>Status</TableCellLabel><StatusBadge tone={statusTone(item.status)}>{item.status}</StatusBadge></td>
                   <td role="cell" data-wide className="px-5 py-4 sm:px-6">
@@ -144,7 +155,13 @@ function HrListTableBody({ organizationId, listKey, items, truncated }: Props) {
   )
 }
 
-function AddRecord({ organizationId, listKey, onSaved }: { organizationId: string; listKey: HrListKey; onSaved: (message: string) => void }) {
+function AddRecord({ organizationId, listKey, departments, departmentsUnavailable, onSaved }: {
+  organizationId: string
+  listKey: HrListKey
+  departments?: HrListTableDepartment[]
+  departmentsUnavailable?: boolean
+  onSaved: (message: string) => void
+}) {
   const config = hrListConfigs[listKey]
   const dialogRef = useRef<HTMLDialogElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
@@ -152,8 +169,14 @@ function AddRecord({ organizationId, listKey, onSaved }: { organizationId: strin
   const [errors, setErrors] = useState<FieldErrors>({})
   const [message, setMessage] = useState('')
   const [pending, startSave] = useTransition()
+  // Selects with an Others option reveal their text field when Others is chosen.
+  const [selected, setSelected] = useState<Record<string, string>>({})
+  const activeDepartments = useMemo(() => (departments ?? []).filter((department) => department.active)
+    .sort((a, b) => a.name.localeCompare(b.name, 'en-US', { sensitivity: 'base' })), [departments])
+  const needsDepartments = config.add.fields.some((field) => field.type === 'department')
 
   const open = () => {
+    setSelected({})
     // A new ID per opened form; retries after a failed save reuse it so nothing is added twice.
     setSubmissionId(crypto.randomUUID())
     setErrors({})
@@ -206,8 +229,13 @@ function AddRecord({ organizationId, listKey, onSaved }: { organizationId: strin
                   <label htmlFor={id} className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#111111]/60">
                     {field.label}{field.required ? ' *' : ''}
                   </label>
-                  {field.type === 'select' ? (
+                  {field.type === 'department' ? (
                     <select {...shared} defaultValue="">
+                      <option value="" disabled>{activeDepartments.length ? 'Choose…' : 'No active departments'}</option>
+                      {activeDepartments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
+                    </select>
+                  ) : field.type === 'select' ? (
+                    <select {...shared} defaultValue="" onChange={(event) => setSelected((current) => ({ ...current, [field.name]: event.target.value }))}>
                       <option value="" disabled>Choose…</option>
                       {field.options?.map((option) => <option key={option}>{option}</option>)}
                     </select>
@@ -215,9 +243,17 @@ function AddRecord({ organizationId, listKey, onSaved }: { organizationId: strin
                     <input {...shared} type={field.type ?? 'text'} maxLength={field.maxLength ?? 150} autoComplete="off" />
                   )}
                   {error && <p id={id + '-error'} className="text-xs text-[#c2410c]">{error}</p>}
+                  {field.other && selected[field.name] === field.other.value && (
+                    <OtherField listKey={listKey} other={field.other} error={errors[field.other.name]} />
+                  )}
                 </div>
               )
             })}
+            {needsDepartments && (departmentsUnavailable || activeDepartments.length === 0) && (
+              <p role="note" className="text-sm text-[#111111]/70">
+                {departmentsUnavailable ? 'Departments could not be loaded. Refresh the page to try again.' : 'Add an active department in Organization Structure first.'}
+              </p>
+            )}
             {message && <p role="alert" className="text-sm text-[#c2410c]">{message}</p>}
           </div>
           <div className="flex justify-end gap-2 border-t border-[#111111]/15 p-5">
@@ -229,5 +265,18 @@ function AddRecord({ organizationId, listKey, onSaved }: { organizationId: strin
         </form>
       </dialog>
     </>
+  )
+}
+
+function OtherField({ listKey, other, error }: { listKey: HrListKey; other: { name: string; label: string }; error?: string }) {
+  const id = listKey + '-' + other.name
+  return (
+    <div className="mt-2 flex flex-col gap-1.5">
+      <label htmlFor={id} className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#111111]/60">{other.label} *</label>
+      <input id={id} name={other.name} required maxLength={150} autoComplete="off" autoFocus aria-invalid={Boolean(error)}
+        aria-describedby={error ? id + '-error' : undefined}
+        className={'h-10 w-full border bg-white px-3 text-sm outline-none focus:border-[#3159ff] ' + (error ? 'border-[#c2410c]' : 'border-[#111111]/15')} />
+      {error && <p id={id + '-error'} className="text-xs text-[#c2410c]">{error}</p>}
+    </div>
   )
 }
