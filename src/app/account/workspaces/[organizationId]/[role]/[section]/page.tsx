@@ -17,6 +17,8 @@ import { EmployeeFilesPage } from '@/features/employee/components/employee-files
 import { ReimbursementRequests, RequestApprovals } from '@/features/hr/components/request-approvals'
 import { PolicySettingsPage } from '@/features/hr/components/policy-settings-page'
 import { ReimbursementSettings } from '@/features/hr/components/reimbursement-settings'
+import { HrListPage } from '@/features/hr/lists/hr-list-page'
+import { hrListKeyForSection } from '@/features/hr/lists/config'
 
 type WorkspaceSectionPageProps = {
   params: Promise<{ organizationId: string; role: string; section: string }>
@@ -36,6 +38,7 @@ export default async function WorkspaceSectionPage({ params, searchParams }: Wor
   const membership = memberships.find((item) => item.organizationId === organizationId && item.role === role)
   if (!membership) notFound()
   const query = await searchParams
+  const listKey = membership.role === 'hr' ? hrListKeyForSection(section) : undefined
   const page = /^\d{1,5}$/.test(query.page ?? '') ? Math.max(1, Number(query.page)) : 1
 
   return (
@@ -77,6 +80,10 @@ export default async function WorkspaceSectionPage({ params, searchParams }: Wor
       ) : membership.role === 'hr' && section === 'approval-center' ? (
         <Suspense fallback={<p role="status">Loading team requests...</p>}>
           <RequestApprovals organizationId={organizationId} tab={query.tab} page={page} />
+        </Suspense>
+      ) : listKey ? (
+        <Suspense key={section} fallback={<p role="status" className="p-5">Loading records…</p>}>
+          <HrListPage organizationId={organizationId} section={section} listKey={listKey} />
         </Suspense>
       ) : membership.role === 'hr' && section === 'hr-settings' ? (
         <Suspense fallback={<p role="status" className="p-5">Loading company policies…</p>}>
