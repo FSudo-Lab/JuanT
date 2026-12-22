@@ -14,7 +14,7 @@ export function employeeInvitationEmail({ email, link }: { email: string; link: 
         'Activate your account and choose a password to get started.',
       ],
       details: [
-        { label: 'Your work email', value: email },
+        { label: 'Sign in with', value: email },
         { label: 'Link expires', value: '48 hours after this email was sent' },
       ],
       action: { label: 'Activate my account', href: link },

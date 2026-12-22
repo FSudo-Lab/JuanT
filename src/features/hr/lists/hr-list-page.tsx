@@ -7,6 +7,7 @@ import { listDepartments } from '@/lib/supabase/departments'
 import { hrListConfigs, type HrListKey } from './config'
 import type { HrListItem } from './contract'
 import { formatDays, recruitmentInsights } from './recruitment-insights'
+import { onboardingInsights } from './onboarding-contract'
 import { HrListTable, type HrListTableDepartment } from './hr-list-table'
 
 export async function HrListPage({ organizationId, section, listKey }: { organizationId: string; section: string; listKey: HrListKey }) {
@@ -28,6 +29,7 @@ export async function HrListPage({ organizationId, section, listKey }: { organiz
         description={config.description}
       />
       {result && config.insights === 'recruitment' && <RecruitmentInsights items={result.items} />}
+      {result && config.insights === 'onboarding' && <OnboardingInsights items={result.items} />}
       {result ? (
         <HrListTable
           organizationId={organizationId}
@@ -64,5 +66,22 @@ function RecruitmentInsights({ items }: { items: HrListItem[] }) {
       ]} />
       <HrModuleChart chart={{ title: 'Pipeline', description: 'Candidates per stage', unit: 'candidates', data: insight.pipeline }} />
     </>
+  )
+}
+
+function OnboardingInsights({ items }: { items: HrListItem[] }) {
+  const insight = onboardingInsights(items, workspaceDate(), (timestamp) => workspaceDate(new Date(timestamp)))
+  const average = insight.averageDaysToComplete
+  return (
+    <StatGrid label="Onboarding summary" stats={[
+      { label: 'In onboarding', value: String(insight.inOnboarding).padStart(2, '0'), hint: 'Not started or in progress' },
+      { label: 'Completed this month', value: String(insight.completedThisMonth).padStart(2, '0') },
+      {
+        label: 'Average days to complete',
+        value: average === null ? 'No completions yet' : formatDays(average),
+        hint: insight.completedCount ? 'From entering Onboarding, ' + insight.completedCount + ' completed' : 'From entering Onboarding to Completed',
+      },
+      { label: 'New this month', value: String(insight.newThisMonth).padStart(2, '0'), hint: 'Entered Onboarding this month' },
+    ]} />
   )
 }

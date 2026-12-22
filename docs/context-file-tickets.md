@@ -1204,3 +1204,48 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - Department is saved as the department ID in the row's fields; the database does not enforce it as a foreign key. The server action checks it is an active department of the workspace when the candidate is added.
 - Stats and search cover the latest 500 candidates (the J-52 list limit).
 - Mark hired does not yet create the onboarding record; J-55 adds the hand-off from Hired candidates to Onboarding.
+
+## J-55 - Implement New Hire Onboarding from Hired Candidates
+
+- Type: New Feature. Role: HR to Employee. Page: Onboarding. Depends on J-52, J-53 (merged) and J-54 (PR #47).
+- Branch feature/J-55-Implement-New-Hire-Onboarding-from-Hired-Candidates, fast-forwarded to feature/J-54 at 4366c8b because J-54 was not yet merged into development. Intended PR base is development; the J-54 commits drop out of the J-55 diff once #47 is merged.
+
+### Behavior
+
+- Onboarding uses the J-52 table template with Add turned off. Marking a candidate Hired in Recruitment creates their Onboarding row as Not started in the same database step, keeping name, personal email, role and department; a repeated Hired change never creates a second row.
+- Each row shows only its allowed action with a confirmation: Start (Not started) and Complete (In progress). Completed rows have no action. Complete cannot be done through the generic status change.
+- Complete opens a modal for employee number, company email and work schedule (work days with Mon–Fri, Mon–Sat and All week presets, shift start and end; Mon–Fri 08:00–17:00 preselected). Employee number and company email are required; the company email must be valid and not already used in the workspace (existing invitation, staff company email or a member's account email). Errors show on the matching field. The modal explains where the invitation goes and is disabled with an explanation for older rows that have no personal email.
+- Complete creates, in one transaction: the employee record (employee number, department from Recruitment), staff details (name, role as Position, company email as the login email, personal email for reference), the weekly shifts, and the J-23 invitation. The invitation email is sent to the personal email and says to sign in with the company email; the account it creates uses the company email.
+- The new hire appears in the existing Employee Management roster as Pending activation with department, position and schedule, and the existing Resend invitation button sends to the personal email. After sign-up they appear as Active, and My Profile and My Schedule show their details, without changes to those pages.
+- The New hires table shows new hire, role, department and status, with search and a status filter with counts.
+- Summary stats from saved dates: In onboarding (Not started or In progress), Completed this month, Average days to complete (from entering Onboarding to Completed) and New this month (entered Onboarding this month). The entry and completion dates are saved in the J-54 `status_dates`.
+
+### Database changes
+
+- `docs/j-55-onboarding-new-hires.sql`, applied to JUANT-DEV by the developer. Written after a read-only inspection of the live employees, staff details, shifts and invitation tables. The J-23 functions (`issue_employee_invitation`, `read_employee_invitation`, `redeem_employee_invitation`) are unchanged.
+- Adds `employee_invitations.delivery_email` and `workspace_staff_details.company_email` / `personal_email` with format checks, and a unique index on the company email per workspace.
+- Replaces `set_hr_list_item_status` (J-52/J-54, same signature): Hired candidates move to Onboarding; Onboarding cannot be set to Completed directly.
+- New `complete_onboarding_hire` (creates the employee, details, shifts and invitation; returns the personal email to send to and the company login email) and `resend_employee_invitation` (refreshes the J-23 invitation and returns the delivery email). Both are security definer, authenticated only, and require active HR of the workspace.
+
+### Files changed
+
+- `src/features/hr/lists/config.ts`: Onboarding configuration (Add off, columns, Complete opens a form, insights); `opens` option for moves.
+- `src/features/hr/lists/actions.ts`: refuses moves that need a form; refreshes Onboarding after Mark hired.
+- `src/features/hr/lists/onboarding-contract.ts`: Complete form rules, schedule presets and Onboarding stats.
+- `src/features/hr/lists/complete-onboarding-dialog.tsx`: Complete onboarding modal.
+- `src/features/hr/lists/hr-list-table.tsx` and `hr-list-page.tsx`: open the modal and show the Onboarding stats.
+- `src/features/employee-onboarding/actions.ts`: new `completeOnboardingHire` action; Resend invitation uses `resend_employee_invitation` (falling back to the J-23 function before the migration is applied) and sends to the delivery email.
+- `src/lib/email/templates.ts`: the invitation shows the login email as "Sign in with".
+- `src/features/hr/lists/lists.test.mjs` and `onboarding.test.mjs`: tests.
+
+### Verification
+
+- TypeScript and production build passed. 99 of 100 automated tests passed, including the new J-55 tests; the one failure is the pre-existing J-40 reset-template docs comparison that fails on Windows checkouts because of CRLF line endings.
+- Local PGlite with the live table definitions and the repository's J-23 SQL, then J-52, J-54 and J-55 (applied twice): 11 checks passed, covering the Hired hand-off, the Completed guard, field validation and duplicates (employee number, invited email, member email), cross-workspace and employee denial, one-step creation of employee, details, shifts and invitation, roster and Pending activation, Resend to the personal email, sign-up and redemption with the company email, My Profile and My Schedule data, the unchanged Employee Management invite, and persistence.
+- Live in JUANT-DEV with the developer's HR session: QA New Hire J55 (personal email juantmanage@gmail.com) was added in Recruitment and marked Hired, which showed "They were added to Onboarding"; the row appeared as Not started with role and department and no Add button. Start asked for confirmation; Complete opened the modal with Mon–Fri 08:00–17:00 preselected; the empty form and a company email already used by a workspace member were rejected on the right fields. Completing with QA-J55-001 and qa.newhire.j55@juant-test.ph sent the invitation to the personal email. The roster showed Pending activation with department, position and Mon–Fri schedule. The developer received the invitation, signed up and signed in with the company email; My Profile showed the company work email, employee ID, position and department, My Schedule showed Mon–Fri 08:00–17:00, and the roster switched to Active. The modal fits a 375 px screen. No server errors.
+
+### Known limitations
+
+- Onboarding rows added before Recruitment existed (J-52 testing) have no personal email or department; their Complete modal explains this and stays disabled.
+- Stats cover the latest 500 onboarding rows (J-52 list limit).
+- Synthetic test data remains in JUANT-DEV: QA New Hire J55 (candidate, onboarding row, employee QA-J55-001 and its account qa.newhire.j55@juant-test.ph), plus older J-52/J-54 rows; remove after review.

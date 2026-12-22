@@ -8,6 +8,7 @@ import { ResponsiveTable, TableCellLabel } from '@/components/dashboard/responsi
 import { hrListConfigs, type HrListKey, type HrListMove } from './config'
 import { displayHrListValue, hrListSearchText, movesForStatus, type FieldErrors, type HrListItem } from './contract'
 import { addHrListEntry, moveHrListEntry } from './actions'
+import { CompleteOnboardingDialog } from './complete-onboarding-dialog'
 
 export type HrListTableDepartment = { id: string; name: string; active: boolean }
 type Props = {
@@ -31,6 +32,7 @@ function HrListTableBody({ organizationId, listKey, items, truncated, department
   const [statusFilter, setStatusFilter] = useState('All')
   const [feedback, setFeedback] = useState<{ tone: 'status' | 'alert'; text: string } | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [completing, setCompleting] = useState<HrListItem | null>(null)
   const [, startMove] = useTransition()
 
   // Show every configured status, plus any saved status no longer in the settings.
@@ -52,6 +54,11 @@ function HrListTableBody({ organizationId, listKey, items, truncated, department
   const nameOf = (item: HrListItem) => item.fields[firstColumn.key] || 'this record'
 
   const runMove = async (item: HrListItem, move: HrListMove) => {
+    // J-55: Complete opens the employee details form, which is its own confirmation step.
+    if (move.opens === 'complete-onboarding') {
+      setCompleting(item)
+      return
+    }
     const ok = await confirm({
       title: 'Change ' + nameOf(item) + ' to ' + move.to + '?',
       description: move.label + ' will change the status from ' + item.status + ' to ' + move.to + '.',
@@ -151,6 +158,15 @@ function HrListTableBody({ organizationId, listKey, items, truncated, department
         </ResponsiveTable>
         {truncated && <p className="border-t border-[#111111]/15 px-5 py-3 text-xs text-[#111111]/60 sm:px-6">Showing the 500 most recent records.</p>}
       </Panel>
+      {completing && (
+        <CompleteOnboardingDialog
+          organizationId={organizationId}
+          item={completing}
+          departmentName={show(completing, 'department')}
+          onClose={() => setCompleting(null)}
+          onDone={(result) => setFeedback(result)}
+        />
+      )}
     </>
   )
 }

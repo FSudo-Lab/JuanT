@@ -28,6 +28,9 @@ export type HrListMove = {
   to: string
   from: readonly string[]
   variant?: 'primary' | 'danger'
+  /** The move needs more details: the table opens this form instead of a plain confirmation, and the
+   * generic status change refuses the move. */
+  opens?: 'complete-onboarding'
 }
 
 export type HrListConfig = {
@@ -39,7 +42,7 @@ export type HrListConfig = {
   moves: readonly HrListMove[]
   add: { enabled: boolean; label: string; initialStatus: string; fields: readonly HrListField[] }
   /** Page-specific summary stats and chart shown above the table. */
-  insights?: 'recruitment'
+  insights?: 'recruitment' | 'onboarding'
 }
 
 export const hrListConfigs: Record<HrListKey, HrListConfig> = {
@@ -84,29 +87,31 @@ export const hrListConfigs: Record<HrListKey, HrListConfig> = {
   onboarding: {
     key: 'onboarding',
     title: 'New hires',
-    description: 'Get new hires productive with checklists, buddies, and first-week plans.',
+    description: 'Candidates marked Hired in Recruitment arrive here. Complete onboarding to create their employee record and send the account invitation.',
     columns: [
       { key: 'hire', label: 'New hire' },
       { key: 'role', label: 'Role' },
-      { key: 'start', label: 'Start date' },
-      { key: 'buddy', label: 'Buddy' },
+      { key: 'department', label: 'Department' },
     ],
     statuses: ['Not started', 'In progress', 'Completed'],
     moves: [
       { label: 'Start', to: 'In progress', from: ['Not started'], variant: 'primary' },
-      { label: 'Complete', to: 'Completed', from: ['In progress'], variant: 'primary' },
+      { label: 'Complete', to: 'Completed', from: ['In progress'], variant: 'primary', opens: 'complete-onboarding' },
     ],
+    // J-55: new hires only come from Recruitment (Mark hired), so Add is off. The fields describe the
+    // values copied from the candidate, for display.
     add: {
-      enabled: true,
+      enabled: false,
       label: 'Add new hire',
       initialStatus: 'Not started',
       fields: [
         { name: 'hire', label: 'Name', required: true },
+        { name: 'personalEmail', label: 'Personal email', type: 'email', required: true, maxLength: 254 },
         { name: 'role', label: 'Role', required: true },
-        { name: 'start', label: 'Start date', type: 'date', required: true },
-        { name: 'buddy', label: 'Buddy' },
+        { name: 'department', label: 'Department', type: 'department', required: true },
       ],
     },
+    insights: 'onboarding',
   },
   offboarding: {
     key: 'offboarding',

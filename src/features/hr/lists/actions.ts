@@ -56,9 +56,14 @@ export async function moveHrListEntry(
   }
   const move = typeof from === 'string' && typeof to === 'string' ? findHrListMove(hrListConfigs[listKey], from, to) : undefined
   if (!move) return { success: false, message: 'This status change is not allowed.' }
+  if (move.opens) return { success: false, message: move.label + ' needs more details. Use the ' + move.label + ' form.' }
 
   const result = await setHrListItemStatus(organizationId, listKey, itemId, from, to)
   if (!result.ok && result.reason !== 'stale') return { success: false, message: messages[result.reason] }
   revalidatePath(listPath(organizationId, listKey))
-  return result.ok ? { success: true, message: move.label + ': status is now ' + to + '.' } : { success: false, message: messages.stale }
+  // J-55: the database moves a hired candidate to Onboarding in the same step.
+  const handOff = result.ok && listKey === 'recruitment' && to === 'Hired'
+  if (handOff) revalidatePath(listPath(organizationId, 'onboarding'))
+  if (!result.ok) return { success: false, message: messages.stale }
+  return { success: true, message: move.label + ': status is now ' + to + '.' + (handOff ? ' They were added to Onboarding.' : '') }
 }
