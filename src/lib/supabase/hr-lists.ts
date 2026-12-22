@@ -13,13 +13,17 @@ export const hrListLimit = 500
 export async function listHrListItems(organizationId: string, listKey: HrListKey) {
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase
+    const read = (columns: string) => supabase
       .from('hr_list_items')
-      .select('id, status, fields, created_at')
+      .select(columns)
       .eq('organization_id', organizationId)
       .eq('list_key', listKey)
       .order('created_at', { ascending: false })
       .limit(hrListLimit + 1)
+    let { data, error } = await read('id, status, fields, created_at, status_dates')
+    // Before docs/j-54-hr-list-status-dates.sql is applied the column does not exist yet; keep the
+    // lists working without status dates instead of failing the whole page.
+    if (error?.code === '42703') ({ data, error } = await read('id, status, fields, created_at'))
     if (error || !Array.isArray(data)) return null
     const items = data.map(toHrListItem).filter((item): item is HrListItem => item !== null)
     return { items: items.slice(0, hrListLimit), truncated: items.length > hrListLimit }

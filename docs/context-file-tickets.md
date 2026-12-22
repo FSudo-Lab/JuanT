@@ -1162,3 +1162,45 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 
 - Department head is free text for now, and headcount is typed by HR rather than counted from employees, as the ticket specifies.
 - The live table has no delete, so the two synthetic QA departments must be removed by the database owner (Supabase Table Editor) after review.
+
+## J-54 - Implement Candidate Pipeline on the Recruitment Page
+
+- Type: New Feature. Role: HR. Page: Recruitment. Depends on J-52 (shared HR list) and J-53 (departments).
+- Branch feature/J-54-Implement-Candidate-Pipeline-on-the-Recruitment-Page, fast-forwarded to feature/J-53 at aac0438 (development 5ee330c plus J-53) because J-53 (PR #46) was not yet merged into development. Intended PR base is development; the J-53 commits drop out of the J-54 diff once #46 is merged.
+
+### Behavior
+
+- Recruitment uses the J-52 table template with Add turned on. Add candidate asks for name, personal email, role, department, source and applied date, all required. New candidates start at Screening.
+- Personal email must be a valid address. Department is a dropdown of the workspace's active departments from J-53, sorted by name; the server checks the chosen department is still active in the workspace. Source is LinkedIn, JobStreet, Referral, Careers page or Others; Others shows a required "Where did the candidate come from?" field and the table shows that text as the source. The applied date cannot be in the future (Philippine date).
+- Each row shows only its allowed actions, each with a confirmation: Move to interview (Screening), Send offer (Interview), Mark hired (Offer) and Reject (Screening, Interview, Offer). Hired and Rejected rows have no actions.
+- The Candidates table shows candidate, role, department, source, applied date and status, with the status filter (with counts) and search. Search matches what the table shows, including department names and custom sources.
+- Summary stats from saved data: New this week (applied in the last 7 days, Philippine dates), Active candidates (not Hired or Rejected), In interview, and Time to hire (average days from applied date to the saved Hired date). A Pipeline chart shows candidates per stage.
+- The date each status is first reached is saved, including the date a candidate is marked Hired. Onboarding (J-55) can reuse the same dates.
+
+### Shared list changes (J-52 template)
+
+- `src/features/hr/lists/config.ts`: new field types `email` and `department`, `notFuture` for dates, an `other` option for selects (required text field with its own message), and `insights` for page summaries. Recruitment configured as above. The file header now names the correct tickets (J-54 Recruitment, J-55 Onboarding, J-58 Offboarding).
+- `src/features/hr/lists/contract.ts`: validation for the new field types; display and search use department names and custom sources; rows carry `statusDates`.
+- `src/features/hr/lists/actions.ts`: loads the workspace's active departments for department fields and passes today's Philippine date to validation.
+- `src/features/hr/lists/recruitment-insights.ts`: pure stats and pipeline calculation.
+- `src/features/hr/lists/hr-list-page.tsx`: loads departments (all for names, active for the form) and renders the Recruitment stats and chart with the existing `HrModuleChart`.
+- `src/features/hr/lists/hr-list-table.tsx`: department dropdown, Others text field, department names in rows and search.
+- `src/lib/supabase/hr-lists.ts`: reads `status_dates`, with a fallback to the J-52 columns before the J-54 migration is applied.
+- `src/features/hr/lists/lists.test.mjs`: updated J-52 tests plus Recruitment validation, Others, department names, server department check, status dates and stats.
+
+### Database changes
+
+- `docs/j-54-hr-list-status-dates.sql`: adds `status_dates` (JSON object of status to first timestamp) to `public.hr_list_items`, backfills existing rows with their current status date, and replaces `add_hr_list_item` and `set_hr_list_item_status` with the same signatures and access checks so they also record the date. Apply after J-52. Applied to JUANT-DEV by the developer.
+
+### Verification
+
+- TypeScript, production build and `git diff --check` passed. 93 of 94 automated tests passed, including all 12 list tests; the one failure is the pre-existing J-40 reset-template docs comparison that fails on Windows checkouts because of CRLF line endings.
+- Local PostgreSQL (PGlite): J-52 then J-54 applied twice; 10 checks passed, including backfill of existing rows, first-reached dates kept on repeated changes, and two-workspace isolation.
+- Browser checks in JUANT-DEV with the developer's HR session: the empty form flagged all six fields; an invalid email, Others without text and a future applied date were rejected; only active departments were offered, sorted by name. QA Candidate One J54 (Others: QA Job Fair J54) moved Screening to Interview to Offer to Hired with a confirmation at each step and only the allowed buttons; after reload the row, status and Time to hire (2 days, applied Dec 20, hired Dec 22) persisted. QA Candidate Two J54 (LinkedIn) moved to Interview (In interview 01) and was rejected (Active 00). Search matched custom source, department name and source; the pipeline chart showed five stages. At 375 px rows stack into cards without horizontal overflow. No server errors.
+- Pending: a live check that a deactivated department disappears from the dropdown (covered by unit tests and the server check), and removing the two synthetic candidates after review.
+
+### Known limitations
+
+- Department is saved as the department ID in the row's fields; the database does not enforce it as a foreign key. The server action checks it is an active department of the workspace when the candidate is added.
+- Stats and search cover the latest 500 candidates (the J-52 list limit).
+- Mark hired does not yet create the onboarding record; J-55 adds the hand-off from Hired candidates to Onboarding.

@@ -4,7 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { uuidPattern } from '@/features/employee/lib/request-contract'
 import { addHrListItem, setHrListItemStatus } from '@/lib/supabase/hr-lists'
 import { hrListConfigs, isHrListKey, type HrListKey } from './config'
-import { findHrListMove, readHrListFields, type FieldErrors } from './contract'
+import { listActiveDepartments } from '@/lib/supabase/departments'
+import { workspaceDate } from '@/features/workspace/lib/workspace-calendar'
+import { findHrListMove, readHrListFields, type FieldErrors, type HrListDepartment } from './contract'
 
 export type HrListAddResult = { success: boolean; message: string; errors?: FieldErrors; submissionId?: string }
 export type HrListMoveResult = { success: boolean; message: string }
@@ -29,7 +31,14 @@ export async function addHrListEntry(
 
   const submissionId = String(form.get('submissionId') ?? '')
   if (!uuidPattern.test(submissionId)) return { success: false, message: 'Reload the page and try again.' }
-  const input = readHrListFields(config, (name) => form.get(name))
+  // Department fields must name one of the workspace's active departments, checked on the server.
+  let departments: HrListDepartment[] | undefined
+  if (config.add.fields.some((field) => field.type === 'department')) {
+    const active = await listActiveDepartments(organizationId)
+    if (!active) return { success: false, message: 'Departments could not be loaded. Try again.', submissionId }
+    departments = active
+  }
+  const input = readHrListFields(config, (name) => form.get(name), { departments, today: workspaceDate() })
   if ('errors' in input) return { success: false, message: 'Check the highlighted fields.', errors: input.errors, submissionId }
 
   // The starting status always comes from the page settings, never from the form.

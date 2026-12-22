@@ -1,6 +1,6 @@
 // Settings for every HR page built on the shared list template (J-52). Each page only declares
 // its own columns, statuses, status buttons and Add form here; the table, saving and access
-// checks are shared. J-53 (Recruitment), J-54 (Onboarding) and J-58 (Offboarding) refine the
+// checks are shared. J-54 (Recruitment), J-55 (Onboarding) and J-58 (Offboarding) refine the
 // content of their entry. The starting values follow the existing HR prototype screens.
 //
 // Status moves are enforced on the server from this file: a button only shows for the statuses in
@@ -12,10 +12,15 @@ export type HrListKey = (typeof hrListKeys)[number]
 export type HrListField = {
   name: string
   label: string
-  type?: 'text' | 'date' | 'select'
+  /** department: a dropdown of the workspace's active departments (J-53); the department ID is saved. */
+  type?: 'text' | 'date' | 'select' | 'email' | 'department'
   options?: readonly string[]
   required?: boolean
   maxLength?: number
+  /** Dates only: reject dates after today (Philippine time). */
+  notFuture?: boolean
+  /** Selects only: choosing `value` shows a required text field saved as `name`, shown in the table instead. */
+  other?: { value: string; name: string; label: string; requiredMessage: string }
 }
 
 export type HrListMove = {
@@ -33,6 +38,8 @@ export type HrListConfig = {
   statuses: readonly string[]
   moves: readonly HrListMove[]
   add: { enabled: boolean; label: string; initialStatus: string; fields: readonly HrListField[] }
+  /** Page-specific summary stats and chart shown above the table. */
+  insights?: 'recruitment'
 }
 
 export const hrListConfigs: Record<HrListKey, HrListConfig> = {
@@ -43,6 +50,7 @@ export const hrListConfigs: Record<HrListKey, HrListConfig> = {
     columns: [
       { key: 'candidate', label: 'Candidate' },
       { key: 'role', label: 'Role' },
+      { key: 'department', label: 'Department' },
       { key: 'source', label: 'Source' },
       { key: 'applied', label: 'Applied' },
     ],
@@ -53,18 +61,25 @@ export const hrListConfigs: Record<HrListKey, HrListConfig> = {
       { label: 'Mark hired', to: 'Hired', from: ['Offer'], variant: 'primary' },
       { label: 'Reject', to: 'Rejected', from: ['Screening', 'Interview', 'Offer'], variant: 'danger' },
     ],
-    // The prototype has no Add form for candidates. J-53 decides how candidates are added.
+    // J-54: the personal email and department travel with the candidate to Onboarding (J-55).
     add: {
-      enabled: false,
+      enabled: true,
       label: 'Add candidate',
       initialStatus: 'Screening',
       fields: [
-        { name: 'candidate', label: 'Candidate', required: true },
+        { name: 'candidate', label: 'Name', required: true },
+        { name: 'personalEmail', label: 'Personal email', type: 'email', required: true, maxLength: 254 },
         { name: 'role', label: 'Role', required: true },
-        { name: 'source', label: 'Source' },
-        { name: 'applied', label: 'Applied', type: 'date' },
+        { name: 'department', label: 'Department', type: 'department', required: true },
+        {
+          name: 'source', label: 'Source', type: 'select', required: true,
+          options: ['LinkedIn', 'JobStreet', 'Referral', 'Careers page', 'Others'],
+          other: { value: 'Others', name: 'sourceOther', label: 'Where did the candidate come from?', requiredMessage: 'Enter where the candidate came from.' },
+        },
+        { name: 'applied', label: 'Applied date', type: 'date', required: true, notFuture: true },
       ],
     },
+    insights: 'recruitment',
   },
   onboarding: {
     key: 'onboarding',
