@@ -17,6 +17,7 @@ import { EmployeeFilesPage } from '@/features/employee/components/employee-files
 import { ReimbursementRequests, RequestApprovals } from '@/features/hr/components/request-approvals'
 import { PolicySettingsPage } from '@/features/hr/components/policy-settings-page'
 import { ReimbursementSettings } from '@/features/hr/components/reimbursement-settings'
+import { DepartmentsPanel } from '@/features/hr/departments/departments-panel'
 import { HrListPage } from '@/features/hr/lists/hr-list-page'
 import { hrListKeyForSection } from '@/features/hr/lists/config'
 
@@ -81,6 +82,12 @@ export default async function WorkspaceSectionPage({ params, searchParams }: Wor
         <Suspense fallback={<p role="status">Loading team requests...</p>}>
           <RequestApprovals organizationId={organizationId} tab={query.tab} page={page} />
         </Suspense>
+      ) : membership.role === 'hr' && section === 'organization-structure' ? (
+        <WorkspaceSection role="hr" section={section} table={
+          <Suspense fallback={<p role="status" className="p-5">Loading departments…</p>}>
+            <DepartmentsPanel organizationId={organizationId} />
+          </Suspense>
+        } />
       ) : listKey ? (
         <Suspense key={section} fallback={<p role="status" className="p-5">Loading records…</p>}>
           <HrListPage organizationId={organizationId} section={section} listKey={listKey} />
