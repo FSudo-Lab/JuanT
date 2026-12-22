@@ -114,3 +114,20 @@ export function demoResultEmail(result: DemoResult) {
     }),
   }
 }
+
+export function notificationEmail({ title, message, link }: { title: string; message: string; link?: string | null }) {
+  const cleanTitle = title.trim()
+  const cleanMessage = message.trim()
+  const preheader = cleanMessage.length > 140 ? cleanMessage.slice(0, 137).trimEnd() + '...' : cleanMessage
+  return {
+    subject: cleanTitle,
+    ...renderEmail({
+      preheader,
+      eyebrow: 'Notification',
+      heading: cleanTitle,
+      paragraphs: [cleanMessage],
+      ...(link ? { action: { label: 'Open in JuanT', href: link } } : {}),
+      note: 'You received this email because of an update in your JuanT workspace.',
+    }),
+  }
+}

@@ -61,21 +61,61 @@ export async function getEmployeeRequests(organizationId: string, userId: string
   } catch { return { error: true as const } }
 }
 
-export async function getRequestApprovalQueue(organizationId: string, page: number, type?: RequestType) {
+export type ApprovalQueueStatus = 'All' | 'Pending' | 'Approved' | 'Declined'
+
+export function isApprovalQueueStatus(value: string | undefined): value is ApprovalQueueStatus {
+  return value === 'All' || value === 'Pending' || value === 'Approved' || value === 'Declined'
+}
+
+export async function getRequestApprovalQueue(
+  organizationId: string,
+  page: number,
+  type?: RequestType,
+  status: ApprovalQueueStatus = 'All',
+) {
   const pageSize = 10
+  type ReviewRow = EmployeeRequest & { requester_user_id: string; requester_email: string | null }
   try {
     const supabase = await createClient()
-    const query = supabase.rpc('list_employee_requests_for_review', {
-      p_organization_id: organizationId, p_request_type: type ?? null, p_offset: (page - 1) * pageSize,
-    })
-    const { data, error } = await query
-    if (error) return null
-    const rows = (data ?? []) as (EmployeeRequest & { requester_user_id: string; requester_email: string | null })[]
-    const pending = rows.filter(row => row.status === 'Pending').length
+    const allRows: ReviewRow[] = []
+    const seen = new Set<string>()
+    let offset = 0
+
+    for (let batch = 0; batch < 10; batch += 1) {
+      const { data, error } = await supabase.rpc('list_employee_requests_for_review', {
+        p_organization_id: organizationId,
+        p_request_type: type ?? null,
+        p_offset: offset,
+      })
+      if (error) return null
+      const chunk = (data ?? []) as ReviewRow[]
+      let added = 0
+      for (const row of chunk) {
+        if (!seen.has(row.id)) {
+          seen.add(row.id)
+          allRows.push(row)
+          added += 1
+        }
+      }
+      if (chunk.length <= pageSize || added === 0) break
+      offset += chunk.length
+    }
+
+    const statusCounts: Record<ApprovalQueueStatus, number> = {
+      All: allRows.length,
+      Pending: allRows.filter(row => row.status === 'Pending').length,
+      Approved: allRows.filter(row => row.status === 'Approved').length,
+      Declined: allRows.filter(row => row.status === 'Declined').length,
+    }
+    const filtered = status === 'All' ? allRows : allRows.filter(row => row.status === status)
+    const start = (Math.max(1, page) - 1) * pageSize
+    const pageRows = filtered.slice(start, start + pageSize)
+
     return {
-      rows: await markAttachments(supabase, organizationId, rows.slice(0, pageSize)),
-      hasNext: rows.length > pageSize,
-      pendingPreview: rows.length === 21 && pending === rows.length ? `${pending}+` : String(pending),
+      rows: await markAttachments(supabase, organizationId, pageRows),
+      hasNext: filtered.length > start + pageSize,
+      statusCounts,
+      pendingPreview: String(statusCounts.Pending),
     }
   } catch {
     return null

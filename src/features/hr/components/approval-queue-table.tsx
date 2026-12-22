@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { ConfirmProvider } from '@/components/dashboard/confirm-dialog'
@@ -9,7 +10,7 @@ import { requestForms } from '@/features/employee/lib/request-contract'
 import { formatWorkspaceTimestamp } from '@/features/workspace/lib/workspace-calendar'
 import { reimbursementReceiptHref } from '@/features/employee/lib/reimbursement-receipt'
 import { LeaveDocumentView } from '@/features/employee/components/leave-document-view'
-import type { getRequestApprovalQueue } from '@/lib/supabase/employee-requests'
+import type { ApprovalQueueStatus, getRequestApprovalQueue } from '@/lib/supabase/employee-requests'
 import { RequestDecision } from './request-decision'
 import { RequestLeaveDocument } from './request-leave-document'
 import { ReceiptPreview } from '@/components/dashboard/attachment-preview'
@@ -65,10 +66,14 @@ function ScheduleComparison({ details }: { details: Row['details'] }) {
   </section>
 }
 
-export function ApprovalQueueTable({ rows, overtime, organizationId }: {
-  rows: Row[]; overtime: boolean; organizationId: string
+export function ApprovalQueueTable({ rows, status, statusCounts, statusLinks, overtime, organizationId }: {
+  rows: Row[]
+  status: ApprovalQueueStatus
+  statusCounts: Record<ApprovalQueueStatus, number>
+  statusLinks: Record<ApprovalQueueStatus, string>
+  overtime: boolean
+  organizationId: string
 }) {
-  const [status, setStatus] = useState<typeof statuses[number]>('All')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = rows.find(row => row.id === selectedId)
@@ -99,11 +104,11 @@ export function ApprovalQueueTable({ rows, overtime, organizationId }: {
 
   return <ConfirmProvider>
     <div className="flex min-w-0 flex-col gap-4 border-b border-[#111111]/15 p-4 @xl:flex-row @xl:items-center @xl:justify-between @3xl:p-6">
-      <div role="group" aria-label="Filter this page by status" className="flex flex-wrap gap-2">
-        {statuses.map(value => <button key={value} type="button" aria-pressed={value === status} onClick={() => setStatus(value)}
+      <div role="group" aria-label="Filter queue by status" className="flex flex-wrap gap-2">
+        {statuses.map(value => <Link key={value} href={statusLinks[value]} aria-current={value === status ? 'page' : undefined}
           className={`inline-flex min-h-11 items-center gap-2 border px-3 py-1.5 text-xs ${value === status ? 'border-[#111111] bg-[#111111] font-semibold text-white' : 'border-[#111111]/15 hover:border-[#3159ff]'}`}>
-          {value} <span className="font-mono text-[10px] opacity-75">{value === 'All' ? rows.length : rows.filter(row => row.status === value).length}</span>
-        </button>)}
+          {value} <span className="font-mono text-[10px] opacity-75">{statusCounts[value]}</span>
+        </Link>)}
       </div>
       <label className="relative block w-full min-w-0 @xl:w-56">
         <span className="sr-only">Search requests on this page</span>

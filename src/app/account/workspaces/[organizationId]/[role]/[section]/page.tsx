@@ -12,6 +12,7 @@ import { getWorkspaceSection } from '@/features/workspace/lib/workspace-section'
 import { isOrganizationWorkspaceRole } from '@/lib/config/roles'
 import { Suspense } from 'react'
 import { LeavePage } from '@/features/employee/components/leave-page'
+import { NotificationsPage } from '@/features/employee/components/notifications-page'
 import { RequestsPage } from '@/features/employee/components/requests-page'
 import { EmployeeFilesPage } from '@/features/employee/components/employee-files-page'
 import { ReimbursementRequests, RequestApprovals } from '@/features/hr/components/request-approvals'
@@ -23,7 +24,7 @@ import { hrListKeyForSection } from '@/features/hr/lists/config'
 
 type WorkspaceSectionPageProps = {
   params: Promise<{ organizationId: string; role: string; section: string }>
-  searchParams: Promise<{ period?: string; page?: string; tab?: string | string[]; q?: string | string[] }>
+  searchParams: Promise<{ period?: string; page?: string; tab?: string | string[]; status?: string | string[]; q?: string | string[] }>
 }
 
 export async function generateMetadata({ params }: WorkspaceSectionPageProps): Promise<Metadata> {
@@ -71,16 +72,20 @@ export default async function WorkspaceSectionPage({ params, searchParams }: Wor
         <Suspense key={page} fallback={<p role="status" className="p-5">Loading leave history...</p>}>
           <LeavePage organizationId={organizationId} userId={user.id} page={page} />
         </Suspense>
+      ) : membership.role === 'employee' && section === 'notifications' ? (
+        <Suspense key={page} fallback={<p role="status" className="p-5">Loading notifications...</p>}>
+          <NotificationsPage organizationId={organizationId} userId={user.id} page={page} />
+        </Suspense>
       ) : membership.role === 'hr' && section === 'loans-reimbursements' ? (
         <>
           <ReimbursementSettings organizationId={organizationId} />
           <Suspense fallback={<p role="status">Loading reimbursement requests...</p>}>
-            <ReimbursementRequests organizationId={organizationId} page={page} />
+            <ReimbursementRequests organizationId={organizationId} status={typeof query.status === 'string' ? query.status : undefined} page={page} />
           </Suspense>
         </>
       ) : membership.role === 'hr' && section === 'approval-center' ? (
         <Suspense fallback={<p role="status">Loading team requests...</p>}>
-          <RequestApprovals organizationId={organizationId} tab={query.tab} page={page} />
+          <RequestApprovals organizationId={organizationId} tab={query.tab} status={typeof query.status === 'string' ? query.status : undefined} page={page} />
         </Suspense>
       ) : membership.role === 'hr' && section === 'organization-structure' ? (
         <WorkspaceSection role="hr" section={section} table={

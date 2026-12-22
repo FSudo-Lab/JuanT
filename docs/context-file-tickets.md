@@ -1249,3 +1249,50 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - Onboarding rows added before Recruitment existed (J-52 testing) have no personal email or department; their Complete modal explains this and stays disabled.
 - Stats cover the latest 500 onboarding rows (J-52 list limit).
 - Synthetic test data remains in JUANT-DEV: QA New Hire J55 (candidate, onboarding row, employee QA-J55-001 and its account qa.newhire.j55@juant-test.ph), plus older J-52/J-54 rows; remove after review.
+
+## J-51 — Notifications (Page, Unread Count and Sending)
+
+- Type: New Feature. Role: HR to Employee. Page: Notifications. Depends on J-40 (email sending).
+- Branch `feature/J-51` from synchronized `origin/development` (`a6d2c7e`). Intended PR base is `development`.
+
+### Behavior
+
+- **Shared notification helper**: `sendNotification()` in `src/lib/supabase/notifications.ts` saves an in-app notification via `create_notification` (scoped to `organization_id` and recipient `user_id`), resolves the recipient's work email (`workspace_staff_details.company_email` with fallback to `auth.users.email`), and sends a matching branded email through the existing J-40 `sendEmail()` client (supporting Brevo or Resend via `EMAIL_PROVIDER`) with the same title, message, and an absolute link built from `JUANT_APP_URL`. If email delivery fails, is unconfigured, or is blocked by `EMAIL_ALLOWED_RECIPIENTS`, the in-app notification stays saved.
+- **HR triggers**: `decideEmployeeRequest` notifies the requesting employee whenever a decision is newly saved (`data === 'saved'`) across all 6 employee request types (`leave`, `reimbursement`, `overtime`, `attendance_correction`, `schedule_change`, `certificate_of_employment`), including any decline reason. `requestLeaveSupportingDocument` also notifies the employee when a supporting document is newly requested (`data === 'requested'`). Leave notifications link to Employee Leave Management; all other request types link to Employee My Requests.
+- **Employee Notifications page**: Mounted at `/account/workspaces/[organizationId]/employee/notifications` with newest-first ordering, pagination (20 per page), category icons (`CheckCircle2`, `XCircle`, `FileText`, `Bell`), clickable internal links, Manila timestamps, unread count, and unread highlighting. Opening the page mounts `NotificationsReadSync`, which marks unread notifications as read on mount (avoiding Next.js link-prefetch side effects) and dispatches `juant:notifications-read` to clear the sidebar badge while keeping the highlighted items visible for the current view.
+- **Sidebar unread count**: `RoleDashboard` fetches the live unread count for Employee workspaces and passes it to `AccountDashboardSidebar`, showing a badge on the Notifications nav item when unread count > 0 (capped at `99+`).
+- **Optional leave document fix (Next.js 16.5.2 compatibility)**: Updated `submitRequest` in `src/features/employee/actions.ts` so zero-byte unselected file placeholders named `undefined` (in addition to `""` and `"blob"`, with empty or `application/octet-stream` MIME type) are treated as absent when submitting optional-document leave requests, while selected 0-byte files remain rejected.
+- **Approval queue status filter fix**: Updated `getRequestApprovalQueue`, `RequestApprovals`, `ReimbursementRequests`, and `ApprovalQueueTable` so `All / Pending / Approved / Declined` counts and filtering operate across the full queue (via `?status=...`) rather than only the 10 Pending-first rows on page 1.
+
+### Database changes
+
+- `docs/j-51-notifications.sql` (applied to JUANT-DEV):
+  - Creates `public.notifications` with composite foreign key `(organization_id, user_id)` referencing `public.organization_memberships(organization_id, user_id)`, category/title/message/internal-link constraints, and newest-first + partial-unread indexes.
+  - Enables RLS with `notifications_select_own` so authenticated active members can only read their own rows within their workspace, with direct table writes revoked.
+  - Adds `SECURITY DEFINER` RPCs `create_notification`, `mark_notifications_read`, and `read_employee_request_for_notification`.
+
+### Files changed
+
+- `docs/j-51-notifications.sql`: Notifications table, indexes, RLS policy, and controlled RPCs.
+- `src/lib/email/templates.ts`: Adds `notificationEmail` using the J-40 branded email layout.
+- `src/lib/supabase/notifications.ts`: Shared `sendNotification`, `getUnreadNotificationCount`, `getNotificationsPage`, `markNotificationsRead`, and safe link helpers.
+- `src/features/hr/lib/request-notification.ts`: Pure notification payload builders for all 6 request types and leave supporting-document requests.
+- `src/features/hr/actions.ts`: Wires `sendNotification` into `decideEmployeeRequest` and `requestLeaveSupportingDocument` and revalidates Employee Notifications.
+- `src/features/employee/notification-actions.ts`: `markEmployeeNotificationsRead` Server Action.
+- `src/features/employee/actions.ts` and `src/features/employee/actions.test.mjs`: Treats Next.js 16.5.2 zero-byte `undefined` file placeholders as absent for optional leave supporting documents, with regression coverage.
+- `src/features/employee/components/notifications-read-sync.tsx`: Client mount hook that marks notifications as read and syncs the sidebar badge.
+- `src/features/employee/components/notifications-page.tsx`: Live Employee Notifications page with unread highlighting, icons, clickable links, empty/error states, and pagination.
+- `src/components/dashboard/sidebar.tsx` and `src/features/workspace/components/role-dashboard.tsx`: Displays and syncs the live unread count badge on the Employee Notifications sidebar link.
+- `src/lib/supabase/employee-requests.ts`, `src/features/hr/components/request-approvals.tsx`, and `src/features/hr/components/approval-queue-table.tsx`: Loads full approval queue status counts (`All`, `Pending`, `Approved`, `Declined`) and supports URL-based `?status=` filtering and pagination in Approval Center and Loans & Reimbursements.
+- `src/app/account/workspaces/[organizationId]/[role]/[section]/page.tsx`: Mounts `NotificationsPage` for Employee `notifications` and forwards `?status=` to `RequestApprovals` and `ReimbursementRequests`.
+- `src/lib/supabase/notifications.test.mjs`, `src/features/hr/lib/request-notification.test.mjs`, `src/features/hr/actions.test.mjs`, `src/lib/email/templates.test.mjs`: Automated unit tests.
+
+### Verification
+
+- `pnpm exec tsc --noEmit` passed with 0 errors after all J-51, optional leave document, and Approval Center status-filter changes.
+- Automated unit tests passed:
+  - J-51 suites: 11/11 across `notifications.test.mjs`, `request-notification.test.mjs`, and `hr/actions.test.mjs`, plus `notificationEmail` in `templates.test.mjs` and 11/11 in `send.test.mjs` (the pre-existing J-40 Windows CRLF reset-template docs comparison in `templates.test.mjs` remains unchanged).
+  - Optional leave document regression: 22/22 in `src/features/employee/actions.test.mjs`.
+  - Approval queue / employee requests: 4/4 in `src/lib/supabase/employee-requests.test.mjs`.
+- `pnpm build` (Next.js 16.5.2 production build) passed cleanly after all edits (`TSC=0`, `TESTS=48/48`, `BUILD=0`, `DIFF=0`).
+- Live QA in JUANT-DEV: `docs/j-51-notifications.sql` applied; leave request submission and HR decision verified end-to-end with both in-app notification and email received by the employee. Live QA on the remaining request types (including reimbursement) can be spot-checked during review.

@@ -15,9 +15,14 @@ export async function submitRequest(organizationId: string, type: string, previo
   const receipt = type === 'reimbursement' ? readReceiptFile(form.get('receipt')) : null
   if (receipt && 'error' in receipt) errors.receipt = receipt.error
   const documentValue = type === 'leave' ? form.get('supporting_document') : null
-  // Next's multipart parser represents an unselected file input as an empty blob.
-  const noDocument = documentValue === null || (documentValue instanceof File && documentValue.size === 0 &&
-    (!documentValue.name || (documentValue.name === 'blob' && documentValue.type === 'application/octet-stream')))
+  // Next's multipart parser represents an unselected file input as a zero-byte placeholder
+  // (name "", "blob", or "undefined", with empty or application/octet-stream MIME type).
+  const noDocument = documentValue === null || (
+    documentValue instanceof File &&
+    documentValue.size === 0 &&
+    (!documentValue.name || documentValue.name === 'blob' || documentValue.name === 'undefined') &&
+    (!documentValue.type || documentValue.type === 'application/octet-stream')
+  )
   const document = noDocument ? null : readReceiptFile(documentValue, 'document')
   if (document && 'error' in document) errors.supporting_document = document.error
   if (type === 'leave' && typeof details.start_date === 'string' && !errors.start_date && details.start_date < nextWorkspaceDate()) {

@@ -2,8 +2,35 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { reimbursementCurrencyCodes, type ReimbursementCurrency } from '@/features/employee/lib/request-contract'
+import { sendNotification } from '@/lib/supabase/notifications'
+import { reimbursementCurrencyCodes, type ReimbursementCurrency, type RequestDetails } from '@/features/employee/lib/request-contract'
 import { policyUuid, validatePolicies, type PolicyState } from './lib/policy-contract'
+import { buildLeaveDocumentRequestNotification, buildRequestDecisionNotification } from './lib/request-notification'
+
+type RequestNotificationRow = {
+  requester_user_id?: string
+  request_type?: string
+  details?: RequestDetails | null
+  decline_reason?: string | null
+}
+
+async function readRequestForNotification(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  organizationId: string,
+  requestId: string,
+): Promise<RequestNotificationRow | null> {
+  try {
+    const { data, error } = await supabase.rpc('read_employee_request_for_notification', {
+      p_organization_id: organizationId,
+      p_request_id: requestId,
+    })
+    if (error) return null
+    const row = (Array.isArray(data) ? data[0] : data) as RequestNotificationRow | null
+    return row?.requester_user_id ? row : null
+  } catch {
+    return null
+  }
+}
 
 export async function saveReimbursementMinimums(organizationId: string, form: FormData) {
   if (!policyUuid.test(organizationId)) return { message: 'Invalid company.' }
@@ -95,7 +122,25 @@ export async function decideEmployeeRequest(organizationId: string, requestId: s
     if (error?.code === '42501') return 'Only active HR members of this company can decide requests.'
     if (error || !['saved', 'already_decided', 'missing'].includes(data)) return 'Could not confirm the decision. Try again.'
     if (data === 'missing') return 'This request is no longer available.'
-    for (const section of ['hr/approval-center', 'employee/requests', 'employee/leave']) {
+    if (data === 'saved') {
+      const target = await readRequestForNotification(supabase, organizationId, requestId)
+      if (target?.requester_user_id) {
+        const notification = buildRequestDecisionNotification({
+          organizationId,
+          requestType: target.request_type ?? '',
+          details: target.details,
+          decision,
+          declineReason: target.decline_reason ?? (reason || null),
+        })
+        await sendNotification({
+          organizationId,
+          userId: target.requester_user_id,
+          ...notification,
+          client: supabase,
+        })
+      }
+    }
+    for (const section of ['hr/approval-center', 'employee/requests', 'employee/leave', 'employee/notifications']) {
       revalidatePath(`/account/workspaces/${organizationId}/${section}`)
     }
     return data === 'saved' ? 'Decision saved.' : 'This request has already been decided. The saved decision is shown in the queue.'
@@ -119,9 +164,25 @@ export async function requestLeaveSupportingDocument(organizationId: string, req
     if (data === 'not_pending') return 'Only pending leave requests can receive a document request.'
     if (data === 'document_attached') return 'This leave request already has a supporting document.'
     if (!['requested', 'already_requested'].includes(data)) return 'Could not confirm the document request. Try again.'
+    if (data === 'requested') {
+      const target = await readRequestForNotification(supabase, organizationId, requestId)
+      if (target?.requester_user_id) {
+        const notification = buildLeaveDocumentRequestNotification({
+          organizationId,
+          details: target.details,
+        })
+        await sendNotification({
+          organizationId,
+          userId: target.requester_user_id,
+          ...notification,
+          client: supabase,
+        })
+      }
+    }
     revalidatePath(`/account/workspaces/${organizationId}/hr/approval-center`)
     revalidatePath(`/account/workspaces/${organizationId}/employee/requests`)
     revalidatePath(`/account/workspaces/${organizationId}/employee/leave`)
+    revalidatePath(`/account/workspaces/${organizationId}/employee/notifications`)
     return data === 'requested'
       ? 'The employee has been notified. Approval is blocked until a document is provided.'
       : 'The employee was already notified. Approval remains blocked until a document is provided.'
