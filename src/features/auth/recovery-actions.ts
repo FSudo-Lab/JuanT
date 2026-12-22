@@ -1,8 +1,11 @@
-﻿'use server'
+'use server'
 
 import { createClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { getClientIp } from '@/lib/security/client-ip'
+import { enforcePublicFormRateLimit } from '@/lib/security/rate-limit'
+import { verifyFormTurnstile } from '@/lib/security/turnstile'
 
 const recoveryUnavailable = 'Password recovery is temporarily unavailable. Try again later.'
 const invalidLink = 'This reset link is invalid or expired. Request a new link.'
@@ -53,6 +56,13 @@ export async function requestPasswordReset(_previous: string, data: FormData): P
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return 'Enter a valid work email address.'
   }
+
+  const ip = await getClientIp()
+  const rateLimit = await enforcePublicFormRateLimit('forgot_password', { ip, email })
+  if (!rateLimit.allowed) return rateLimit.message
+
+  const verification = await verifyFormTurnstile(data, ip)
+  if (!verification.ok) return verification.message
 
   try {
     const redirectTo = new URL('/reset-password', process.env.JUANT_APP_URL)

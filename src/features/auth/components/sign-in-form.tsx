@@ -1,5 +1,5 @@
-﻿import { ArrowUpRight } from 'lucide-react'
-import type { FormEventHandler } from 'react'
+import { ArrowUpRight } from 'lucide-react'
+import type { FormEventHandler, ReactNode } from 'react'
 
 type Props = {
   defaults?: { email: string; password: string }
@@ -7,9 +7,10 @@ type Props = {
   action?: (data: FormData) => void
   pending?: boolean
   onSubmit?: FormEventHandler<HTMLFormElement>
+  verification?: ReactNode
 }
 
-export function SignInForm({ defaults, label = 'Sign in', action, pending, onSubmit }: Props) {
+export function SignInForm({ defaults, label = 'Sign in', action, pending, onSubmit, verification }: Props) {
   const inputClass = 'border border-[#111111]/20 bg-transparent px-4 py-3 font-normal outline-none focus:border-[#3159ff]'
 
   return (
@@ -23,6 +24,7 @@ export function SignInForm({ defaults, label = 'Sign in', action, pending, onSub
           Password
           <input name="password" type="password" defaultValue={defaults?.password} autoComplete={defaults ? 'off' : 'current-password'} required className={inputClass} />
         </label>
+        {verification}
         <button type="submit" className="mt-3 inline-flex items-center justify-center gap-2 bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white enabled:hover:bg-action-hover">
           {label} <ArrowUpRight aria-hidden="true" />
         </button>

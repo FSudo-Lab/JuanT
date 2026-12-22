@@ -2,10 +2,11 @@
 
 import { Upload, UserPlus } from 'lucide-react'
 import Link from 'next/link'
+import { TurnstileWidget } from '@/components/security/turnstile-widget'
 import { LegalLinks } from '@/features/legal/legal-links'
 import { startTransition, useActionState, useEffect, useState, type FormEvent } from 'react'
 import { checkHrAdminInvitation, registerHrAdmin } from '../actions'
-import { invitationErrors, logoTypes, maxLogoBytes, type InvitationStatus } from '../lib/registration'
+import { invitationErrors, logoTypes, maxLogoBytes, type InvitationStatus, type RegistrationResult } from '../lib/registration'
 
 const panelClass = 'min-w-0 rounded-2xl border border-[#111111]/10 bg-white p-5 shadow-[0_12px_35px_rgba(17,17,17,0.08)] sm:p-8'
 const inputClass = 'min-h-12 w-full min-w-0 border border-[#111111]/20 bg-white px-3 py-2 text-sm text-[#111111] outline-none focus:border-[#111111] focus:ring-2 focus:ring-[#111111]/15'
@@ -55,7 +56,12 @@ export function NewOrganization() {
 }
 
 function RegistrationForm({ email, token }: { email: string; token: string }) {
-  const [result, submitRegistration, pending] = useActionState(registerHrAdmin, null)
+  const [resetKey, setResetKey] = useState(0)
+  const [result, submitRegistration, pending] = useActionState(async (previous: RegistrationResult | null, form: FormData) => {
+    const next = await registerHrAdmin(previous, form)
+    if (!next.success) setResetKey((current) => current + 1)
+    return next
+  }, null)
   const [logoName, setLogoName] = useState('')
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -131,6 +137,8 @@ function RegistrationForm({ email, token }: { email: string; token: string }) {
             <Field name="confirmPassword" label="Confirm password" type="password" autoComplete="new-password" minLength={8} maxLength={72} />
           </div>
         </fieldset>
+
+        <TurnstileWidget resetKey={resetKey} className="mt-6" />
 
         {result && <p className="mt-5 text-sm font-medium text-red-700" role="alert">{result.message}</p>}
         <footer className="mt-7 flex flex-col gap-4 border-t border-[#111111]/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
