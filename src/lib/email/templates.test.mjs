@@ -58,6 +58,18 @@ test('only http(s) links become buttons', () => {
   assert.doesNotMatch(email.html, /Join the meeting/)
 })
 
+test('the Supabase reset template keeps the token_hash link and matches the docs copy', () => {
+  const email = templates.supabasePasswordResetEmail()
+  const link = '{{ .RedirectTo }}#token_hash={{ .TokenHash }}'
+  assert.equal(email.subject, 'Reset your JuanT password')
+  assert.ok(email.html.includes('href="' + link + '"'), 'button and fallback link use the Supabase variables')
+  assert.equal(email.html.split(link).length - 1, 3, 'button href, fallback href and fallback text')
+  assert.doesNotMatch(email.html, /supabase-template\.invalid/)
+  assert.ok(email.text.includes(link))
+  const docs = readFileSync(new URL('../../../docs/j-40-supabase-reset-password.html', import.meta.url), 'utf8')
+  assert.equal(docs.trimEnd(), email.html.trimEnd(), 'regenerate docs/j-40-supabase-reset-password.html after changing the template')
+})
+
 test('a declined demo without a booking link has no button', () => {
   const email = templates.demoResultEmail({ approved: false, fullName: 'Maria', companyName: 'Acme', schedule, reason: 'Booked', bookingLink: null })
   assert.doesNotMatch(email.html, /Book another time/)

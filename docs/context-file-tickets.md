@@ -1052,6 +1052,17 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
 - Live check with Brevo (restricted API key with Transactional email access only, verified single sender): Brevo accepted a test email sent through the shared client and it arrived in the inbox (not spam).
 - Known limitation: there is no company domain yet. With Brevo, email is sent from a verified free-mail sender, which may be filtered as spam. No code change is needed once a domain is verified.
 - Pending: Supabase SMTP configuration, live delivery checks to authorized test recipients for each email type (HR admin invitation, employee invitation, demo result and password reset), and a verified domain.
+### Password reset through Brevo (revision)
+
+- Branch feature/J-40-brevo-password-reset from development at 9076e24. Intended PR base is development.
+- Email inventory: HR Admin invitations, employee invitations (including Resend invitation) and demo request results are sent by the app through the shared Brevo client. Password reset is the only email sent by Supabase Auth; it was still going through a Gmail SMTP sender (fsudotest@gmail.com) with a plain template and was landing in spam. Accounts are created already confirmed, so Supabase sends no other auth emails. The System Admin "Resend invite" button that sends nothing belongs to the parked demo pages only.
+- Supabase Auth custom SMTP for JUANT-DEV now uses Brevo (smtp-relay.brevo.com, port 587, Brevo SMTP login and SMTP key) with sender JuanT <juantmanage@gmail.com>, the same verified sender as the app emails. Configured by the developer in the Supabase and Brevo dashboards; Brevo click tracking is off so token fragments reach the app unchanged.
+- The Supabase Reset password template now uses the JuanT email design. `supabasePasswordResetEmail()` in `src/lib/email/templates.ts` renders it from the shared layout with the link `{{ .RedirectTo }}#token_hash={{ .TokenHash }}`, which works across browsers and devices with the existing reset page. The rendered copy to paste into Supabase is `docs/j-40-supabase-reset-password.html`, subject "Reset your JuanT password". A test fails if the docs copy and the code differ.
+- Redirect URLs for the reset page include http://localhost:3100/reset-password and https://juant-hr.vercel.app/reset-password.
+- Files changed: `src/lib/email/templates.ts`, `src/lib/email/templates.test.mjs`, `docs/j-40-supabase-reset-password.html`, `README.md` (Password recovery setup), `docs/context-file-tickets.md`.
+- Verification: the template was previewed in a browser; template tests passed. The developer confirmed a password reset email arrived from the Brevo sender with the new design and that the reset link worked, and that invitation emails are delivered. Demo request approved and declined emails through the live app remain to be checked by the developer.
+- Still pending: a verified company sender domain (no domain yet).
+
 ## J-43 — Enable Manual Requests for Leave Supporting Documents
 
 - Implemented on `feature/J-43` from the current `development` branch. The local development head matched `origin/development` at `2673580` after fetching.
