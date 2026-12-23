@@ -191,6 +191,45 @@ begin
 end;
 $$;
 
+create or replace function public.mark_notification_read(
+  p_organization_id uuid,
+  p_notification_id uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_updated integer := 0;
+begin
+  if v_actor is null then
+    raise exception using errcode = '42501', message = 'Authentication required.';
+  end if;
+
+  perform 1
+  from public.organization_memberships as m
+  where m.organization_id = p_organization_id
+    and m.user_id = v_actor
+    and m.state = 'Active'
+  for share;
+  if not found then
+    raise exception using errcode = '42501', message = 'Active workspace membership is required.';
+  end if;
+
+  update public.notifications as n
+  set read_at = now()
+  where n.organization_id = p_organization_id
+    and n.id = p_notification_id
+    and n.user_id = v_actor
+    and n.read_at is null;
+
+  get diagnostics v_updated = row_count;
+  return v_updated > 0;
+end;
+$$;
+
 create or replace function public.read_employee_request_for_notification(
   p_organization_id uuid,
   p_request_id uuid
@@ -238,12 +277,14 @@ $$;
 revoke all on function
   public.create_notification(uuid, uuid, text, text, text, text),
   public.mark_notifications_read(uuid, timestamptz),
+  public.mark_notification_read(uuid, uuid),
   public.read_employee_request_for_notification(uuid, uuid)
 from public, anon, authenticated;
 
 grant execute on function
   public.create_notification(uuid, uuid, text, text, text, text),
   public.mark_notifications_read(uuid, timestamptz),
+  public.mark_notification_read(uuid, uuid),
   public.read_employee_request_for_notification(uuid, uuid)
 to authenticated;
 
