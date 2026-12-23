@@ -108,3 +108,11 @@ export function validateRequest(type: RequestType, data: FormData) {
   }
   return { details, errors }
 }
+
+export function reimbursementReceiptHref(organizationId: string, requestId: string) {
+  return '/api/workspaces/' + organizationId + '/reimbursement-receipts/' + requestId
+}
+
+export function leaveDocumentHref(organizationId: string, requestId: string) {
+  return '/api/workspaces/' + organizationId + '/leave-documents/' + requestId
+}

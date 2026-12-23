@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { isReceiptContentType, type ReceiptContentType } from '@/features/employee/lib/reimbursement-receipt'
+import { isAllowedContentType, type RequestAttachmentContentType } from '@/lib/files/file-types'
 
-type Preview = { url: string; type: ReceiptContentType } | { message: string }
+type Preview = { url: string; type: RequestAttachmentContentType } | { message: string }
 
 export function ReceiptPreview({ href }: { href: string }) {
   return <AttachmentPreview href={href} label="receipt" />
@@ -22,7 +22,7 @@ export function AttachmentPreview({ href, label, showHeading = true }: {
       try {
         const response = await fetch(href, { signal: controller.signal })
         const type = response.headers.get('Content-Type') ?? ''
-        if (!response.ok || !isReceiptContentType(type)) throw new Error('Receipt unavailable')
+        if (!response.ok || !isAllowedContentType(type, 'requestAttachment')) throw new Error('Receipt unavailable')
         if (type === 'application/pdf' && navigator.pdfViewerEnabled === false) {
           setPreview({ message: `This browser cannot preview PDFs. Download the ${label} to review it.` })
           return

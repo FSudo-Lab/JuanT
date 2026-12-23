@@ -8,19 +8,19 @@ import Busboy from 'next/dist/compiled/busboy/index.js'
 // server, employee credentials, or remote database is needed for these checks.
 const source = readFileSync(new URL('./actions.ts', import.meta.url), 'utf8')
 const contract = new URL('./lib/request-contract.ts', import.meta.url).href
-const receiptContract = new URL('./lib/reimbursement-receipt.ts', import.meta.url).href
+const fileTypes = new URL('../../lib/files/file-types.ts', import.meta.url).href
 const workspaceCalendar = new URL('../workspace/lib/workspace-calendar.ts', import.meta.url).href
 const { nextWorkspaceDate } = await import(workspaceCalendar)
 const leaveStart = nextWorkspaceDate(new Date(Date.now() + 24 * 60 * 60_000))
 const leaveEnd = nextWorkspaceDate(new Date(Date.now() + 48 * 60 * 60_000))
-const { receiptMaxBytes, receiptSignatureMatches } = await import(receiptContract)
+const { requestAttachmentMaxBytes, fileSignatureMatches } = await import(fileTypes)
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
   .replace(/import \{ revalidatePath \} from 'next\/cache';/, 'const revalidatePath = path => globalThis.__j14ActionTest.paths.push(path);')
   .replace(/import \{ createClient \} from '@\/lib\/supabase\/server';/, 'const createClient = async () => globalThis.__j14ActionTest.client;')
   .replace(/from '\.\/lib\/request-contract';/, `from '${contract}';`)
   .replace(/from '@\/features\/workspace\/lib\/workspace-calendar';/, `from '${workspaceCalendar}';`)
-  .replace(/from '\.\/lib\/reimbursement-receipt';/, `from '${receiptContract}';`)
-  .replace(/import \{ uploadRequestAttachment \} from '@\/lib\/supabase\/request-attachments';/, 'const uploadRequestAttachment = (...args) => globalThis.__j14ActionTest.upload(...args);')
+  .replace(/from '@\/lib\/files\/file-types';/, `from '${fileTypes}';`)
+  .replace(/import \{ uploadRequestAttachment \} from '@\/lib\/supabase\/file-storage';/, 'const uploadRequestAttachment = (...args) => globalThis.__j14ActionTest.upload(...args);')
 const { submitRequest, updateLeaveDocument } = await import('data:text/javascript;base64,' + Buffer.from(compiled).toString('base64'))
 const org = '10000000-0000-0000-0000-000000000001'
 const id = '30000000-0000-0000-0000-000000000001'
@@ -221,7 +221,7 @@ test('server action trust boundary and failure states', async t => {
     for (const file of [
       null,
       new File([], 'empty.pdf', { type: 'application/pdf' }),
-      new File([new Uint8Array(receiptMaxBytes + 1)], 'large.png', { type: 'image/png' }),
+      new File([new Uint8Array(requestAttachmentMaxBytes + 1)], 'large.png', { type: 'image/png' }),
       new File(['text'], 'wrong.txt', { type: 'text/plain' }),
       new File(['text'], 'wrong.pdf', { type: 'text/plain' }),
     ]) assert.ok((await submitReimbursement(file)).errors.receipt)
@@ -237,10 +237,10 @@ test('server action trust boundary and failure states', async t => {
     assert.equal(unavailable.calls.length, 0)
   })
   await t.test('receipt signatures must match the selected type', () => {
-    assert(receiptSignatureMatches('application/pdf', new TextEncoder().encode('%PDF-1.4')))
-    assert(receiptSignatureMatches('image/png', Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)))
-    assert(receiptSignatureMatches('image/jpeg', Uint8Array.of(0xff, 0xd8, 0xff)))
-    assert(!receiptSignatureMatches('application/pdf', Uint8Array.of(0xff, 0xd8, 0xff)))
+    assert(fileSignatureMatches('application/pdf', new TextEncoder().encode('%PDF-1.4')))
+    assert(fileSignatureMatches('image/png', Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)))
+    assert(fileSignatureMatches('image/jpeg', Uint8Array.of(0xff, 0xd8, 0xff)))
+    assert(!fileSignatureMatches('application/pdf', Uint8Array.of(0xff, 0xd8, 0xff)))
   })
   await t.test('a stale reimbursement minimum is returned for the submitted currency', async () => {
     const context = setup({ rpcError: { code: 'P0034', details: '15.00' } })

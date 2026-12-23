@@ -1296,3 +1296,69 @@ Manual QA is pending. Automated tests and TypeScript verification were skipped a
   - Approval queue / employee requests: 4/4 in `src/lib/supabase/employee-requests.test.mjs`.
 - `pnpm build` (Next.js 16.5.2 production build) passed cleanly after all edits (`TSC=0`, `TESTS=48/48`, `BUILD=0`, `DIFF=0`).
 - Live QA in JUANT-DEV: `docs/j-51-notifications.sql` applied; leave request submission and HR decision verified end-to-end with both in-app notification and email received by the employee. Live QA on the remaining request types (including reimbursement) can be spot-checked during review.
+
+## J-50 — Shared Workspace File Storage
+
+- Type: Backend / Infrastructure (no UI changes). Role: All roles. Page: System-wide. Dependency: None.
+
+### Behavior
+
+- **Shared file validation (`src/lib/files/file-types.ts`)**: Consolidates allowed file types, size limits, `accept` strings, `FormData` validation, magic-byte / content-signature checks, and safe download filenames into one module usable on both client and server:
+  - `requestAttachment` rule set (reimbursement receipts and leave supporting documents): keeps PDF, JPG, and PNG up to **3 MB**.
+  - `workspaceDocument` rule set (201 files, company documents, and payslips): accepts PDF, PNG, JPG, WEBP, HEIC (`image/heic` and `image/heif`), DOC, DOCX, XLS, and XLSX up to **10 MB**, with real byte-level content verification for every format (including ISO BMFF `ftyp` brand checks for HEIC, `RIFF`/`WEBP` for WEBP, OLE2 headers for DOC/XLS, and OpenXML `[Content_Types].xml` + `word/` or `xl/` checks for DOCX/XLSX).
+- **Shared server-side storage helper (`src/lib/supabase/file-storage.ts`)**: Replaces the receipt/leave-only storage module with a server-only helper and typed `workspaceFileKinds` registry (`reimbursement`, `leave`, `employee_201`, `company_document`, `payslip`):
+  - Enforces workspace folder isolation (`<organizationId>/...`) and blocks path traversal (`..`, slashes, non-UUID workspace/owner IDs).
+  - Provides `uploadWorkspaceFile` (signature check, SHA-256 hash, idempotent duplicate check, returns `{ path, hash, contentType, sizeBytes }`), `listWorkspaceFiles` (paginated workspace-scoped listing), `downloadWorkspaceFile` / `canAccessWorkspaceFile`, and `deleteWorkspaceFile`.
+  - Enforces per-kind server download access with `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`: `employee_201` and `payslip` allow active **HR** or the **owner** only; `company_document` allows **any active workspace member**.
+  - Preserves `uploadRequestAttachment`, `readRequestAttachments`, and `downloadRequestAttachment` for reimbursement receipts and leave documents on top of the shared helpers.
+- **Migrated callers and removed duplicates**: Switched all receipt and leave document callers (Server Actions, download API routes, UI upload/preview components, and tests) to `file-types.ts`, `file-storage.ts`, and `request-contract.ts` (for `reimbursementReceiptHref` / `leaveDocumentHref`), and deleted the old `src/features/employee/lib/reimbursement-receipt.ts` and `src/lib/supabase/request-attachments.ts`.
+- **Upload body limit**: Raised `experimental.serverActions.bodySizeLimit` in `next.config.mjs` from `'4mb'` to `'12mb'` so upcoming 10 MB uploads through Server Actions are not rejected by Next.js before reaching `file-storage.ts`.
+- **Existing `employee-downloads` left untouched**: `src/lib/supabase/employee-downloads.ts` (J-04) remains unchanged until the new payslip/201 UI flows populate the new buckets.
+
+### Database changes
+
+- `docs/j-50-shared-file-storage.sql` (ready for review and application in Supabase):
+  - Creates three private buckets (`public = false`) with a `10485760` byte (10 MB) limit and the 10 allowed MIME types: `employee-201-files`, `company-documents`, and `employee-payslips`.
+  - Includes a verification block confirming privacy, 10 MB limit, and exact MIME types for all three buckets.
+  - Adds restrictive RLS policy `"J-50 workspace files use the application server"` on `storage.objects` blocking direct `anon` and `authenticated` access so all operations go through the server.
+
+### Files changed
+
+- **Added**: `src/lib/files/file-types.ts`, `src/lib/files/file-types.test.mjs`, `src/lib/supabase/file-storage.ts`, `src/lib/supabase/file-storage.test.mjs`, `docs/j-50-shared-file-storage.sql`.
+- **Updated**: `next.config.mjs`, `src/features/employee/lib/request-contract.ts`, `src/features/employee/actions.ts`, `src/features/employee/actions.test.mjs`, `src/lib/supabase/employee-requests.ts`, `src/lib/supabase/employee-requests.test.mjs`, `src/app/api/workspaces/[organizationId]/reimbursement-receipts/[requestId]/route.ts`, `src/app/api/workspaces/[organizationId]/leave-documents/[requestId]/route.ts`, `src/components/dashboard/attachment-preview.tsx`, `src/features/employee/components/leave-document.tsx`, `src/features/employee/components/leave-document-view.tsx`, `src/features/employee/components/new-request.tsx`, `src/features/employee/components/requests-page.tsx`, `src/features/employee/components/selected-document-preview.tsx`, `src/features/hr/components/approval-queue-table.tsx`, `docs/context-file-tickets.md`.
+- **Removed**: `src/features/employee/lib/reimbursement-receipt.ts`, `src/lib/supabase/request-attachments.ts`.
+
+### Verification
+
+- **Automated unit tests**: 54/54 passed across `file-types.test.mjs`, `file-storage.test.mjs`, `actions.test.mjs`, `request-contract.test.mjs`, and `employee-requests.test.mjs`. Full repository test run: 120/121 passed (the sole failure is the pre-existing J-40 Windows CRLF reset-template docs comparison in `src/lib/email/templates.test.mjs`).
+- **Docker PostgreSQL 17 SQL verification (`postgres:17-alpine`)**: Applied `docs/j-50-shared-file-storage.sql` twice (verifying idempotency), confirmed all three buckets are private with a 10 MB limit and expected MIME types, and verified the restrictive `storage.objects` policy blocks `anon` and `authenticated` `SELECT`, `INSERT`, `UPDATE`, and `DELETE` across all three buckets even with a broad permissive policy present, while leaving unrelated buckets unaffected.
+- **TypeScript & build**: `pnpm exec tsc --noEmit --incremental false`, `pnpm build` (Next.js 16.5.2), and `git diff --check` all passed with 0 errors.
+- **Pending**: Apply `docs/j-50-shared-file-storage.sql` to JUANT-DEV and run a live browser regression check on reimbursement receipt and leave document uploads/downloads.
+
+## J-44 — Anti-Bot Protection on Public Forms
+
+- Type: Security. Role: Public / unauthenticated visitors. Pages: Sign in (`/signin`), Forgot password (`/forgot-password`), New organization sign up (`/new-org`), Employee sign up (`/employee-signup`), Demo booking (`/demo-booking`).
+- Implemented on independent branch `feature/J-44` off `development` (recorded here to avoid merge conflicts in `docs/context-file-tickets.md` while both PRs are open).
+
+### Chosen Method and Rationale
+
+- **Cloudflare Turnstile (Managed mode) + server-side IP & email rate limiting**:
+  - **Why Cloudflare Turnstile**: Free tier suitable for JuanT, privacy-preserving (no cross-site ad tracking), low-friction Managed mode (passes normal users automatically and only challenges suspicious traffic), clean server-side `siteverify` verification, and secrets stored purely in environment variables (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`).
+  - **Why Postgres-backed rate limiting with in-memory fallback**: Persists across Vercel serverless instances and restarts using Supabase Postgres (`docs/j-44-public-rate-limits.sql`) with SHA-256 hashed keys (no plaintext IPs or emails stored), requires no additional third-party Redis service, and falls back to an in-memory store if the SQL migration has not yet been applied.
+
+### Behavior
+
+- **Server-verified Turnstile on all 5 public forms**: `src/components/security/turnstile-widget.tsx` renders the Turnstile widget in all 5 public forms and resets automatically after failed submissions; `src/lib/security/turnstile.ts` verifies `cf-turnstile-response` against Cloudflare `siteverify` (failing closed if unconfigured or invalid) before auth or database writes. Demo booking disables submission until verified and rejects missing/invalid tokens on the server.
+- **Rate limits (`src/lib/security/rate-limit.ts`)**: Failed sign-ins allow up to 5 per email / 15 per IP per 15 minutes (clearing the email counter on successful sign-in). Forgot password, New org sign up, Employee sign up, and Demo booking allow up to 3 per email / 5 per IP per 15 minutes with a clear cooldown message.
+
+### Database changes
+
+- `docs/j-44-public-rate-limits.sql`: creates `public.public_rate_limits` (RLS enabled, `public`/`anon`/`authenticated` revoked) and `service_role`-only RPCs `check_public_rate_limit`, `consume_public_rate_limit`, and `reset_public_rate_limit`.
+
+### Verification
+
+- **Unit tests**: `src/lib/security/security.test.mjs` — 5/5 passed.
+- **Docker PostgreSQL 17 SQL verification (`postgres:17-alpine`)**: Applied `docs/j-44-public-rate-limits.sql` twice, verified `anon`/`authenticated` denial, and verified `service_role` consume/block/check/reset.
+- **TypeScript & build**: `pnpm exec tsc --noEmit --incremental false` (0 errors), `pnpm build` (Next.js 16.5.2), and `git diff --check` passed.
+- **Local browser test**: Sign in (Turnstile + 5 failed attempts rate-limit block on email), Forgot password, and Demo booking verified locally on `localhost:3000`.
+- **Pending**: Apply `docs/j-44-public-rate-limits.sql` to JUANT-DEV and configure `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in deployment environments.

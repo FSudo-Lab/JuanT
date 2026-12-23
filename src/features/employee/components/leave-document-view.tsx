@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { Eye, Paperclip, X } from 'lucide-react'
 import { AttachmentPreview } from '@/components/dashboard/attachment-preview'
-import { leaveDocumentHref } from '../lib/reimbursement-receipt'
+import { leaveDocumentHref } from '../lib/request-contract'
 
 export function LeaveDocumentView({ organizationId, requestId, onReplace, triggerRef }: {
   organizationId: string; requestId: string; onReplace?: () => void; triggerRef?: RefObject<HTMLButtonElement | null>

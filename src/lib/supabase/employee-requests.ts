@@ -1,5 +1,5 @@
 import { createClient } from './server'
-import { readRequestAttachments } from './request-attachments'
+import { readRequestAttachments } from './file-storage'
 import type { RequestDetails, RequestType } from '@/features/employee/lib/request-contract'
 
 export type EmployeeRequest = {
