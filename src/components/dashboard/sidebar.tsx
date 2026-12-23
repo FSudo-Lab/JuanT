@@ -9,7 +9,7 @@ import { AskJuanChat } from '@/features/employee/components/ask-juan-chat'
 import { ACCESS_EVENT, CARD_VIEW_EVENT, demoAccountByRole, navKey, powerAccessId, powerNavigationFor, readAccess, readCardViewPreference, readPowerUsers } from '@/lib/config/access'
 import { DEMO_HR_ACCOUNT, SYSTEMS_EVENT, defaultSystemConfig, isSectionEnabled, systemConfigFor, type SystemConfig } from '@/lib/config/systems'
 import { employeeNavigation, hrNavigation, systemAdminNavigation, type NavGroup, type Role } from '@/lib/config/navigation'
-import { NOTIFICATIONS_READ_EVENT } from '@/features/employee/components/notifications-read-sync'
+import { NOTIFICATIONS_READ_EVENT } from '@/features/employee/components/notifications-list'
 import { teamRoster } from '@/lib/demo/team-roster'
 import { getWorkspaceGuideSteps, WorkspaceGuide, type GuideStep } from './workspace-guide'
 
@@ -208,24 +208,29 @@ export function AccountDashboardSidebar({ role, dashboardHref, accountId, accoun
   canSwitch: boolean
   logoutAction: () => Promise<void>
 }) {
-  const [clearedOrg, setClearedOrg] = useState<string | null>(null)
+  const [unreadOverride, setUnreadOverride] = useState<{ orgId: string; count: number } | null>(null)
   useEffect(() => {
-    setClearedOrg(null)
+    setUnreadOverride(null)
   }, [organizationId, unreadNotifications])
 
   useEffect(() => {
     if (role !== 'employee' || !organizationId) return
     const onRead = (event: Event) => {
-      const detail = (event as CustomEvent<{ organizationId?: string }>).detail
-      if (!detail?.organizationId || detail.organizationId === organizationId) {
-        setClearedOrg(organizationId)
-      }
+      const detail = (event as CustomEvent<{ organizationId?: string; delta?: number; all?: boolean }>).detail
+      if (detail?.organizationId && detail.organizationId !== organizationId) return
+      setUnreadOverride((current) => {
+        const baseCount = current?.orgId === organizationId ? current.count : (unreadNotifications ?? 0)
+        if (detail?.all || typeof detail?.delta !== 'number') {
+          return { orgId: organizationId, count: 0 }
+        }
+        return { orgId: organizationId, count: Math.max(0, baseCount - detail.delta) }
+      })
     }
     window.addEventListener(NOTIFICATIONS_READ_EVENT, onRead)
     return () => window.removeEventListener(NOTIFICATIONS_READ_EVENT, onRead)
-  }, [role, organizationId])
+  }, [role, organizationId, unreadNotifications])
 
-  const activeUnread = clearedOrg === organizationId ? 0 : (unreadNotifications ?? 0)
+  const activeUnread = organizationId && unreadOverride?.orgId === organizationId ? unreadOverride.count : (unreadNotifications ?? 0)
   const notificationsBadge = role === 'employee' && activeUnread > 0
     ? (activeUnread > 99 ? '99+' : String(activeUnread))
     : undefined

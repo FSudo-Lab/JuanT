@@ -178,3 +178,16 @@ export async function markNotificationsRead(organizationId: string, before?: str
     return false
   }
 }
+
+export async function markNotificationRead(organizationId: string, notificationId: string): Promise<boolean> {
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase.rpc('mark_notification_read', {
+      p_organization_id: organizationId,
+      p_notification_id: notificationId,
+    })
+    return !error
+  } catch {
+    return false
+  }
+}
