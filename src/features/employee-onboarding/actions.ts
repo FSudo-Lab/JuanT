@@ -4,6 +4,9 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { describeEmailFailure, isEmailConfigured, sendEmail } from '@/lib/email/send'
 import { employeeInvitationEmail } from '@/lib/email/templates'
+import { getClientIp, normalizeEmailKey } from '@/lib/security/client-ip'
+import { enforcePublicFormRateLimit } from '@/lib/security/rate-limit'
+import { verifyFormTurnstile } from '@/lib/security/turnstile'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { readCompleteOnboarding, type CompleteOnboardingErrors } from '@/features/hr/lists/onboarding-contract'
@@ -95,8 +98,15 @@ export async function checkEmployeeInvitation(token: string): Promise<Invitation
 }
 
 export async function activateEmployee(_previous: Message | null, form: FormData): Promise<Message> {
+  const ip = await getClientIp()
+  const verification = await verifyFormTurnstile(form, ip)
+  if (!verification.ok) return { success: false, message: verification.message }
+
   const token = String(form.get('token') ?? '')
   const invitation = await checkEmployeeInvitation(token)
+  const email = invitation.status === 'ready' ? normalizeEmailKey(invitation.email) : null
+  const rateLimit = await enforcePublicFormRateLimit('employee_signup', { ip, email })
+  if (!rateLimit.allowed) return { success: false, message: rateLimit.message }
   if (invitation.status !== 'ready') {
     return { success: false, message: 'This invitation can no longer be redeemed. Contact HR for help.' }
   }

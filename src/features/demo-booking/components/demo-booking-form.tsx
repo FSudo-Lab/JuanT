@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from 'react'
+import { TurnstileWidget } from '@/components/security/turnstile-widget'
 import { submitDemoBooking } from '../actions'
 import { enquiryFields, type BookingErrors, type BookingResult } from '../lib/booking'
 
@@ -21,8 +22,10 @@ export function DemoBookingForm({ minDate, maxDate }: { minDate: string; maxDate
   const [time, setTime] = useState('')
   const [slots, setSlots] = useState<Availability | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const [result, setResult] = useState<{ status: BookingResult['status'] } | null>(null)
+  const [result, setResult] = useState<{ status: BookingResult['status']; message?: string } | null>(null)
   const [errors, setErrors] = useState<BookingErrors>({})
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
   const [submitting, startSubmission] = useTransition()
   const feedback = useRef<HTMLDivElement>(null)
   const dateInRange = Boolean(date && date >= minDate && date <= maxDate)
@@ -80,17 +83,23 @@ export function DemoBookingForm({ minDate, maxDate }: { minDate: string; maxDate
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!turnstileToken) {
+      setResult({ status: 'verification_failed', message: 'Complete the security check before submitting.' })
+      return
+    }
     const form = new FormData(event.currentTarget)
 
     startSubmission(async () => {
       try {
         const next = await submitDemoBooking(form)
-        setResult({ status: next.status })
+        setResult({ status: next.status, message: 'message' in next ? next.message : undefined })
         setErrors(next.status === 'invalid' ? next.errors : {})
+        if (next.status !== 'submitted') setTurnstileResetKey((current) => current + 1)
         if (next.status === 'slot_unavailable') reloadTimes()
       } catch {
         setResult({ status: 'unavailable' })
         setErrors({})
+        setTurnstileResetKey((current) => current + 1)
       }
     })
   }
@@ -113,6 +122,7 @@ export function DemoBookingForm({ minDate, maxDate }: { minDate: string; maxDate
           {result.status === 'invalid' && 'Review the highlighted fields and submit again.'}
           {result.status === 'slot_unavailable' && 'That time is no longer available. Choose a different time.'}
           {result.status === 'unavailable' && 'We could not confirm receipt of your request. Check your connection and try again.'}
+          {(result.status === 'verification_failed' || result.status === 'rate_limited') && result.message}
         </div>
       )}
       <fieldset disabled={submitting} className="grid min-w-0 items-start gap-x-5 gap-y-4 @lg:grid-cols-2">
@@ -161,8 +171,10 @@ export function DemoBookingForm({ minDate, maxDate }: { minDate: string; maxDate
         </div>
       </fieldset>
 
-      <p className="mt-6 text-sm leading-relaxed text-[#111111]/70">JuanT uses these details to review your request and contact you about the demo.</p>
-      <button type="submit" disabled={submitting} className={buttonClassName + ' mt-4 w-full @lg:w-auto'}>
+      <TurnstileWidget resetKey={turnstileResetKey} onTokenChange={setTurnstileToken} className="mt-6" />
+
+      <p className="mt-4 text-sm leading-relaxed text-[#111111]/70">JuanT uses these details to review your request and contact you about the demo.</p>
+      <button type="submit" disabled={submitting || !turnstileToken} className={buttonClassName + ' mt-4 w-full @lg:w-auto'}>
         {submitting ? 'Submitting…' : 'Submit demo request'}
       </button>
     </form>

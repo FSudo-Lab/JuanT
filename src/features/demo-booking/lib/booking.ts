@@ -20,6 +20,7 @@ export type DemoBookingInput = Record<TextField, string> & { employeeCount: numb
 
 export type BookingResult =
   | { status: 'invalid'; errors: BookingErrors }
+  | { status: 'verification_failed' | 'rate_limited'; message: string }
   | { status: 'submitted' | 'slot_unavailable' | 'unavailable' }
 
 export function bookingDateBounds(now = new Date()) {

@@ -1,5 +1,8 @@
 'use server'
 
+import { getClientIp, normalizeEmailKey } from '@/lib/security/client-ip'
+import { enforcePublicFormRateLimit } from '@/lib/security/rate-limit'
+import { verifyFormTurnstile } from '@/lib/security/turnstile'
 import { provisionHrAdmin, readHrAdminInvitation } from '@/lib/supabase/hr-admin-invitations'
 import {
   invitationErrors, logoTypes, maxLogoBytes, type InvitationStatus, type RegistrationResult,
@@ -24,10 +27,21 @@ function textField(form: FormData, key: string) {
 }
 
 export async function registerHrAdmin(_previous: RegistrationResult | null, form: FormData): Promise<RegistrationResult> {
+  const ip = await getClientIp()
+  const verification = await verifyFormTurnstile(form, ip)
+  if (!verification.ok) return { success: false, message: verification.message }
+
   const token = form.get('token')
-  if (!validToken(token)) return { success: false, message: invitationErrors.invalid }
+  if (!validToken(token)) {
+    const ipLimit = await enforcePublicFormRateLimit('new_org_signup', { ip })
+    if (!ipLimit.allowed) return { success: false, message: ipLimit.message }
+    return { success: false, message: invitationErrors.invalid }
+  }
 
   const invitation = await checkHrAdminInvitation(token)
+  const email = invitation.status === 'ready' ? normalizeEmailKey(invitation.email) : null
+  const rateLimit = await enforcePublicFormRateLimit('new_org_signup', { ip, email })
+  if (!rateLimit.allowed) return { success: false, message: rateLimit.message }
   if (invitation.status !== 'ready') return { success: false, message: invitationErrors[invitation.status] }
 
   const name = textField(form, 'companyName')

@@ -1,13 +1,19 @@
-﻿'use client'
+'use client'
 
 import Link from 'next/link'
 import { useActionState, useEffect, useState } from 'react'
+import { TurnstileWidget } from '@/components/security/turnstile-widget'
 import { requestPasswordReset, resetPassword } from '@/features/auth/recovery-actions'
 
 const inputClass = 'border border-[#111111]/20 bg-transparent px-4 py-3 font-normal outline-none focus:border-[#3159ff]'
 
 export function RecoveryForm({ reset = false, code }: { reset?: boolean; code?: string }) {
-  const [message, action, pending] = useActionState(reset ? resetPassword : requestPasswordReset, '')
+  const [resetKey, setResetKey] = useState(0)
+  const [message, action, pending] = useActionState(async (previous: string, form: FormData) => {
+    const result = await (reset ? resetPassword : requestPasswordReset)(previous, form)
+    if (!reset) setResetKey((current) => current + 1)
+    return result
+  }, '')
   const [token, setToken] = useState<string | null>(null)
 
   useEffect(() => {
@@ -42,10 +48,13 @@ export function RecoveryForm({ reset = false, code }: { reset?: boolean; code?: 
             </label>
           </>
         ) : (
-          <label className="flex flex-col gap-2 text-sm font-semibold">
-            Work email
-            <input name="email" type="email" autoComplete="email" maxLength={254} required className={inputClass} />
-          </label>
+          <>
+            <label className="flex flex-col gap-2 text-sm font-semibold">
+              Work email
+              <input name="email" type="email" autoComplete="email" maxLength={254} required className={inputClass} />
+            </label>
+            <TurnstileWidget resetKey={resetKey} />
+          </>
         )}
         <button type="submit" className="bg-[#3159ff] px-5 py-3 text-sm font-semibold text-white enabled:hover:bg-action-hover">
           {reset ? (pending ? 'Resetting password…' : 'Reset password') : (pending ? 'Sending…' : 'Send reset link')}

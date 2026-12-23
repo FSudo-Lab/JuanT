@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { TurnstileWidget } from '@/components/security/turnstile-widget'
 import { LegalLinks } from '@/features/legal/legal-links'
 import { useRouter } from 'next/navigation'
 import { useActionState, useEffect, useState } from 'react'
@@ -51,7 +52,12 @@ export function EmployeeSignup() {
 }
 
 function ActivationForm({ token, invitation }: { token: string; invitation: Extract<Invitation, { status: 'ready' }> }) {
-  const [result, action, pending] = useActionState(activateEmployee, null)
+  const [resetKey, setResetKey] = useState(0)
+  const [result, action, pending] = useActionState(async (previous: Awaited<ReturnType<typeof activateEmployee>> | null, form: FormData) => {
+    const next = await activateEmployee(previous, form)
+    if (!next.success) setResetKey((current) => current + 1)
+    return next
+  }, null)
   const router = useRouter()
   const destination = invitation.existing_account ? '/account' : '/signin'
   useEffect(() => {
@@ -93,6 +99,7 @@ function ActivationForm({ token, invitation }: { token: string; invitation: Extr
           <span className="font-normal">Use at least 8 characters and no more than 72 bytes.</span>
         </label>
       )}
+      <TurnstileWidget resetKey={resetKey} />
       {result && <p role="alert" className="text-sm text-red-700">{result.message}</p>}
       <button disabled={pending} className="min-h-12 rounded-lg bg-[#111111] px-4 font-semibold text-white disabled:opacity-60">
         {pending ? 'Activating…' : invitation.existing_account ? 'Sign in and activate' : 'Activate account'}
